@@ -61,7 +61,15 @@ else
 
 	run_gate() { out="$("$RUNNER" "$GATE" "$@" 2>&1)"; rc=$?; }
 	TMP_FIX="$(mktemp -d)"
-	trap 'rm -rf -- "$TMP_FIX"' EXIT
+	cleanup_fixture_root() {
+		local status=$?
+		rm -rf -- "$TMP_FIX" || { echo 'FAIL [startup-fixture-cleanup]' >&2; status=1; }
+		[ ! -e "$TMP_FIX" ] || { echo 'FAIL [startup-fixture-cleanup]: root remains' >&2; status=1; }
+		exit "$status"
+	}
+	trap cleanup_fixture_root EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
 	make_mutation() { # <name> <source-fixture> <mutation>
 		local name="$1" source="$2" mutation="$3"
 		cp -R "$FIX/$source" "$TMP_FIX/$name"
@@ -265,26 +273,21 @@ EOF
 			|| FAILURES+=("B13-fast-x86-release: failure does not name non-representative evidence")
 	fi
 
-	# B14 — explicit representative ARM evidence below budget passes both modes; exact-budget ARM reds.
+	# B14 — preserve metadata/structural checks; Displayed is not an interactive endpoint.
 	run_gate "$FIX/qualified-arm"
 	[ "$rc" -eq 0 ] || FAILURES+=("B14-qualified-arm-development: expected PASS, got rc=$rc: $(printf '%s' "$out" | head -3)")
 	for detail in 'release-qualified' 'arm64-v8a' '1480' 'FIXT-mid-range-arm' 'FIXT-QUALIFIED-ARM'; do
 		printf '%s' "$out" | grep -qF -- "$detail" \
 			|| FAILURES+=("B14-qualified-arm-development: output does not identify '$detail'")
 	done
+	printf '%s' "$out" | grep -qF 'COLD_START_RELEASE_QUALIFICATION=qualified' \
+		&& FAILURES+=("G10-development-must-not-promote: Displayed metadata claimed interactive qualification")
 	run_gate --release "$FIX/qualified-arm"
-	if [ "$rc" -ne 0 ]; then
-		FAILURES+=("B14-qualified-arm-release: expected PASS, got rc=$rc: $(printf '%s' "$out" | head -3)")
-	else
-		printf '%s' "$out" | grep -qF -- 'RELEASE QUALIFIED' \
-			|| FAILURES+=("B14-qualified-arm-release: output does not identify qualified status")
-		printf '%s' "$out" | grep -qF -- 'arm64-v8a' \
-			|| FAILURES+=("B14-qualified-arm-release: output does not identify the ARM ABI")
-		printf '%s' "$out" | grep -qF -- '1480' \
-			|| FAILURES+=("B14-qualified-arm-release: output does not identify the timing")
-		printf '%s' "$out" | grep -qF -- 'COLD_START_RELEASE_QUALIFICATION=qualified' \
-			|| FAILURES+=("B14-qualified-arm-release: output omits the machine-readable qualified status")
-	fi
+	[ "$rc" -eq 1 ] || FAILURES+=("G10-first-display-not-interactive: expected rc=1, received $rc")
+	printf '%s' "$out" | grep -qF -- 'first-display-not-interactive' \
+		|| FAILURES+=("G10-first-display-not-interactive: missing named semantic refusal")
+	printf '%s' "$out" | grep -qF -- 'COLD_START_RELEASE_QUALIFICATION=fail' \
+		|| FAILURES+=("G10-first-display-not-interactive: missing machine refusal")
 	run_gate --release "$FIX/qualified-arm-boundary"
 	violation_names_all_three "cold_start_to_interactive" "2000" "B14-qualified-arm-boundary (exactly 2000 remains RED)"
 
@@ -419,5 +422,88 @@ if grep -q . "$REPO_ROOT/docs/ci-cd.md"; then
 		FAILURES+=("X4a-docs-rows: NAMED RED — the documented budget statement does not carry '2000 ms' (the strict-less-than pin must be visible in the docs)")
 	fi
 fi
+
+# Story 8.4: favorable scalar/metadata are deliberately insufficient endpoint proof.
+node --input-type=module - "$REPO_ROOT" <<'STORY84_STARTUP' || FAILURES+=("Story 8.4 startup acceptance RED")
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { test, after } from 'node:test';
+import { pathToFileURL } from 'node:url';
+const root = process.argv[2];
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'story84-startup-'));
+let cleaned = false;
+function cleanup() {
+  if (cleaned) return;
+  fs.rmSync(scratch, { recursive:true, force:true });
+  assert.equal(fs.existsSync(scratch), false, 'startup-fixture-cleanup');
+  cleaned = true;
+}
+after(cleanup);
+for (const [signal, code] of [['SIGINT',130], ['SIGTERM',143]]) process.once(signal, () => {
+  try { cleanup(); } catch { console.error('FAIL [startup-fixture-cleanup]'); process.exit(1); }
+  process.exit(code);
+});
+function run(ms, mutate = () => {}) {
+  const dir = path.join(scratch, String(fs.readdirSync(scratch).length));
+  fs.cpSync(path.join(root, 'scripts/tests/fixtures/check-cold-start-budget/qualified-arm'), dir, { recursive:true });
+  const read = name => JSON.parse(fs.readFileSync(path.join(dir, 'docs', name), 'utf8'));
+  const records = read('cold-start-measurements.json'), baseline = read('performance-baseline.json');
+  const row = records.cold_start_to_interactive;
+  row['measured-ms'] = ms;
+  const capturePath = path.join(dir, row['capture-file']);
+  const capture = fs.readFileSync(capturePath, 'utf8').replace('COLD_START_TO_INTERACTIVE_MS=1480', `COLD_START_TO_INTERACTIVE_MS=${ms}`);
+  fs.writeFileSync(capturePath, capture);
+  row['capture-sha256'] = createHash('sha256').update(capture).digest('hex');
+  mutate(row);
+  baseline.cold_start_to_interactive = { ...row, 'recorded-ms':ms };
+  delete baseline.cold_start_to_interactive['measured-ms'];
+  fs.writeFileSync(path.join(dir, 'docs/cold-start-measurements.json'), JSON.stringify(records));
+  fs.writeFileSync(path.join(dir, 'docs/performance-baseline.json'), JSON.stringify(baseline));
+  const result = spawnSync('bash', [path.join(root, 'scripts/gates/check-cold-start-budget.sh'), '--release', dir], { encoding:'utf8', timeout:10000 });
+  assert.equal(result.error, undefined, 'startup CLI completed');
+  assert.equal(result.signal, null, 'startup CLI not interrupted');
+  return { status:result.status, text:result.stdout + result.stderr };
+}
+test('developer direct evaluate refuses favorable Displayed-only release without CLI', async () => {
+  const {evaluate} = await import(pathToFileURL(path.join(root,'scripts/gates/lib/check-cold-start-budget.mjs')));
+  const fixture = path.join(root,'scripts/tests/fixtures/check-cold-start-budget/qualified-arm/docs');
+  const read = name => JSON.parse(fs.readFileSync(path.join(fixture,name),'utf8'));
+  const verdict = evaluate(read('performance-baseline.json'),read('cold-start-measurements.json'),
+    {release:true,approvedTargets:read('performance-targets.json')});
+  assert.equal(verdict.pass,false);
+  assert.ok(verdict.violations.some(v=>v.includes('first-display-not-interactive')));
+});
+for (const [name, ms, mutate] of [
+  ['G10 Displayed approved ARM 1480',1480,()=>{}],
+  ['G10 Displayed approved ARM 1999',1999,()=>{}],
+  ['G10 marker-only renamed endpoint',1999,r=>{ r['interactive-endpoint']='fully-interactive'; }],
+]) test(name, () => {
+  const result = run(ms, mutate);
+  assert.equal(result.status, 1, 'first-display-not-interactive: expected semantic refusal');
+  assert.match(result.text, /first-display-not-interactive/);
+  assert.match(result.text, /^COLD_START_RELEASE_QUALIFICATION=fail$/m);
+  assert.doesNotMatch(result.text, /RELEASE QUALIFIED|COLD_START_RELEASE_QUALIFICATION=qualified/);
+});
+for (const ms of [2000,2001]) test(`G05 strict startup boundary ${ms}`, () => {
+  const result = run(ms);
+  assert.equal(result.status, 1);
+  assert.match(result.text, new RegExp(`VIOLATION:.*measured-ms=${ms}.*budget-ms=2000`));
+});
+test('G10 unsupported purported interactive source refuses', () => {
+  const result = run(1999, r=>{ r['measurement-source']='fully-interactive-marker'; });
+  assert.equal(result.status, 1);
+  assert.match(result.text, /measurement-source|unsupported-interactive-semantics/);
+  assert.doesNotMatch(result.text, /COLD_START_RELEASE_QUALIFICATION=qualified/);
+});
+test('G10 future genuine endpoint admission remains pending HOST', () => {
+  const result = run(1999, r=>{ r['measurement-source']='reported-fully-drawn'; });
+  assert.equal(result.status, 1);
+  assert.match(result.text, /measurement-source|unsupported-interactive-semantics/);
+});
+STORY84_STARTUP
 
 summarize "cold-start budget gate (D-26-1; B1–B6 + X4a)"

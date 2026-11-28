@@ -1,24 +1,40 @@
 {
-  "id": "RQ-4.1",
-  "story": "4.1",
-  "status": "open",
-  "blockingMilestone": "release",
-  "authorization": {
-    "date": "2026-09-13",
-    "by": "founder",
-    "scope": "defer-performance-to-pre-release-and-merge-story-4.1"
-  },
-  "owner": "Release owner, supported by engineering and test architecture",
-  "budgetMs": 16.666666666666668,
-  "minimumCorpusCount": 500,
-  "requiredTrials": 3,
-  "qualificationReceipt": null,
-  "claim": "no performance compliance claim",
-  "retainedDiagnostic": {
-    "path": "_bmad-output/test-artifacts/catalog-performance-story-4-1.json",
-    "sourceHead": "8cec2e34adc11b942ef5be69b7bb178f91251b33",
-    "sha256": "743b8276affaf777326686586577774c94e5490b1781c9478703d694923a9e85"
-  },
-  "trackingDocument": "docs/catalog-performance-release-requirement.md",
-  "implementationPullRequest": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/640"
+	"id": "RQ-4.1",
+	"story": "4.1",
+	"status": "open",
+	"blockingMilestone": "release",
+	"authorization": {
+		"date": "2026-09-13",
+		"by": "founder",
+		"scope": "defer-performance-to-pre-release-and-merge-story-4.1"
+	},
+	"owner": "Release owner, supported by engineering and test architecture",
+	"budgetMs": 16.666666666666668,
+	"minimumCorpusCount": 500,
+	"requiredTrials": 3,
+	"qualificationReceipt": null,
+	"claim": "no performance compliance claim",
+	"retainedDiagnostic": {
+		"path": "_bmad-output/test-artifacts/catalog-performance-story-4-1.json",
+		"sourceHead": "8cec2e34adc11b942ef5be69b7bb178f91251b33",
+		"sha256": "743b8276affaf777326686586577774c94e5490b1781c9478703d694923a9e85"
+	},
+	"trackingDocument": "docs/catalog-performance-release-requirement.md",
+	"implementationPullRequest": "https://github.com/StirlingGoetz/theforgetfuldrinker/pull/640",
+	"candidateEquivalence": "UNKNOWN",
+	"interactiveStartup": "UNMEASURED",
+	"release": "HOLD",
+	"invitations": "HOLD",
+	"scrollCriteria": {
+		"p95MaxMs": 16.666666666666668,
+		"deadlineMissRatioMax": 0.01,
+		"aggregation": "each-trial",
+		"frameCensus": "complete",
+		"excludedFrames": 0
+	},
+	"retainedMeasurement": {
+		"path": "_bmad-output/test-artifacts/perfetto-performance-20261116.json",
+		"sha256": "b26b316be36fe45ef0a209509f95cb87ae8f9e8173ac2c1c8b2217214c516a26",
+		"claims": ["time-to-initial-display", "scroll-percentiles-and-deadlines"]
+	}
 }

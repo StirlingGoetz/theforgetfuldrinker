@@ -254,9 +254,9 @@ exactly 2000 ms is not release-qualified.
 | Evidence class | Current state | Development CI | Publish-authorized release |
 |---|---|---|---|
 | Diagnostic | 3,304 ms on `sdk_gphone16k_x86_64`, ABI `x86_64`, capture build `26878549a99179c90283a2f042779f15e3186580` (pinned C1 runner green, `.maestro/shell-smoke.yaml`), captured 2026-09-27; prior diagnostic 5,191 ms (capture build `7d25e7cb6f98a3c5a6fa5c23731677aaf090e0f3`, 2026-08-31) stays in the history ledger | PASS with `PENDING ARM QUALIFICATION`; output states `budget compliance NOT CLAIMED` | FAIL — diagnostic/non-ARM evidence cannot qualify, regardless of timing |
-| Release qualification | Awaiting a machine-produced measurement on an approved representative ARM target; `docs/performance-targets.json` is intentionally empty | Not required for unrelated story completion | Requires `evidence-status=release-qualified`, an ID matching the committed physical-target registry, a checksum-verified raw capture tied to an artifact digest, ARM ABI, and measured time < 2000 ms |
+| Release qualification | Awaiting a machine-produced measurement on an approved representative ARM target; `docs/performance-targets.json` is intentionally empty | Not required for unrelated story completion | HOLD: supported interactive event semantics, exact candidate/native/build/artifact/workload binding, approved representative physical ARM target and strictly <2000 ms are required; Displayed metadata alone never qualifies |
 
-Gate: `scripts/gates/check-cold-start-budget.{sh,mjs}`. Default mode validates
+Gate: `scripts/gates/check-cold-start-budget.sh` delegates to `scripts/gates/lib/check-cold-start-budget.mjs`. Default mode validates
 development evidence and is auto-picked by `scripts/check-all.sh` and named in
 `ci.yml`. `--release` is invoked by `release.yml` after exact typed confirmation and
 before every publish-shaped step. Missing rows, malformed classified metadata, a
@@ -266,44 +266,38 @@ or unsupported Android ABI is a named non-zero result. Stable status lines (`COL
 automation. `--selftest` pins the strict-budget, diagnostic-pending, and
 release-rejection branches against weakening.
 
-Measurement source: the C1 arm's extended timing counter
-`COLD_START_TO_INTERACTIVE_MS=<ms>` in `scripts/e2e/run-shell-cold-start-arms.sh` —
-machine-produced from the platform's own cold-start record — the device logcat's
-ActivityTaskManager `Displayed` reading for the app, so counting starts at the application's
-launch and harness/tooling overhead is outside the bracket by construction (never console-text
-guessed, never estimated).
+Measurement source: the legacy C1 counter `COLD_START_TO_INTERACTIVE_MS` is derived
+from ActivityTaskManager `Displayed`. Despite its counter/target name, this event proves
+first display only. It cannot establish a fully interactive endpoint. The release gate
+returns `first-display-not-interactive` even for approved physical ARM metadata below
+2000 ms; renaming markers or assigning `release-qualified` cannot change that meaning.
+No supported interactive admission exists yet. E7-A4, E2-A1 and E3-A1 stay pending.
 
-Re-record procedure: append the prior measurement to `docs/cold-start-history.json`, then
-update `docs/performance-baseline.json` and `docs/cold-start-measurements.json` together
-from one machine-produced event. Their date, build reference, evidence status,
-measurement source, target metadata, and timing must match. Never delete or relabel a
-historical diagnostic capture. An x86_64 or otherwise non-representative capture remains
-`diagnostic` and keeps the named pending state. A representative ARM capture below 2000
-ms becomes the current pair with `release-qualified` evidence; `--release` then becomes
-green. An ARM capture at or above 2000 ms is appended as diagnostic evidence while
-performance work continues—it must not be labeled release-qualified.
+Retained Perfetto evidence separately records 374.97701 ms first display and three
+512-entry scrolling trials. The existing Catalog `--receipt` retained-Perfetto adapter
+pins the full original record and measurement projection, recomputes each complete
+trial against P95 <= 1000/60 ms and deadline misses <=1%, and accepts only those measured
+claims. A maximum above one frame budget is retained, never excluded. Its machine result
+and human text keep candidate equivalence UNKNOWN, interactive startup UNMEASURED,
+RQ-4.1 OPEN/null and release/invitations HOLD. The Catalog `--release` gate independently
+refuses release. The human and machine RQ trackers must agree; status-only closure fails.
+Legacy strict native diagnostics and the exact historical development deferral remain
+separate. No broad test-file provenance exception is approved.
 
-Representative ARM capture procedure:
+Qualification prerequisites remain pending HOST: independently supported launch and
+interactive endpoint semantics, machine-produced timing strictly below 2000 ms,
+checksum-verified capture/artifact identity, approved representative physical ARM target,
+and exact measured/candidate source, AAB-to-derived-APK, native/build and workload binding.
+AAB and derived APK digests differ legitimately and need a verified derivation chain.
+Unknown dependencies cannot authorize reuse. Current code10 source and bundle identity
+are recorded in Story 8.4; signed-build checks alone supply no performance qualification.
+Keep the startup pair, history, target registry and retained Perfetto/failed Catalog
+records unchanged until separately supported evidence and authorization exist.
 
-1. Attach the selected physical/hosted Android target to the authoritative ADB server;
-   when more than one device is visible, export `ANDROID_SERIAL=<serial>` so every harness
-   command is pinned to that target.
-2. Record `adb shell getprop ro.product.cpu.abi` and `adb shell getprop ro.product.model`.
-   The ABI must be `arm64-v8a` or `armeabi-v7a`; selection as representative is an explicit
-   release decision, never inferred from a model-name substring. Add the physical or
-   hosted-physical target to `docs/performance-targets.json` under a stable ID; the evidence
-   row's `target.id`, model, platform, and ABI must exactly match that approved entry.
-3. Install a production-like APK with an embedded JavaScript bundle (not Expo Go and not a
-   live-Metro timing), record its SHA-256 digest, set `SHELL_COLD_OPEN_APK` to those exact
-   build bytes, and run `scripts/e2e/run-shell-cold-start-arms.sh` under the documented ADB
-   bridge. Retain the raw counter/model/ABI output as a repository-relative capture file.
-4. Copy the emitted `COLD_START_TO_INTERACTIVE_MS` value and the recorded target ID,
-   ABI/model/date/full build reference, capture path/SHA-256, and artifact SHA-256 into both
-   current evidence files, preserving the superseded pair in the history ledger first. Use
-   `release-qualified` only when the value is below 2000 ms; otherwise use `diagnostic` and
-   continue performance remediation.
-5. Run the default gate and `check-cold-start-budget.sh --release`; the second command is the
-   local oracle for the publish-authorized workflow.
+This reconciliation authorizes no capture, installation, device/service operation,
+collector, upload, rollout or invitation. Device lanes remain BLOCKED/pending HOST;
+final Play-installed identity belongs to its later owner. Local validator fixture passes
+prove handling of supported claims and refusals, never candidate release qualification.
 
 ## Local/CI scope notes
 

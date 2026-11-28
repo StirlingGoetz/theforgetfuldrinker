@@ -3,8 +3,17 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 const BUDGET_MS = 1000 / 60;
+const SCROLL_CRITERIA = {
+	p95MaxMs: BUDGET_MS,
+	deadlineMissRatioMax: 0.01,
+	aggregation: "each-trial",
+	frameCensus: "complete",
+	excludedFrames: 0,
+};
 const RECEIPT_REL = "_bmad-output/test-artifacts/catalog-performance-story-4-1.json";
 const REQUIREMENT_REL = "docs/catalog-performance-release-requirement.json";
 const FLOW_REL = ".maestro/catalog-performance.yaml";
@@ -125,6 +134,24 @@ function validateDeferral(requirement) {
 		!/^[0-9a-f]{64}$/.test(requirement?.retainedDiagnostic?.sha256 ?? "")
 	)
 		errors.push("deferral must pin the retained diagnostic path, sourceHead, and SHA-256");
+	if (
+		requirement?.candidateEquivalence !== "UNKNOWN" ||
+		requirement?.interactiveStartup !== "UNMEASURED" ||
+		requirement?.release !== "HOLD" ||
+		requirement?.invitations !== "HOLD" ||
+		!isDeepStrictEqual(requirement?.retainedMeasurement, {
+			path: RETAINED_REL,
+			sha256: RETAINED_SHA256,
+			claims: ["time-to-initial-display", "scroll-percentiles-and-deadlines"],
+		})
+	)
+		errors.push(
+			"release-lineage-mismatch: retained claims must remain separate from candidate and interactive qualification",
+		);
+	if (!isDeepStrictEqual(requirement?.scrollCriteria, SCROLL_CRITERIA))
+		errors.push(
+			"release-lineage-mismatch: complete per-trial percentile/deadline criteria required",
+		);
 	return errors;
 }
 
@@ -153,8 +180,13 @@ function validate(receipt, requireNative = false) {
 	if (!/^[0-9a-f]{40}$/.test(receipt?.sourceHead ?? ""))
 		errors.push("sourceHead must be an exact 40-character commit hash");
 	if (receipt?.platform !== "android") errors.push("platform must equal android");
-	if (receipt?.target !== "Pixel_9_Pro_XL_015" || !/^emulator-(\d+|none)$/.test(receipt?.serial ?? "")) {
-		errors.push("target/serial must prove Pixel_9_Pro_XL_015 on a resolved emulator placement (serial moves with AVD start order; emulator-none only for PRECONDITION-MISSING)");
+	if (
+		receipt?.target !== "Pixel_9_Pro_XL_015" ||
+		!/^emulator-(\d+|none)$/.test(receipt?.serial ?? "")
+	) {
+		errors.push(
+			"target/serial must prove Pixel_9_Pro_XL_015 on a resolved emulator placement (serial moves with AVD start order; emulator-none only for PRECONDITION-MISSING)",
+		);
 	}
 	if (receipt?.serial === "emulator-none" && receipt?.status === "PASS")
 		errors.push("emulator-none cannot back a PASS receipt");
@@ -314,132 +346,454 @@ function selftest() {
 	return validate(pending, false).length === 0 && validate(pending, true).length > 0;
 }
 
-const args = process.argv.slice(2);
-if (args[0] === "--selftest") {
-	if (!selftest() || !flowShapeControlsPass()) {
-		console.error("catalog-performance selftest: FAIL");
-		process.exit(1);
-	}
-	console.log(
-		"catalog-performance selftest: PASS — legal, boundary, invalid, and pending halves checked=4; Maestro flow-shape controls=2",
-	);
-	process.exit(0);
-}
-if (!selftest() || !flowShapeControlsPass()) {
-	console.error("catalog-performance: FAIL — strict judge selftest did not bite");
-	process.exit(1);
-}
-let requireNative = false;
-let release = false;
-let requirementOverride = null;
-let receiptOverride = null;
-let flowOverride = null;
-let scrollFlowOverride = null;
-let rootArg = null;
-for (let index = 0; index < args.length; index += 1) {
-	const arg = args[index];
-	if (arg === "--require-native") requireNative = true;
-	else if (arg === "--release") release = true;
-	else if (arg === "--requirement") requirementOverride = args[++index] ?? null;
-	else if (arg === "--receipt") receiptOverride = args[++index] ?? null;
-	else if (arg === "--flow") flowOverride = args[++index] ?? null;
-	else if (arg === "--scroll-flow") scrollFlowOverride = args[++index] ?? null;
-	else if (arg?.startsWith("--")) {
-		console.error(`catalog-performance: unknown option ${arg}`);
-		process.exit(2);
-	} else rootArg = arg;
-}
-const root = resolve(rootArg ?? process.cwd());
-const requirementPath =
-	requirementOverride === null ? `${root}/${REQUIREMENT_REL}` : resolve(requirementOverride);
-let requirement;
-if (!requireNative || release) {
-	try {
-		requirement = JSON.parse(readFileSync(requirementPath, "utf8"));
-	} catch (error) {
-		console.error(
-			`catalog-performance: FAIL — owner-authorized deferral missing or invalid JSON: ${String(error)}`,
-		);
-		process.exit(1);
-	}
-	const requirementErrors = validateDeferral(requirement);
-	if (requirementErrors.length > 0) {
-		for (const error of requirementErrors) console.error(`catalog-performance: FAIL — ${error}`);
-		process.exit(1);
-	}
-}
-if (release) {
-	// No supported physical-device release collector exists yet. Keep publishing
-	// closed until RQ-4.1 gains that implementation and machine-verified evidence;
-	// neither a status edit nor the emulator diagnostic's PASS can open this gate.
-	console.error(
-		"catalog-performance: FAIL — RQ-4.1 is open; optimized-release representative physical-device qualification required before publish",
-	);
-	process.exit(1);
-}
-const path = receiptOverride === null ? `${root}/${RECEIPT_REL}` : resolve(receiptOverride);
-const flowPath = flowOverride === null ? `${root}/${FLOW_REL}` : resolve(flowOverride);
-const scrollFlowPath =
-	scrollFlowOverride === null ? `${root}/${SCROLL_FLOW_REL}` : resolve(scrollFlowOverride);
-if (!existsSync(path)) {
-	console.error(`catalog-performance: PRECONDITION-MISSING receipt ${RECEIPT_REL}`);
-	process.exit(1);
-}
-let receipt;
-try {
-	receipt = JSON.parse(readFileSync(path, "utf8"));
-	if (receipt === null || typeof receipt !== "object" || Array.isArray(receipt))
-		throw new Error("receipt must be a JSON object");
-} catch (error) {
-	console.error(`catalog-performance: invalid JSON — ${String(error)}`);
-	process.exit(1);
-}
-const deferred = !requireNative;
-const errors = [
-	...validate(receipt, requireNative).filter(
-		(error) => !deferred || !error.startsWith("VIOLATION:"),
-	),
-	...validateProvenance(receipt, root, deferred),
-];
-if (deferred) {
-	const digest = createHash("sha256").update(readFileSync(path)).digest("hex");
+const RETAINED_REL = "_bmad-output/test-artifacts/perfetto-performance-20261116.json";
+const RETAINED_SHA256 = "b26b316be36fe45ef0a209509f95cb87ae8f9e8173ac2c1c8b2217214c516a26";
+
+// Scalar decisions never establish capture provenance or candidate qualification.
+export function judgePerfettoTrial(trial) {
+	const refuse = (reason) => ({ accepted: false, reason });
+	if (trial === null || typeof trial !== "object" || Array.isArray(trial))
+		return refuse("scroll-malformed");
+	const counts = [
+		"frameCount",
+		"matchedFrameCount",
+		"missingExpected",
+		"invalidDurations",
+		"deadlineMisses",
+		"excludedFrames",
+	];
 	if (
-		requirement.retainedDiagnostic.sha256 !== digest ||
-		requirement.retainedDiagnostic.sourceHead !== receipt.sourceHead
+		counts.some((key) => !Number.isSafeInteger(trial[key]) || trial[key] < 0) ||
+		["p95Ms", "maxMs"].some(
+			(key) => typeof trial[key] !== "number" || !Number.isFinite(trial[key]) || trial[key] < 0,
+		) ||
+		trial.p95Ms > trial.maxMs
 	)
-		errors.push(
-			"retained historical diagnostic does not match the authorized SHA-256/sourceHead pin",
+		return refuse("scroll-malformed");
+	if (
+		trial.frameCount === 0 ||
+		trial.matchedFrameCount !== trial.frameCount ||
+		trial.missingExpected !== 0 ||
+		trial.invalidDurations !== 0 ||
+		trial.excludedFrames !== 0
+	)
+		return refuse("scroll-frame-census");
+	if (trial.deadlineMisses > trial.frameCount) return refuse("scroll-malformed");
+	if (trial.p95Ms > BUDGET_MS) return refuse("scroll-p95-budget");
+	if (trial.deadlineMisses / trial.frameCount > 0.01) return refuse("scroll-deadline-budget");
+	return { accepted: true, reason: "accepted" };
+}
+
+// Production aggregation after immutable receipt admission; scalar-only inputs
+// here cannot authenticate a measurement or qualify a candidate.
+export function judgePerfettoTrials(trials) {
+	if (!Array.isArray(trials) || trials.length !== 3)
+		return { accepted: false, reason: "retained-trial-census" };
+	let frames = 0;
+	for (const trial of trials) {
+		const judged = judgePerfettoTrial(trial);
+		if (!judged.accepted) return judged;
+		frames += trial.frameCount;
+		if (!Number.isSafeInteger(frames)) return { accepted: false, reason: "scroll-malformed" };
+	}
+	return { accepted: true, reason: "accepted", frames };
+}
+
+function performanceResult(reason, record = null) {
+	const result = {
+		schemaVersion: 1,
+		kind: "retained-perfetto",
+		retained:
+			record === null
+				? null
+				: {
+						firstDisplay: {
+							status: "ACCEPTED_MEASURED",
+							metric: "time-to-initial-display",
+							valueMs: record.startup.timeToInitialDisplayMs,
+						},
+						scrollTrials: {
+							status: "ACCEPTED_MEASURED",
+							trials: record.trials.length,
+							frames: record.matchedFrames,
+						},
+					},
+		candidateEquivalence: "UNKNOWN",
+		interactiveStartup: "UNMEASURED",
+		rq4_1: "OPEN",
+		release: "HOLD",
+		invitations: "HOLD",
+		reason,
+		checked: {
+			receipts: 1,
+			trials: record?.trials.length ?? 0,
+			frames: record?.matchedFrames ?? 0,
+		},
+	};
+	console.log(`PERFORMANCE_RESULT=${JSON.stringify(result)}`);
+	if (reason === "retained-measurement-only") {
+		console.log(
+			"PASS measured / RELEASE HOLD: first display and 3 scroll trials; candidate UNKNOWN; interactive UNMEASURED; RQ-4.1 OPEN; invitations HOLD",
 		);
-	if (receipt.status !== "FAIL" && receipt.status !== "PRECONDITION-MISSING")
-		errors.push(
-			"development deferral retains only failing or missing diagnostics, never a native PASS claim",
+		return 0;
+	}
+	console.error(`VIOLATION: ${reason}`);
+	return 1;
+}
+
+function retainedProblem(receipt, root) {
+	const keys = ["schemaVersion", "kind", "retainedRecord", "measurement", "candidateEquivalence"];
+	if (
+		receipt?.schemaVersion !== 1 ||
+		receipt?.kind !== "retained-perfetto" ||
+		!isDeepStrictEqual(Object.keys(receipt).sort(), keys.sort()) ||
+		receipt?.retainedRecord?.path !== RETAINED_REL ||
+		!isDeepStrictEqual(Object.keys(receipt.retainedRecord).sort(), ["path", "sha256"])
+	)
+		return { reason: "retained-schema-unsupported" };
+	const path = resolve(root, RETAINED_REL);
+	if (!existsSync(path)) return { reason: "retained-record-missing" };
+	let bytes;
+	try {
+		bytes = readFileSync(path);
+	} catch {
+		return { reason: "retained-record-missing" };
+	}
+	if (
+		receipt.retainedRecord.sha256 !== RETAINED_SHA256 ||
+		createHash("sha256").update(bytes).digest("hex") !== RETAINED_SHA256
+	)
+		return { reason: "retained-record-digest" };
+	const record = JSON.parse(bytes.toString("utf8")); // full immutable bytes authenticated above
+	const m = receipt.measurement;
+	if (m === null || typeof m !== "object" || Array.isArray(m))
+		return { reason: "retained-schema-unsupported" };
+	const groups = [
+		["retained-source-mismatch", m.sourceCommit, record.measuredSourceCommit],
+		["retained-artifact-mismatch", m.apkSha256, record.apkSha256],
+		["retained-archive-mismatch", m.archiveSha256, record.evidence.archiveSha256],
+		["retained-trace-mismatch", m.traces, record.evidence.traces],
+		["retained-query-mismatch", m.queries, record.evidence.queries],
+		["retained-query-mismatch", m.traceProcessorVersion, record.evidence.traceProcessorVersion],
+		["retained-query-mismatch", m.traceProcessorSha256, record.evidence.traceProcessorSha256],
+		["retained-query-mismatch", m.method, record.method],
+		["retained-build-mismatch", m.build, record.build],
+		["retained-target-mismatch", m.device, record.device],
+	];
+	for (const [reason, actual, expected] of groups) {
+		if (!isDeepStrictEqual(actual, expected)) return { reason };
+	}
+	if (git(root, ["rev-parse", "--verify", `${m.sourceCommit}^{commit}`]).status !== 0)
+		return { reason: "retained-source-mismatch" };
+	if (
+		m.startup?.fullyInteractive !== "unmeasured" ||
+		m.startup?.type !== "cold" ||
+		m.startup?.dataset !== record.startup.dataset
+	)
+		return { reason: "retained-startup-semantics" };
+	if (!Array.isArray(m.trials) || m.trials.length !== 3) return { reason: "retained-trial-census" };
+	const projection = {
+		date: record.date,
+		sourceCommit: record.measuredSourceCommit,
+		apkSha256: record.apkSha256,
+		archiveSha256: record.evidence.archiveSha256,
+		traces: record.evidence.traces,
+		queries: record.evidence.queries,
+		traceProcessorVersion: record.evidence.traceProcessorVersion,
+		traceProcessorSha256: record.evidence.traceProcessorSha256,
+		method: record.method,
+		build: record.build,
+		device: record.device,
+		workload: record.workload,
+		startup: record.startup,
+		trials: record.trials,
+		matchedFrames: record.matchedFrames,
+	};
+	if (!isDeepStrictEqual(m, projection)) return { reason: "retained-values-mismatch" };
+	// Conversion applies only to authenticated, exact official SQL output strings.
+	const judged = judgePerfettoTrials(
+		m.trials.map((trial) => ({
+			frameCount: Number(trial.joined_rows),
+			matchedFrameCount: Number(trial.distinct_actual_frames),
+			missingExpected: Number(trial.missing_expected),
+			invalidDurations: Number(trial.invalid_durations),
+			p95Ms: Number(trial.p95_ms),
+			maxMs: Number(trial.max_ms),
+			deadlineMisses: Number(trial.computed_deadline_misses),
+			excludedFrames: 0,
+		})),
+	);
+	if (!judged.accepted) return { reason: judged.reason };
+	if (judged.frames !== m.matchedFrames) return { reason: "retained-values-mismatch" };
+	// No supported bridge exists: UNKNOWN is an explicit absence, never a wildcard.
+	if (!isDeepStrictEqual(receipt.candidateEquivalence, { status: "UNKNOWN", bridge: null }))
+		return { reason: "candidate-bridge-unsupported" };
+	return { record };
+}
+
+function lineageProblem(root, requirement, requireDocument) {
+	const path = resolve(root, "docs/catalog-performance-release-requirement.md");
+	if (!existsSync(path)) return requireDocument ? "release-lineage-mismatch" : null;
+	let human;
+	try {
+		human = readFileSync(path, "utf8");
+	} catch {
+		return "release-lineage-mismatch";
+	}
+	if (
+		requirement?.status !== "open" ||
+		requirement?.qualificationReceipt !== null ||
+		!isDeepStrictEqual(human.match(/^Status: [^\n]+$/gm), ["Status: **OPEN — RELEASE BLOCKER**"])
+	)
+		return "release-lineage-mismatch";
+	// Check the existing active narrative declarations as well as the table.
+	// A surviving correct sentence cannot mask a second conflicting declaration.
+	const declarations = [
+		[
+			"The session thresholds were declared before capture: ",
+			"P95 <= 1000/60 ms and completion-deadline misses <= 1% per trial.",
+		],
+		[
+			"Fully interactive readiness and final release-owner/candidate reconciliation ",
+			"remain unverified, so this tracker and its machine release gate stay OPEN.",
+		],
+		[
+			"This resolves construction only; ",
+			"it supplies no interactive timing or benchmark-to-candidate equivalence proof.",
+		],
+		[
+			"Supported interactive endpoint proof and exact ordinary-candidate equivalence ",
+			"remain unavailable, pending HOST.",
+		],
+		["A non-null or purported equivalent bridge ", "is unsupported and refused."],
+		[
+			"The release mode ",
+			"stays fail-closed while qualification is missing, even if a development emulator run passes.",
+		],
+		[
+			"P95 and deadline limits ",
+			"apply independently to every trial with complete frame coverage and no exclusions; a cross-trial mean cannot rescue a failure.",
+		],
+		[
+			"Its single `PERFORMANCE_RESULT` line agrees with human output: ",
+			`measured claims accepted, candidate equivalence ${requirement.candidateEquivalence}, interactive startup ${requirement.interactiveStartup}, RQ-4.1 ${requirement.status.toUpperCase()}, release/invitations ${requirement.release}.`,
+		],
+	];
+	for (const [prefix, expected] of declarations) {
+		const parts = human.split(prefix);
+		if (parts.length !== 2 || parts[1].match(/^[^\n]*?\.(?=\s|$)/)?.[0] !== expected)
+			return "release-lineage-mismatch";
+	}
+	// Each decision and cutoff has one complete declaration. The existing heading,
+	// threshold sentence and summary must independently agree with the same record.
+	const sections = human.split("## Claim and threshold contract\n");
+	if (sections.length !== 2) return "release-lineage-mismatch";
+	const rows = sections[1]
+		.split(/\r?\n## /)[0]
+		.trim()
+		.split(/\r?\n/);
+	const expected = [
+		["candidateEquivalence", requirement.candidateEquivalence],
+		["interactiveStartup", requirement.interactiveStartup],
+		["rq4_1", requirement.status.toUpperCase()],
+		["qualificationReceipt", String(requirement.qualificationReceipt)],
+		["release", requirement.release],
+		["invitations", requirement.invitations],
+		["p95MaxMs", "1000/60"],
+		["deadlineMissRatioMax", String(requirement.scrollCriteria.deadlineMissRatioMax)],
+		["aggregation", requirement.scrollCriteria.aggregation],
+		["frameCensus", requirement.scrollCriteria.frameCensus],
+		["excludedFrames", String(requirement.scrollCriteria.excludedFrames)],
+	];
+	if (
+		!isDeepStrictEqual(rows, [
+			"| Field | Value |",
+			"| --- | --- |",
+			...expected.map(([field, value]) => `| ${field} | ${value} |`),
+		])
+	)
+		return "release-lineage-mismatch";
+	return null;
+}
+
+function main() {
+	const args = process.argv.slice(2);
+	if (args[0] === "--selftest") {
+		if (!selftest() || !flowShapeControlsPass()) {
+			console.error("catalog-performance selftest: FAIL");
+			process.exit(1);
+		}
+		console.log(
+			"catalog-performance selftest: PASS — legal, boundary, invalid, and pending halves checked=4; Maestro flow-shape controls=2",
 		);
+		process.exit(0);
+	}
+	if (!selftest() || !flowShapeControlsPass()) {
+		console.error("catalog-performance: FAIL — strict judge selftest did not bite");
+		process.exit(1);
+	}
+	let requireNative = false;
+	let release = false;
+	let requirementOverride = null;
+	let receiptOverride = null;
+	let flowOverride = null;
+	let scrollFlowOverride = null;
+	let rootArg = null;
+	for (let index = 0; index < args.length; index += 1) {
+		const arg = args[index];
+		if (arg === "--require-native") requireNative = true;
+		else if (arg === "--release") release = true;
+		else if (arg === "--requirement") requirementOverride = args[++index] ?? null;
+		else if (arg === "--receipt") receiptOverride = args[++index] ?? null;
+		else if (arg === "--flow") flowOverride = args[++index] ?? null;
+		else if (arg === "--scroll-flow") scrollFlowOverride = args[++index] ?? null;
+		else if (arg?.startsWith("--")) {
+			console.error(`catalog-performance: unknown option ${arg}`);
+			process.exit(2);
+		} else rootArg = arg;
+	}
+	const root = resolve(rootArg ?? process.cwd());
+	let retainedReceipt = null;
+	if (receiptOverride !== null) {
+		let input;
+		try {
+			input = JSON.parse(readFileSync(resolve(receiptOverride), "utf8"));
+		} catch (error) {
+			process.exit(
+				performanceResult(
+					error.code === "ENOENT" ? "retained-receipt-missing" : "retained-json-invalid",
+				),
+			);
+		}
+		if (input === null || typeof input !== "object" || Array.isArray(input)) {
+			console.error("catalog-performance: receipt must be a JSON object");
+			process.exit(performanceResult("retained-json-invalid"));
+		}
+		if (
+			input.kind !== undefined ||
+			input.schemaVersion !== undefined ||
+			input.measurement !== undefined
+		)
+			retainedReceipt = input;
+	}
+	const requirementPath =
+		requirementOverride === null ? `${root}/${REQUIREMENT_REL}` : resolve(requirementOverride);
+	let requirement;
+	if (!requireNative || release || retainedReceipt !== null) {
+		try {
+			requirement = JSON.parse(readFileSync(requirementPath, "utf8"));
+		} catch (error) {
+			console.error(
+				`catalog-performance: FAIL — owner-authorized deferral missing or invalid JSON: ${String(error)}`,
+			);
+			if (retainedReceipt !== null) process.exit(performanceResult("release-lineage-mismatch"));
+			process.exit(1);
+		}
+		const requirementErrors = validateDeferral(requirement);
+		if (requirementErrors.length > 0) {
+			for (const error of requirementErrors) console.error(`catalog-performance: FAIL — ${error}`);
+			if (retainedReceipt !== null) process.exit(performanceResult("release-lineage-mismatch"));
+			process.exit(1);
+		}
+	}
+	if (!requireNative || release || retainedReceipt !== null) {
+		const problem = lineageProblem(
+			root,
+			requirement,
+			receiptOverride === null || retainedReceipt !== null,
+		);
+		if (problem) {
+			if (retainedReceipt !== null) process.exit(performanceResult(problem));
+			console.error(`VIOLATION: ${problem}`);
+			process.exit(1);
+		}
+	}
+	if (retainedReceipt !== null) {
+		const { reason, record } = retainedProblem(retainedReceipt, root);
+		if (reason) process.exit(performanceResult(reason));
+		if (requireNative) process.exit(performanceResult("retained-not-legacy-native"));
+		process.exit(
+			performanceResult(
+				release ? "release-qualification-unproven" : "retained-measurement-only",
+				record,
+			),
+		);
+	}
+	if (release) {
+		// Candidate equivalence and fully interactive evidence remain unsupported.
+		// Keep publishing closed until their independent proof is admitted;
+		// neither a status edit nor the emulator diagnostic's PASS can open this gate.
+		console.error(
+			"catalog-performance: FAIL — RQ-4.1 is open; optimized-release representative physical-device qualification required before publish",
+		);
+		process.exit(1);
+	}
+	const path = receiptOverride === null ? `${root}/${RECEIPT_REL}` : resolve(receiptOverride);
+	const flowPath = flowOverride === null ? `${root}/${FLOW_REL}` : resolve(flowOverride);
+	const scrollFlowPath =
+		scrollFlowOverride === null ? `${root}/${SCROLL_FLOW_REL}` : resolve(scrollFlowOverride);
+	if (!existsSync(path)) {
+		console.error(`catalog-performance: PRECONDITION-MISSING receipt ${RECEIPT_REL}`);
+		process.exit(1);
+	}
+	let receipt;
+	try {
+		receipt = JSON.parse(readFileSync(path, "utf8"));
+		if (receipt === null || typeof receipt !== "object" || Array.isArray(receipt))
+			throw new Error("receipt must be a JSON object");
+	} catch (error) {
+		console.error(`catalog-performance: invalid JSON — ${String(error)}`);
+		process.exit(1);
+	}
+	const deferred = !requireNative;
+	const errors = [
+		...validate(receipt, requireNative).filter(
+			(error) => !deferred || !error.startsWith("VIOLATION:"),
+		),
+		...validateProvenance(receipt, root, deferred),
+	];
+	if (deferred) {
+		const digest = createHash("sha256").update(readFileSync(path)).digest("hex");
+		if (
+			requirement.retainedDiagnostic.sha256 !== digest ||
+			requirement.retainedDiagnostic.sourceHead !== receipt.sourceHead
+		)
+			errors.push(
+				"retained historical diagnostic does not match the authorized SHA-256/sourceHead pin",
+			);
+		if (receipt.status !== "FAIL" && receipt.status !== "PRECONDITION-MISSING")
+			errors.push(
+				"development deferral retains only failing or missing diagnostics, never a native PASS claim",
+			);
+	}
+	if (!existsSync(flowPath)) {
+		errors.push(`Maestro flow missing at ${flowPath}`);
+	} else {
+		errors.push(...validateFlowShape(readFileSync(flowPath, "utf8")));
+	}
+	if (!existsSync(scrollFlowPath)) {
+		errors.push(`Maestro scroll flow missing at ${scrollFlowPath}`);
+	} else {
+		errors.push(...validateScrollFlowShape(readFileSync(scrollFlowPath, "utf8")));
+	}
+	if (!provenanceControlsPass(receipt, root)) {
+		errors.push(
+			"provenance planted controls did not reject unreachable and reachable-stale receipts",
+		);
+	}
+	if (errors.length > 0) {
+		for (const error of errors) console.error(`catalog-performance: FAIL — ${error}`);
+		process.exit(1);
+	}
+	if (deferred) {
+		console.log(
+			`catalog-performance: PASS integrity / DEFERRED performance — RQ-4.1 blocks release; historical diagnostic=${receipt.status}; no performance compliance claim; receipts checked=1 provenance controls=3`,
+		);
+	} else {
+		console.log(
+			`catalog-performance: PASS — corpus=${receipt.corpusCount} frames=${receipt.frameCount} exclusions=${receipt.exclusions.length} mean=${receipt.measuredMeanMs} budget=${receipt.budgetMs}; receipts checked=1 provenance paths=${PROVENANCE_PATHS.length} controls=3`,
+		);
+	}
 }
-if (!existsSync(flowPath)) {
-	errors.push(`Maestro flow missing at ${flowPath}`);
-} else {
-	errors.push(...validateFlowShape(readFileSync(flowPath, "utf8")));
-}
-if (!existsSync(scrollFlowPath)) {
-	errors.push(`Maestro scroll flow missing at ${scrollFlowPath}`);
-} else {
-	errors.push(...validateScrollFlowShape(readFileSync(scrollFlowPath, "utf8")));
-}
-if (!provenanceControlsPass(receipt, root)) {
-	errors.push(
-		"provenance planted controls did not reject unreachable and reachable-stale receipts",
-	);
-}
-if (errors.length > 0) {
-	for (const error of errors) console.error(`catalog-performance: FAIL — ${error}`);
-	process.exit(1);
-}
-if (deferred) {
-	console.log(
-		`catalog-performance: PASS integrity / DEFERRED performance — RQ-4.1 blocks release; historical diagnostic=${receipt.status}; no performance compliance claim; receipts checked=1 provenance controls=3`,
-	);
-} else {
-	console.log(
-		`catalog-performance: PASS — corpus=${receipt.corpusCount} frames=${receipt.frameCount} exclusions=${receipt.exclusions.length} mean=${receipt.measuredMeanMs} budget=${receipt.budgetMs}; receipts checked=1 provenance paths=${PROVENANCE_PATHS.length} controls=3`,
-	);
-}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) main();

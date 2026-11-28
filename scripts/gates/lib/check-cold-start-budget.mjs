@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Story 2.6 (D-26-1) — two-stage cold-start evidence gate. Default mode validates committed
 // development evidence and reports non-representative captures as explicitly pending. --release
-// fails closed unless the evidence is a representative ARM capture below the strict budget.
+// refuses Displayed-only evidence: first display does not prove interactive readiness.
 //
 // Pinned contract (test-design-story-2-6.md §B; wrapper: scripts/tests/test-check-cold-start-budget.sh):
 //   check-cold-start-budget [root]             development evidence mode
@@ -10,7 +10,7 @@
 //     measurement records <root>/docs/cold-start-measurements.json   { "<target>": { "measured-ms": number, "date": ISO-8601, "build-ref": non-empty } }
 //   Classified evidence adds evidence-status, measurement-source, and explicit target metadata.
 //   Diagnostic evidence can satisfy development integrity but NEVER release qualification. Release
-//   qualification requires release-qualified + representative=true + an ARM ABI + measured-ms < 2000.
+//   Those metadata and timing checks are necessary but cannot establish interactive event semantics.
 //   check-cold-start-budget --selftest — the gate's OWN planted-drift pair + legal pair over this same
 //     comparison core: drift MUST bite AND legal MUST pass; exit 0 only if both hold (anti-rot for the
 //     rot guard, D-25-6 house precedent). The selftest reads NO repo files.
@@ -22,7 +22,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const BUDGET_MS = 2000; // strict less-than (NFR-11 "< 2 s") — a measurement of exactly 2000 is RED
@@ -353,6 +353,11 @@ export function evaluate(baseline, records, { release = false, approvedTargets =
 			);
 			continue;
 		}
+		if (release && rec["measurement-source"] === MEASUREMENT_SOURCE) {
+			violations.push(
+				`RELEASE QUALIFICATION: ${target} — first-display-not-interactive; ActivityTaskManager Displayed does not establish fully interactive readiness`,
+			);
+		}
 		// STRICT less-than: a measurement of EXACTLY the budget fails (NFR-11 "< 2 s").
 		if (measured >= BUDGET_MS) {
 			violations.push(
@@ -491,14 +496,17 @@ function selftest() {
 	} else {
 		console.log("selftest release rejects non-qualified evidence: diagnostic x86_64 pair BITES");
 	}
-	if (!qualifiedRelease.pass) {
+	if (
+		qualifiedRelease.pass ||
+		!qualifiedRelease.violations.some((v) => v.includes("first-display-not-interactive"))
+	) {
 		ok = false;
 		console.error(
-			`SELFTEST RED: representative sub-budget ARM evidence failed release qualification — violations=${JSON.stringify(qualifiedRelease.violations)} vacuities=${JSON.stringify(qualifiedRelease.vacuities)}`,
+			`SELFTEST RED: Displayed-only representative sub-budget ARM evidence escaped semantic refusal — violations=${JSON.stringify(qualifiedRelease.violations)} vacuities=${JSON.stringify(qualifiedRelease.vacuities)}`,
 		);
 	} else {
 		console.log(
-			"selftest qualified release half: representative arm64-v8a record below 2000 ms PASSES",
+			"selftest release rejects non-qualified evidence: Displayed-only arm64-v8a below 2000 ms BITES (first-display-not-interactive)",
 		);
 	}
 	if (ok)
@@ -653,7 +661,13 @@ function main(argv) {
 		"PASS [check-cold-start-budget]: every committed record is under the 2000 ms strict budget with its baseline row present",
 	);
 	console.log("COLD_START_INTEGRITY=pass");
-	if (hasQualifiedEvidence) console.log("COLD_START_RELEASE_QUALIFICATION=qualified");
+	if (hasQualifiedEvidence) {
+		console.log(
+			"PENDING INTERACTIVE QUALIFICATION: first-display-not-interactive; release-qualified metadata alone supplies no interactive event proof",
+		);
+		console.log("COLD_START_RELEASE_QUALIFICATION=pending");
+	}
 }
 
-main(process.argv.slice(2));
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]))
+	main(process.argv.slice(2));
