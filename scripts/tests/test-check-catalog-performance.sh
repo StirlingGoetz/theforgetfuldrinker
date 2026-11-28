@@ -3,7 +3,7 @@ set -uo pipefail
 REPO_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 failures=()
 gate="$REPO_ROOT/scripts/gates/check-catalog-performance.sh"
-tmpdir="$(mktemp -d)"
+tmpdir="$(mktemp -d /tmp/story84-catalog.XXXXXX)" || exit 1
 cleanup_fixture_root() {
   local status=$?
   rm -rf -- "$tmpdir" || { echo 'FAIL [catalog-fixture-cleanup]' >&2; status=1; }
@@ -164,14 +164,26 @@ const accepted = { ...common, retained:{
   scrollTrials:{status:'ACCEPTED_MEASURED',trials:3,frames:3651},
 }, reason:'retained-measurement-only', checked:{receipts:1,trials:3,frames:3651} };
 let sequence = 0;
-function invoke(mutate = () => {}, {release=false, absent=false, invalid=false, missingRecord=false, forgedRecord=false} = {}) {
+function invoke(mutate = () => {}, {release=false, native=false, absent=false, invalid=false,
+  missingRecord=false, forgedRecord=false, source='reachable', human=true, library=null} = {}) {
   const dir = path.join(scratch, `perfetto-${++sequence}`);
   fs.mkdirSync(path.join(dir, 'docs'), {recursive:true});
   fs.mkdirSync(path.dirname(path.join(dir, rel)), {recursive:true});
   if (!missingRecord) fs.writeFileSync(path.join(dir, rel), bytes);
   fs.copyFileSync(path.join(root,'docs/catalog-performance-release-requirement.json'), path.join(dir,'docs/catalog-performance-release-requirement.json'));
+  if (human) fs.copyFileSync(path.join(root,'docs/catalog-performance-release-requirement.md'), path.join(dir,'docs/catalog-performance-release-requirement.md'));
   // Read-only source lookup; no scratch Git lifecycle, commit or foreign checkout.
-  fs.symlinkSync(path.join(root,'.git'), path.join(dir,'.git'));
+  const env = {...process.env};
+  for (const key of Object.keys(env)) if (key.startsWith('GIT_')) delete env[key];
+  if (source === 'reachable') fs.symlinkSync(path.join(root,'.git'), path.join(dir,'.git'));
+  else {
+    assert.equal(path.relative(root,dir).startsWith('..'),true,'source fixture outside repository');
+    env.GIT_CEILING_DIRECTORIES = scratch;
+    if (source === 'empty-repository') {
+      const init = spawnSync('git',['init','--quiet',dir],{cwd:scratch,env,encoding:'utf8'});
+      assert.equal(init.status,0,'isolated empty Git repository initialized');
+    }
+  }
   const receipt = structuredClone(good);
   mutate(receipt);
   if (forgedRecord) {
@@ -184,14 +196,21 @@ function invoke(mutate = () => {}, {release=false, absent=false, invalid=false, 
   }
   const file = path.join(dir, 'receipt.json');
   if (!absent) fs.writeFileSync(file, invalid ? '{' : JSON.stringify(receipt));
-  const result = spawnSync('bash', [path.join(root,'scripts/gates/check-catalog-performance.sh'),
-    ...(release ? ['--release'] : []), '--receipt', file, dir], {encoding:'utf8',timeout:10000});
+  const result = spawnSync(library ? process.execPath : 'bash',
+    [library ?? path.join(root,'scripts/gates/check-catalog-performance.sh'),
+    ...(release ? ['--release'] : []), ...(native ? ['--require-native'] : []), '--receipt', file, dir],
+    {cwd:dir,env,encoding:'utf8',timeout:10000});
   assert.equal(result.error, undefined, 'Catalog CLI completed');
   assert.equal(result.signal, null, 'Catalog CLI not interrupted');
   const text = result.stdout + result.stderr;
   const lines = result.stdout.split(/\r?\n/).filter(line=>line.startsWith('PERFORMANCE_RESULT='));
   assert.equal(lines.length, 1, 'PERFORMANCE_RESULT: exactly one machine summary required');
   return {status:result.status, text, summary:JSON.parse(lines[0].slice('PERFORMANCE_RESULT='.length))};
+}
+function refused(result, reason) {
+  assert.equal(result.status,1);
+  assert.deepEqual(result.summary,{...common,retained:null,reason,checked:{receipts:1,trials:0,frames:0}});
+  assert.match(result.text,new RegExp(`VIOLATION: ${reason}`));
 }
 test('G01 valid-scoped-benchmark accepts exact retained first display and three trials only', () => {
   const result = invoke();
@@ -204,6 +223,31 @@ test('G01 retained acceptance remains distinct from real release HOLD', () => {
   assert.equal(result.status, 1);
   assert.deepEqual(result.summary, {...accepted,reason:'release-qualification-unproven'});
   assert.match(result.text, /VIOLATION: release-qualification-unproven/);
+});
+for (const release of [false,true]) {
+  test(`G04 authentic retained native refusal release=${release}`,()=>
+    refused(invoke(()=>{},{native:true,release}),'retained-not-legacy-native'));
+  test(`G09 explicit retained missing human tracker release=${release}`,()=>
+    refused(invoke(()=>{},{human:false,release}),'release-lineage-mismatch'));
+}
+for (const source of ['non-repository','empty-repository']) {
+  test(`G04 authentic unchanged retained source unavailable in ${source}`,()=>
+    refused(invoke(()=>{},{source}),'retained-source-mismatch'));
+}
+const production = fs.readFileSync(path.join(root,'scripts/gates/lib/check-catalog-performance.mjs'),'utf8');
+for (const [label,guard,reason,options] of [
+  ['source lookup', /if \(git\(root, \["rev-parse", "--verify", `\$\{m.sourceCommit\}\^\{commit\}`\]\)\.status !== 0\)\s*return \{ reason: "retained-source-mismatch" \};/,
+    'retained-source-mismatch',{source:'non-repository'}],
+  ['native separation', /if \(requireNative\) process\.exit\(performanceResult\("retained-not-legacy-native"\)\);/,
+    'retained-not-legacy-native',{native:true}],
+]) test(`G04 ${label} regression control detects removed production guard`,()=>{
+  assert.match(production,guard,'exact guard mutation applied');
+  const library = path.join(scratch,`mutant-${label.replaceAll(' ','-')}.mjs`);
+  fs.writeFileSync(library,production.replace(guard,''));
+  const result = invoke(()=>{},{...options,library});
+  assert.equal(result.status,0,'guard removal incorrectly admits authentic measured-only receipt');
+  assert.deepEqual(result.summary,accepted);
+  assert.throws(()=>refused(result,reason),assert.AssertionError,'same refusal oracle catches regression');
 });
 test('developer forged authority with consistent attacker digest refuses the fixed pin', () => {
   const result = invoke(()=>{}, {forgedRecord:true});
@@ -242,10 +286,7 @@ const negatives = [
   ['G08 aggregate substitution', 'retained-values-mismatch', r=>{r.measurement.trials[0].p95_ms=r.measurement.trials[0].mean_ms;}],
 ];
 for (const [name,reason,mutate,options] of negatives) test(name, () => {
-  const result = invoke(mutate,options);
-  assert.equal(result.status,1);
-  assert.deepEqual(result.summary, {...common,retained:null,reason,checked:{receipts:1,trials:0,frames:0}});
-  assert.match(result.text,new RegExp(`VIOLATION: ${reason}`));
+  refused(invoke(mutate,options),reason);
 });
 // Import inside an owned child: CLI side effects or an absent export cannot end
 // the parent test process and fabricate zero-work success.
@@ -286,11 +327,47 @@ cases.forEach(([name,,accepted,reason],index)=>test(name,()=>{
   assert.equal(decisions.length,cases.length);
   assert.deepEqual(decisions[index],{accepted,reason});
 }));
-test('G06 one failed trial cannot be replaced by cross-trial average',()=>{
-  assert.equal(child.status,0,'judgePerfettoTrial: supported pure decision export required');
-  assert.ok(decisions);
-  // Two favorable trials cannot rescue the third, even with a favorable mean.
-  assert.equal([decisions[1],decisions[1],decisions[2]].every(d=>d.accepted),false);
+// This is the production caller's aggregation seam, after immutable admission.
+// Distinct trials keep favorable means while rotating each isolated failure.
+const {judgePerfettoTrials} = await import(pathToFileURL(path.join(root,'scripts/gates/lib/check-catalog-performance.mjs')));
+const passingTrials = [0,1,2].map(i=>({...trial,frameCount:10000+i,matchedFrameCount:10000+i,
+  p95Ms:1+i,deadlineMisses:i}));
+test('G06 production aggregation admits three distinct complete trials',()=>{
+  assert.equal(typeof judgePerfettoTrials,'function');
+  assert.deepEqual(judgePerfettoTrials(passingTrials),{accepted:true,reason:'accepted',frames:30003});
+});
+const mixedCases = [
+  ['P95',{p95Ms:16.6668},'scroll-p95-budget'],
+  ['deadline',{deadlineMisses:101},'scroll-deadline-budget'],
+  ['matched census',{matchedFrameCount:9999},'scroll-frame-census'],
+  ['expected census',{missingExpected:1},'scroll-frame-census'],
+  ['invalid durations',{invalidDurations:1},'scroll-frame-census'],
+  ['exclusions',{excludedFrames:1},'scroll-frame-census'],
+];
+for (const [label,patch,reason] of mixedCases) for (let index=0;index<3;index++) {
+  test(`G06 production aggregation refuses one ${label} failure at position ${index+1}`,()=>{
+    const input = structuredClone(passingTrials);
+    Object.assign(input[index],patch);
+    assert.deepEqual(judgePerfettoTrials(input),{accepted:false,reason});
+    assert.deepEqual(input[index],{...passingTrials[index],...patch},'aggregation does not mutate input');
+  });
+}
+for (const input of [null,{},[],passingTrials.slice(0,2),[...passingTrials,trial]])
+  test(`G08 production aggregation refuses incomplete three-trial census ${JSON.stringify(input)}`,()=>
+    assert.deepEqual(judgePerfettoTrials(input),{accepted:false,reason:'retained-trial-census'}));
+for (const [label,search,replacement] of [
+  ['skips final trial','for (const trial of trials) {','for (const trial of trials.slice(0, 2)) {'],
+  ['ignores failed verdict','if (!judged.accepted) return judged;','if (false) return judged;'],
+]) test(`G06 production aggregation regression control ${label}`,async()=>{
+  assert.ok(production.includes(search),'exact production aggregation mutation applied');
+  const library = path.join(scratch,`aggregation-${label.replaceAll(' ','-')}.mjs`);
+  fs.writeFileSync(library,production.replace(search,replacement));
+  const mutant = await import(pathToFileURL(library));
+  const input = structuredClone(passingTrials);
+  input[2].p95Ms = 16.6668;
+  const result = mutant.judgePerfettoTrials(input);
+  assert.equal(result.accepted,true,'mutation incorrectly ignores failing trial');
+  assert.throws(()=>assert.deepEqual(result,{accepted:false,reason:'scroll-p95-budget'}),assert.AssertionError);
 });
 STORY84_CATALOG
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi

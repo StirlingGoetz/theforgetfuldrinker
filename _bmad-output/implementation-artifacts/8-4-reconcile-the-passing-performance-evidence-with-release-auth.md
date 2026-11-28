@@ -160,6 +160,12 @@ Refreshed qualification: private common-Git `private-beta-build-host/story84-nat
 - Targeted verification and exact source/input/log bindings: `_bmad-output/test-artifacts/story-8-4-implementation.md`. Frozen RED and prior dependency failures remain historical; fresh results are separate. Full integration, independent acceptance and remaining parent-owned task stay pending; status remains in-progress.
 - Native leaf `01a21fca-17bc-7d22-a647-c07b936a6bdd`; executor codex, requested primary-high `gpt-6.1-sol/high`, configured effort high per dispatch; observed effort/usage null.
 
+### Consolidated remediation
+
+- Implemented all ten aggregated MEDIUM obligations locally: direct authentic missing-source/native-mode controls, production three-trial failure propagation, required human tracker and complete decision/threshold agreement. Immutable source admission and all release holds remain intact; no obligation was deduplicated or reclassified.
+- Precommit targeted verification: startup 8/8, Catalog 83/83, Story 8.4 release lineage 107/107; separate unchanged legacy 72/72, with no skips/cancellations. Exact committed-source rerun and private evidence binding follow the source commit; independent revalidation/full integration/acceptance remain pending. Completed wave count remains zero until independent revalidation, rulings zero.
+- Existing implementation record preserves earlier RED and source-specific passes. Root Catalog gate contract updated; gate child/index unchanged because ownership and shared gate shape remain stable. No app/runtime/startup/native/dependency or immutable evidence change; no device/store action. Status remains in-progress, release/invitations HOLD.
+
 ### Implementation File List
 
 - `AGENTS.md`
@@ -174,7 +180,9 @@ Refreshed qualification: private common-Git `private-beta-build-host/story84-nat
 - `scripts/gates/lib/check-cold-start-budget.mjs`
 - `scripts/tests/test-check-catalog-performance.sh`
 - `scripts/tests/test-check-cold-start-budget.sh`
+- `scripts/tests/test-release-gate.sh`
 
 ## Change Log
 
+- 2026-11-28: implement all ten consolidated remediation obligations and targeted regression proofs; retain pending independent acceptance and release HOLD.
 - 2026-11-28: implement retained-only claim admission, Displayed semantic refusal, exact-cutoff/release-lineage reconciliation and focused developer controls. Release remains held; no device or store action.

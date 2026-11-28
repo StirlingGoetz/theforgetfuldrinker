@@ -7,6 +7,13 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 const BUDGET_MS = 1000 / 60;
+const SCROLL_CRITERIA = {
+	p95MaxMs: BUDGET_MS,
+	deadlineMissRatioMax: 0.01,
+	aggregation: "each-trial",
+	frameCensus: "complete",
+	excludedFrames: 0,
+};
 const RECEIPT_REL = "_bmad-output/test-artifacts/catalog-performance-story-4-1.json";
 const REQUIREMENT_REL = "docs/catalog-performance-release-requirement.json";
 const FLOW_REL = ".maestro/catalog-performance.yaml";
@@ -140,6 +147,10 @@ function validateDeferral(requirement) {
 	)
 		errors.push(
 			"release-lineage-mismatch: retained claims must remain separate from candidate and interactive qualification",
+		);
+	if (!isDeepStrictEqual(requirement?.scrollCriteria, SCROLL_CRITERIA))
+		errors.push(
+			"release-lineage-mismatch: complete per-trial percentile/deadline criteria required",
 		);
 	return errors;
 }
@@ -373,6 +384,21 @@ export function judgePerfettoTrial(trial) {
 	return { accepted: true, reason: "accepted" };
 }
 
+// Production aggregation after immutable receipt admission; scalar-only inputs
+// here cannot authenticate a measurement or qualify a candidate.
+export function judgePerfettoTrials(trials) {
+	if (!Array.isArray(trials) || trials.length !== 3)
+		return { accepted: false, reason: "retained-trial-census" };
+	let frames = 0;
+	for (const trial of trials) {
+		const judged = judgePerfettoTrial(trial);
+		if (!judged.accepted) return judged;
+		frames += trial.frameCount;
+		if (!Number.isSafeInteger(frames)) return { accepted: false, reason: "scroll-malformed" };
+	}
+	return { accepted: true, reason: "accepted", frames };
+}
+
 function performanceResult(reason, record = null) {
 	const result = {
 		schemaVersion: 1,
@@ -485,9 +511,8 @@ function retainedProblem(receipt, root) {
 	};
 	if (!isDeepStrictEqual(m, projection)) return { reason: "retained-values-mismatch" };
 	// Conversion applies only to authenticated, exact official SQL output strings.
-	let frames = 0;
-	for (const trial of m.trials) {
-		const judged = judgePerfettoTrial({
+	const judged = judgePerfettoTrials(
+		m.trials.map((trial) => ({
 			frameCount: Number(trial.joined_rows),
 			matchedFrameCount: Number(trial.distinct_actual_frames),
 			missingExpected: Number(trial.missing_expected),
@@ -496,11 +521,10 @@ function retainedProblem(receipt, root) {
 			maxMs: Number(trial.max_ms),
 			deadlineMisses: Number(trial.computed_deadline_misses),
 			excludedFrames: 0,
-		});
-		if (!judged.accepted) return { reason: judged.reason };
-		frames += Number(trial.joined_rows);
-	}
-	if (frames !== m.matchedFrames) return { reason: "retained-values-mismatch" };
+		})),
+	);
+	if (!judged.accepted) return { reason: judged.reason };
+	if (judged.frames !== m.matchedFrames) return { reason: "retained-values-mismatch" };
 	// No supported bridge exists: UNKNOWN is an explicit absence, never a wildcard.
 	if (!isDeepStrictEqual(receipt.candidateEquivalence, { status: "UNKNOWN", bridge: null }))
 		return { reason: "candidate-bridge-unsupported" };
@@ -519,11 +543,77 @@ function lineageProblem(root, requirement, requireDocument) {
 	if (
 		requirement?.status !== "open" ||
 		requirement?.qualificationReceipt !== null ||
-		!/^Status: \*\*OPEN — RELEASE BLOCKER\*\*$/m.test(human) ||
-		!human.includes(
-			"Fully interactive readiness and final release-owner/candidate reconciliation remain unverified",
-		) ||
-		!/P95\s*(?:<=|≤)\s*`?1000\s*\/\s*60`?/.test(human)
+		!isDeepStrictEqual(human.match(/^Status: [^\n]+$/gm), ["Status: **OPEN — RELEASE BLOCKER**"])
+	)
+		return "release-lineage-mismatch";
+	// Check the existing active narrative declarations as well as the table.
+	// A surviving correct sentence cannot mask a second conflicting declaration.
+	const declarations = [
+		[
+			"The session thresholds were declared before capture: ",
+			"P95 <= 1000/60 ms and completion-deadline misses <= 1% per trial.",
+		],
+		[
+			"Fully interactive readiness and final release-owner/candidate reconciliation ",
+			"remain unverified, so this tracker and its machine release gate stay OPEN.",
+		],
+		[
+			"This resolves construction only; ",
+			"it supplies no interactive timing or benchmark-to-candidate equivalence proof.",
+		],
+		[
+			"Supported interactive endpoint proof and exact ordinary-candidate equivalence ",
+			"remain unavailable, pending HOST.",
+		],
+		["A non-null or purported equivalent bridge ", "is unsupported and refused."],
+		[
+			"The release mode ",
+			"stays fail-closed while qualification is missing, even if a development emulator run passes.",
+		],
+	];
+	for (const [prefix, expected] of declarations) {
+		const parts = human.split(prefix);
+		if (parts.length !== 2 || parts[1].match(/^[^\n]*?\.(?=\s|$)/)?.[0] !== expected)
+			return "release-lineage-mismatch";
+	}
+	const summaries = [
+		...human.matchAll(
+			/Its single `PERFORMANCE_RESULT` line agrees with human output: ([^\n]+?)\.(?: |$)/g,
+		),
+	];
+	if (
+		summaries.length !== 1 ||
+		summaries[0][1] !==
+			`measured claims accepted, candidate equivalence ${requirement.candidateEquivalence}, interactive startup ${requirement.interactiveStartup}, RQ-4.1 ${requirement.status.toUpperCase()}, release/invitations ${requirement.release}`
+	)
+		return "release-lineage-mismatch";
+	// Each decision and cutoff has one complete declaration. The existing heading,
+	// threshold sentence and summary must independently agree with the same record.
+	const sections = human.split("## Claim and threshold contract\n");
+	if (sections.length !== 2) return "release-lineage-mismatch";
+	const rows = sections[1]
+		.split(/\r?\n## /)[0]
+		.trim()
+		.split(/\r?\n/);
+	const expected = [
+		["candidateEquivalence", requirement.candidateEquivalence],
+		["interactiveStartup", requirement.interactiveStartup],
+		["rq4_1", requirement.status.toUpperCase()],
+		["qualificationReceipt", String(requirement.qualificationReceipt)],
+		["release", requirement.release],
+		["invitations", requirement.invitations],
+		["p95MaxMs", "1000/60"],
+		["deadlineMissRatioMax", String(requirement.scrollCriteria.deadlineMissRatioMax)],
+		["aggregation", requirement.scrollCriteria.aggregation],
+		["frameCensus", requirement.scrollCriteria.frameCensus],
+		["excludedFrames", String(requirement.scrollCriteria.excludedFrames)],
+	];
+	if (
+		!isDeepStrictEqual(rows, [
+			"| Field | Value |",
+			"| --- | --- |",
+			...expected.map(([field, value]) => `| ${field} | ${value} |`),
+		])
 	)
 		return "release-lineage-mismatch";
 	return null;
@@ -610,7 +700,11 @@ function main() {
 		}
 	}
 	if (!requireNative || release || retainedReceipt !== null) {
-		const problem = lineageProblem(root, requirement, receiptOverride === null);
+		const problem = lineageProblem(
+			root,
+			requirement,
+			receiptOverride === null || retainedReceipt !== null,
+		);
 		if (problem) {
 			if (retainedReceipt !== null) process.exit(performanceResult(problem));
 			console.error(`VIOLATION: ${problem}`);

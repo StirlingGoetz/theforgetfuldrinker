@@ -29,11 +29,29 @@ The session thresholds were declared before capture: P95 <= 1000/60 ms and compl
 - [ ] Supply a supported candidate source/AAB/derived-APK/native/build/target/workload bridge and independently supported fully interactive startup evidence. Existing validators refuse unsupported admission; no new collector is required or authorized by this reconciliation.
 - [ ] Release owner verifies and links that evidence before closing this tracker. A status edit or a null/unsupported receipt never opens the release gate.
 
+## Claim and threshold contract
+
+| Field | Value |
+| --- | --- |
+| candidateEquivalence | UNKNOWN |
+| interactiveStartup | UNMEASURED |
+| rq4_1 | OPEN |
+| qualificationReceipt | null |
+| release | HOLD |
+| invitations | HOLD |
+| p95MaxMs | 1000/60 |
+| deadlineMissRatioMax | 0.01 |
+| aggregation | each-trial |
+| frameCensus | complete |
+| excludedFrames | 0 |
+
 ## Enforcement
 
 Legacy development-integrity gates may report **DEFERRED performance** only with the valid owner decision and the exact pinned historical diagnostic. They must not relabel that historical diagnostic as PASS. The separate 2026-11-16 physical assessment records PASS under its revised, declared criteria. The ordinary native diagnostic mode remains strict. The existing `--receipt` interface accepts the versioned `retained-perfetto` family only for exact retained first-display and scroll claims. Its single `PERFORMANCE_RESULT` line agrees with human output: measured claims accepted, candidate equivalence UNKNOWN, interactive startup UNMEASURED, RQ-4.1 OPEN, release/invitations HOLD. A non-null or purported equivalent bridge is unsupported and refused. The release mode stays fail-closed while qualification is missing, even if a development emulator run passes. Startup independently refuses Displayed-only evidence as `first-display-not-interactive`, including favorable sub-2000 ms physical ARM metadata. E7-A4 and its E2-A1/E3-A1 lineage remain pending. Human/machine tracker disagreement is a named `release-lineage-mismatch` refusal.
 
 The release workflow definition remains under `.github/workflows-disabled/` during the owner-approved Actions pause. Its qualification checks run before publish-shaped steps when restored. Manual publishing must also run the release gates. Existing representative-ARM cold-start, security, privacy, accessibility, and other release obligations remain independent and unchanged.
+
+Every retained `--receipt` invocation requires both authoritative trackers, including in `--release` and `--require-native` modes. Missing, unreadable, incomplete, duplicate or contradictory declarations refuse with `release-lineage-mismatch` before accepting measured claims. The table, threshold sentence and result summary must all agree with the machine record. P95 and deadline limits apply independently to every trial with complete frame coverage and no exclusions; a cross-trial mean cannot rescue a failure. Retained measured claims never satisfy legacy `--require-native`: the named refusal is `retained-not-legacy-native`.
 
 Current retained diagnostic: three failed emulator trials, 29 intervals, aggregate 23.563217483 ms; no performance compliance claim.
 

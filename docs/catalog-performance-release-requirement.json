@@ -25,6 +25,13 @@
 	"interactiveStartup": "UNMEASURED",
 	"release": "HOLD",
 	"invitations": "HOLD",
+	"scrollCriteria": {
+		"p95MaxMs": 16.666666666666668,
+		"deadlineMissRatioMax": 0.01,
+		"aggregation": "each-trial",
+		"frameCensus": "complete",
+		"excludedFrames": 0
+	},
 	"retainedMeasurement": {
 		"path": "_bmad-output/test-artifacts/perfetto-performance-20261116.json",
 		"sha256": "b26b316be36fe45ef0a209509f95cb87ae8f9e8173ac2c1c8b2217214c516a26",

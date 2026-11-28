@@ -249,6 +249,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { test, after } from 'node:test';
 const root = process.argv[2];
@@ -260,8 +261,12 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(),'story84-lineage-'));
 let cleaned = false;
 function cleanup() {
   if (cleaned) return;
-  fs.rmSync(scratch,{recursive:true,force:true});
-  assert.equal(fs.existsSync(scratch),false,'release-lineage-fixture-cleanup');
+  try {
+    fs.rmSync(scratch,{recursive:true,force:true});
+    assert.equal(fs.existsSync(scratch),false,'release-lineage-fixture-cleanup');
+  } catch (cause) {
+    throw new Error('FAIL [release-lineage-fixture-cleanup]',{cause});
+  }
   cleaned = true;
 }
 after(cleanup);
@@ -308,6 +313,120 @@ test('G09 contradictory human CLOSED and machine OPEN is named, not masked by re
   assert.equal(result.status,1);
   assert.match(result.text,/release-lineage-mismatch/);
 });
+const retainedPath = '_bmad-output/test-artifacts/perfetto-performance-20261116.json';
+const retainedBytes = fs.readFileSync(path.join(root,retainedPath));
+const retained = JSON.parse(retainedBytes);
+const receipt = {schemaVersion:1,kind:'retained-perfetto',
+  retainedRecord:{path:retainedPath,sha256:createHash('sha256').update(retainedBytes).digest('hex')},
+  measurement:{date:retained.date,sourceCommit:retained.measuredSourceCommit,apkSha256:retained.apkSha256,
+    archiveSha256:retained.evidence.archiveSha256,traces:retained.evidence.traces,queries:retained.evidence.queries,
+    traceProcessorVersion:retained.evidence.traceProcessorVersion,traceProcessorSha256:retained.evidence.traceProcessorSha256,
+    method:retained.method,build:retained.build,device:retained.device,workload:retained.workload,
+    startup:retained.startup,trials:retained.trials,matchedFrames:retained.matchedFrames},
+  candidateEquivalence:{status:'UNKNOWN',bridge:null}};
+let sequence = 0;
+function retainedGate(mutate,release) {
+  const fixture = path.join(scratch,`retained-${++sequence}`);
+  fs.mkdirSync(path.join(fixture,'docs'),{recursive:true});
+  fs.mkdirSync(path.dirname(path.join(fixture,retainedPath)),{recursive:true});
+  const input = {machine:structuredClone(requirement),human};
+  mutate(input);
+  fs.writeFileSync(path.join(fixture,requirementPath),JSON.stringify(input.machine));
+  if (input.human === 'UNREADABLE') fs.mkdirSync(path.join(fixture,humanPath));
+  else if (input.human !== null) fs.writeFileSync(path.join(fixture,humanPath),input.human);
+  fs.writeFileSync(path.join(fixture,retainedPath),retainedBytes);
+  fs.symlinkSync(path.join(root,'.git'),path.join(fixture,'.git'));
+  const file = path.join(fixture,'receipt.json');
+  fs.writeFileSync(file,JSON.stringify(receipt));
+  const env = {...process.env};
+  for (const key of Object.keys(env)) if (key.startsWith('GIT_')) delete env[key];
+  const result = spawnSync('bash',[path.join(root,'scripts/gates/check-catalog-performance.sh'),
+    ...(release ? ['--release'] : []),'--receipt',file,fixture],{cwd:fixture,env,encoding:'utf8',timeout:10000});
+  assert.equal(result.error,undefined,'retained lineage CLI completed');
+  assert.equal(result.signal,null,'retained lineage CLI not interrupted');
+  const lines = result.stdout.split(/\r?\n/).filter(line=>line.startsWith('PERFORMANCE_RESULT='));
+  assert.equal(lines.length,1,'exactly one retained lineage result');
+  return {status:result.status,summary:JSON.parse(lines[0].slice('PERFORMANCE_RESULT='.length)),text:result.stdout+result.stderr};
+}
+function humanChange(from,to) {
+  return input=>{
+    assert.ok(input.human.includes(from),`isolated human mutation exists: ${from}`);
+    input.human = input.human.replace(from,to);
+  };
+}
+const contradictions = [
+  ['missing human tracker',input=>{input.human=null;}],
+  ['unreadable human tracker',input=>{input.human='UNREADABLE';}],
+  ['human CLOSED',humanChange('Status: **OPEN — RELEASE BLOCKER**','Status: **CLOSED**')],
+  ['human duplicate CLOSED heading',humanChange('Status: **OPEN — RELEASE BLOCKER**','Status: **OPEN — RELEASE BLOCKER**\nStatus: **CLOSED**')],
+  ['human candidate prose',humanChange('candidate equivalence UNKNOWN','candidate equivalence EQUIVALENT')],
+  ['human interactive prose',humanChange('interactive startup UNMEASURED','interactive startup MEASURED')],
+  ['human authority prose',humanChange('release/invitations HOLD','release/invitations AUTHORIZED')],
+  ['human release prose alone',humanChange('release/invitations HOLD','release AUTHORIZED/invitations HOLD')],
+  ['human invitations prose alone',humanChange('release/invitations HOLD','release HOLD/invitations AUTHORIZED')],
+  ['human readiness narrative',humanChange('reconciliation remain unverified','reconciliation remain verified')],
+  ['human OPEN narrative',humanChange('machine release gate stay OPEN','machine release gate stay CLOSED')],
+  ['human duplicate CLOSED narrative',humanChange('machine release gate stay OPEN.',
+    'machine release gate stay OPEN. Fully interactive readiness and final release-owner/candidate reconciliation remain verified, so this tracker and its machine release gate stay CLOSED.')],
+  ['human construction proof narrative',humanChange('it supplies no interactive timing or benchmark-to-candidate equivalence proof.',
+    'it supplies interactive timing and benchmark-to-candidate equivalence proof.')],
+  ['human endpoint and candidate availability narrative',humanChange('equivalence remain unavailable, pending HOST.',
+    'equivalence is verified and available.')],
+  ['human supported bridge narrative',humanChange('bridge is unsupported and refused.','bridge is supported and accepted.')],
+  ['human release mode narrative',humanChange('The release mode stays fail-closed','The release mode stays authorized')],
+  ['human P95 rounded',humanChange('P95 <= 1000/60 ms','P95 <= 16.667 ms')],
+  ['human P95 relaxed',humanChange('P95 <= 1000/60 ms','P95 <= 100 ms')],
+  ['human deadline relaxed 10 percent',humanChange('misses <= 1% per trial','misses <= 10% per trial')],
+  ['human deadline relaxed 100 percent',humanChange('misses <= 1% per trial','misses <= 100% per trial')],
+  ['human averaged trials',humanChange('misses <= 1% per trial','misses <= 1% across all trials')],
+  ['human duplicate relaxed thresholds',humanChange('misses <= 1% per trial.',
+    'misses <= 1% per trial. The session thresholds were declared before capture: P95 <= 100 ms and completion-deadline misses <= 100% per trial.')],
+  ...[
+    ['candidateEquivalence','UNKNOWN','EQUIVALENT'],
+    ['interactiveStartup','UNMEASURED','MEASURED'],
+    ['rq4_1','OPEN','CLOSED'],
+    ['qualificationReceipt','null','accepted.json'],
+    ['release','HOLD','AUTHORIZED'],
+    ['invitations','HOLD','AUTHORIZED'],
+    ['p95MaxMs','1000/60','16.667'],
+    ['deadlineMissRatioMax','0.01','0.1'],
+    ['aggregation','each-trial','mean'],
+    ['frameCensus','complete','partial'],
+    ['excludedFrames','0','1'],
+  ].map(([key,from,to])=>[`human ${key} declaration`,humanChange(`| ${key} | ${from} |`,`| ${key} | ${to} |`)]),
+  ['human missing declaration',humanChange('| invitations | HOLD |\n','')],
+  ['human duplicate conflicting declaration',humanChange('| release | HOLD |','| release | HOLD |\n| release | AUTHORIZED |')],
+  ...[
+    ['candidateEquivalence','EQUIVALENT'],['interactiveStartup','MEASURED'],['release','AUTHORIZED'],
+    ['invitations','AUTHORIZED'],['status','done'],['qualificationReceipt','accepted.json'],['budgetMs',16.667],
+    ['requiredTrials',2],
+  ].map(([key,value])=>[`machine ${key}`,input=>{input.machine[key]=value;}]),
+  ...[
+    ['p95MaxMs',16.667],['deadlineMissRatioMax',0.1],['aggregation','mean'],
+    ['frameCensus','partial'],['excludedFrames',1],
+  ].map(([key,value])=>[`machine scroll ${key}`,input=>{
+    assert.ok(input.machine.scrollCriteria,'complete machine criteria exist');
+    input.machine.scrollCriteria[key]=value;
+  }]),
+  ['machine absent scroll criteria',input=>{delete input.machine.scrollCriteria;}],
+];
+for (const release of [false,true]) {
+  test(`G09 coherent complete retained lineage positive release=${release}`,()=>{
+    const result = retainedGate(()=>{},release);
+    assert.equal(result.status,release ? 1 : 0);
+    assert.equal(result.summary.reason,release ? 'release-qualification-unproven' : 'retained-measurement-only');
+    assert.equal(result.summary.retained.scrollTrials.trials,3);
+    assert.equal(result.summary.retained.scrollTrials.frames,3651);
+  });
+  for (const [label,mutate] of contradictions) test(`G09 ${label} refuses retained release=${release}`,()=>{
+    const result = retainedGate(mutate,release);
+    assert.equal(result.status,1);
+    assert.deepEqual(result.summary,{schemaVersion:1,kind:'retained-perfetto',retained:null,
+      candidateEquivalence:'UNKNOWN',interactiveStartup:'UNMEASURED',rq4_1:'OPEN',release:'HOLD',invitations:'HOLD',
+      reason:'release-lineage-mismatch',checked:{receipts:1,trials:0,frames:0}});
+    assert.match(result.text,/VIOLATION: release-lineage-mismatch/);
+  });
+}
 test('G09 dormant workflow requires both gates before every publish step',()=>{
   const flow = fs.readFileSync(path.join(root,process.argv[3],'release.yml'),'utf8');
   const blocks = flow.split(/^\s*- name: /m).slice(1);
