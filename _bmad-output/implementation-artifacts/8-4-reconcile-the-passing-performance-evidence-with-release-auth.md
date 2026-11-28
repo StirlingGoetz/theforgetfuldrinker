@@ -1,6 +1,6 @@
 # Story 8.4: Reconcile the passing performance evidence with release authorization
 
-Status: in-progress
+Status: done
 
 ## Story
 
@@ -42,9 +42,9 @@ Requirements: BETA-FR3; BETA-NFR3, BETA-NFR4, BETA-NFR5.
 - [x] Exercise existing receipt handling and close verification gaps only within a later authorized implementation assignment (AC4; `8.4-UNIT-004`).
   - [x] Preserve development-integrity/strict-native/release separation. Add a supported binding only after the evidence and semantic decision are reviewed; extend existing validators/tests rather than create another gate or monitor.
   - [x] Prove positive supported claim acceptance plus missing/malformed/stale/boundary/emulator/debug rejection. Synthetic valid fixtures prove validator behavior, never measured candidate qualification.
-- [ ] Reconcile the release decision and lineage (AC5; `8.4-INT-005`).
+- [x] Reconcile the release decision and lineage (AC5; `8.4-INT-005`).
   - [x] Align RQ-4.1 Markdown/JSON, assessment and actual validator outputs; keep E7-A4 and its E2-A1/E3-A1 carryovers open for unresolved startup proof. Do not mark historical records done or rewrite their failure provenance.
-  - [ ] Parent owns independent reviews, acceptance, lifecycle progression and any later publication decision. Every unresolved obligation keeps release/invitations held, including obligations owned by subsequent stories.
+  - [x] Parent completed independent reviews, acceptance and Story 8.4 lifecycle progression. Any later publication decision remains separate; every unresolved obligation keeps release/invitations held, including obligations owned by subsequent stories.
 
 ## Dev Notes
 
@@ -144,7 +144,7 @@ Refreshed qualification: private common-Git `private-beta-build-host/story84-nat
 
 ### Completion Notes List
 
-- Comprehensive developer context prepared; five ACs and five Epic 8 P0 scenarios mapped. Implementation, later NFR assessment and independent acceptance remain outstanding.
+- At readiness, comprehensive developer context was prepared; five ACs and five Epic 8 P0 scenarios were mapped. Implementation, later NFR assessment and independent acceptance were outstanding at that stage; the final completion note records their closure.
 - Concrete release prerequisite surfaced to parent during readiness: no fully interactive candidate-qualified representative ARM receipt; retain RELEASE HOLD and invitations held unless supported existing evidence resolves it.
 - DOX pass: root owning `AGENTS.md` and child indexes intentionally unchanged. This story applies existing scope, evidence, privacy and release contracts; it introduces no durable workflow/ownership/boundary change.
 
@@ -157,14 +157,24 @@ Refreshed qualification: private common-Git `private-beta-build-host/story84-nat
 
 - Existing Catalog gate admits exact retained measurements only; independent startup evaluator/CLI refuses Displayed-only interactive promotion. Unsupported candidate bridges are explicitly refused. RQ-4.1 remains OPEN/null; E7-A4/E2-A1/E3-A1 pending, release/invitations HOLD.
 - Accepted assessment is reused unchanged for measurement/equivalence tasks; it records the prior-source audit. This implementation adds no audit or claim of interactive/candidate qualification. The missing-proof branch of the startup task is exercised; genuine endpoint admission remains pending HOST.
-- Targeted verification and exact source/input/log bindings: `_bmad-output/test-artifacts/story-8-4-implementation.md`. Frozen RED and prior dependency failures remain historical; fresh results are separate. Full integration, independent acceptance and remaining parent-owned task stay pending; status remains in-progress.
+- Targeted verification and exact source/input/log bindings: `_bmad-output/test-artifacts/story-8-4-implementation.md`. Frozen RED and prior dependency failures remain historical; fresh results are separate. At the initial implementation stage, full integration, independent acceptance and the remaining parent-owned task were pending; status was in-progress. See final completion below.
 - Native leaf `01a21fca-17bc-7d22-a647-c07b936a6bdd`; executor codex, requested primary-high `gpt-6.1-sol/high`, configured effort high per dispatch; observed effort/usage null.
 
 ### Consolidated remediation
 
 - Implemented all ten aggregated MEDIUM obligations locally: direct authentic missing-source/native-mode controls, production three-trial failure propagation, required human tracker and complete decision/threshold agreement. Immutable source admission and all release holds remain intact; no obligation was deduplicated or reclassified.
-- Precommit targeted verification: startup 8/8, Catalog 83/83, Story 8.4 release lineage 107/107; separate unchanged legacy 72/72, with no skips/cancellations. Exact committed-source rerun and private evidence binding follow the source commit; independent revalidation/full integration/acceptance remain pending. Completed wave count remains zero until independent revalidation, rulings zero.
-- Existing implementation record preserves earlier RED and source-specific passes. Root Catalog gate contract updated; gate child/index unchanged because ownership and shared gate shape remain stable. No app/runtime/startup/native/dependency or immutable evidence change; no device/store action. Status remains in-progress, release/invitations HOLD.
+- Historical precommit targeted verification: startup 8/8, Catalog 83/83, Story 8.4 release lineage 107/107; separate unchanged legacy 72/72, with no skips/cancellations. Exact committed-source rerun, private evidence binding, independent revalidation/full integration/acceptance were pending at that stage; completed waves and rulings were then zero. Later executions and final counters are recorded separately below.
+- Existing implementation record preserves earlier RED and source-specific passes. Root Catalog gate contract was updated; gate child/index stayed unchanged because ownership and shared gate shape remained stable. No app/runtime/startup/native/dependency or immutable evidence change; no device/store action. Status was in-progress at that stage; release/invitations remain HOLD.
+
+### Final completion — 2026-11-28
+
+- Code PR #777 merged candidate `e535cb4f2b166358e27136a662330122252209d3` as `9aa2d26f453ef5d1cfdf2a9865751db6d6c13b19`, with parents `1799dd712447038962b4ddf00a9ab06cf222b45a` and the candidate. Landing tree `c5e41df9f180ae467543f2f288928320f2f4c61c` equals the reviewed candidate tree.
+- All four independent reviews were clean; canonical aggregate revision 795 had zero obligations after two completed consolidated remediation waves. Independent ruling ACCEPT was recorded at revision 803 (one completed ruling).
+- Actual final premerge targeted verification at the candidate passed 344 checks: startup 8, Catalog 95, release lineage 169 and unchanged legacy 72; no failures, skips or cancellations. Earlier source-specific results and RED records retain their original attribution.
+- HOST canonical postmerge verification at the exact landing passed 19 uncached build/lint/typecheck tasks, 1,241 unit tests and all 80 exact named integration scripts. The first integration attempt stopped at check 5 because the retired upstream could not resolve; its RED receipt is retained. The full unchanged retry passed with genuine base `1799dd712447038962b4ddf00a9ab06cf222b45a` and landing candidate, without skips, bypass or same-head substitution. These are existing HOST executions, not bookkeeping reruns; the parent verified all three green raw-log hashes and released the freeze.
+- Independent C1 assessment was NONAPPLICABLE for the source-only change (11 scopes and eight blobs), with the 11-versus-12 scope and no-launch-main caveats retained. No new, prior or reused smoke PASS is claimed.
+- Story and sprint 8.4 are done for evidence reconciliation and validator delivery. Exact store-candidate equivalence remains UNKNOWN; fully interactive startup remains UNMEASURED; RQ-4.1 remains OPEN with `qualificationReceipt: null`; E7-A4/E2-A1/E3-A1 remain unresolved. Release and invitations remain HOLD. Retained benchmark measurements are unchanged; no new physical-performance, publication or later-story completion is claimed.
+- This closeout changes only the story and sprint 8.4 entry. Approved ACs, all action items, other story states and immutable evidence remain unchanged. DOX pass leaves the existing owning root and child indexes unchanged because metadata closure changes no ownership, workflow or boundary. Parent owns the separate bookkeeping PR, merge and retirement.
 
 ### Implementation File List
 
@@ -183,6 +193,8 @@ Refreshed qualification: private common-Git `private-beta-build-host/story84-nat
 - `scripts/tests/test-release-gate.sh`
 
 ## Change Log
+
+- 2026-11-28: close Story 8.4 after code PR #777, clean independent acceptance and exact-landing postmerge verification; synchronize only sprint 8.4 to done, preserving release/invitations HOLD.
 
 - 2026-11-28: implement all ten consolidated remediation obligations and targeted regression proofs; retain pending independent acceptance and release HOLD.
 - 2026-11-28: implement retained-only claim admission, Displayed semantic refusal, exact-cutoff/release-lineage reconciliation and focused developer controls. Release remains held; no device or store action.
