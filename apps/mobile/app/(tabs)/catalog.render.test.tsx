@@ -6,6 +6,7 @@ import { CtaButton, QuietError, VerdictSelector } from "@forgetfuldrinker/ui-nat
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import {
 	act,
+	cleanup,
 	fireEvent,
 	render,
 	screen,
@@ -20,6 +21,7 @@ import {
 	Keyboard,
 	Platform,
 	RefreshControl,
+	StyleSheet,
 	Text,
 } from "react-native";
 import { __control } from "../../src/__mocks__/expo-router.ts";
@@ -726,6 +728,39 @@ describe("Story 4.3 Catalog verdict filter acceptance (active RED)", () => {
 			projectFixtureRows(rows as readonly (typeof fixtureRows)[number][]),
 		);
 	});
+
+	test.each(["android", "ios"] as const)(
+		"Catalog All touch width: %s preserves centering and height across selection changes",
+		async (platform) => {
+			view = render(<Catalog />);
+			const originalStyle = StyleSheet.flatten(chip("All").props.style);
+			const platformOverride = jest.replaceProperty(Platform, "OS", platform);
+			try {
+				view.rerender(<Catalog />);
+				for (const verdict of ["Liked", "All"]) {
+					fireEvent.press(chip(verdict));
+					const all = chip("All");
+					const style = StyleSheet.flatten(all.props.style);
+					if (platform === "android") expect(style.minWidth).toBeGreaterThanOrEqual(48);
+					else expect(style.minWidth).toBeUndefined();
+					expect(style.alignItems).toBe("center");
+					expect(style.justifyContent).toBe("center");
+					// Module-level height was initialized under the harness's iOS platform;
+					// this width-only branch must leave that existing height untouched.
+					expect(style.minHeight).toBe(originalStyle.minHeight);
+					expect(style.height).toBe(originalStyle.height);
+					expect(all.props.accessibilityState.selected).toBe(verdict === "All");
+				}
+			} finally {
+				try {
+					cleanup();
+				} finally {
+					platformOverride.restore();
+					__control.reset();
+				}
+			}
+		},
+	);
 
 	test("4.3-U01 [P1] the caller-owned single-select state machine: All is the fresh-mount default, a chip tap stores exactly that verdict, switching replaces it, and re-tapping the active verdict and tapping All both return to All", async () => {
 		view = render(<Catalog />);

@@ -490,6 +490,7 @@ export default function CatalogScreen() {
 					accessibilityState={{ selected: verdictFilter === null }}
 					style={({ pressed }) => [
 						styles.filterAllChip,
+						Platform.OS === "android" && { minWidth: platformConstants.tapTarget.minDp },
 						verdictFilter === null && styles.filterAllChipSelected,
 						pressed && styles.filterChipPressed,
 					]}
