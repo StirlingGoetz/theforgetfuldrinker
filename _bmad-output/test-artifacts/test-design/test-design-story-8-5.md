@@ -1,15 +1,15 @@
 ---
 runKey: story-8-5
 runScope: story-delta
-workflowStatus: review
-independentApproval: formal-review-pending
-nextStep: formal-independent-review-and-ruling
+workflowStatus: done
+independentApproval: accepted
+nextStep: source-merge-complete-release-held
 lastSaved: 2026-11-28
 ---
 
 # Story 8.5 risk and verification plan
 
-Verification evidence reconciled for review; formal independent review/ruling and AC1–AC6 acceptance remain pending. RELEASE HOLD and invitations held. Existing native execution preceded this plan: readiness assessments compared design and results posthoc, never design-before-execution. The [transition table](../story-8-5-state-transitions.md) is a shipped-state reference, with later independent readiness support; no formal approval is recorded here.
+Verification evidence and AC1–AC6 independently accepted for private source PR #780; source merge and full post-merge checks are complete. RELEASE HOLD and invitations held. Existing native execution preceded this plan: readiness assessments compared design and results posthoc, never design-before-execution. The [transition table](../story-8-5-state-transitions.md) is a shipped-state reference, with later independent readiness support; formal acceptance is bound by the [merge closeout](../story-8-5-merge-closeout.json).
 
 ## Binding and scope
 
@@ -153,9 +153,9 @@ Historical quality 19/19,unit 1241/1241,integration 80 PASS and focused release-
 
 ## Readiness assessment, remaining work and DOX
 
-Independent readiness assessments support the six-AC scope, shipped-state reference and actual-fixture/optional-corpus interpretation. Earlier provisional concerns about full update/restore comparisons, second cleanup and named suite inclusion are addressed only by the corresponding later receipts above. Original assessments remain unchanged. This completion does not issue a formal review packet, approve the plan/table formally, accept any AC or provide a ruling.
+Independent readiness assessments support the six-AC scope, shipped-state reference and actual-fixture/optional-corpus interpretation. Earlier provisional concerns about full update/restore comparisons, second cleanup and named suite inclusion are addressed only by the corresponding later receipts above. Original assessments remain unchanged. The original preparation issued no formal approval; subsequent independent review and ruling are recorded separately in the machine closeout.
 
-Remaining: parent-owned formal six-role design/table/evidence review, disposition of any substantive concerns, independent ruling, full candidate checks and required post-merge verification. The 165-test invocation is not present in its attribution receipt; preserve that provenance limit for review rather than reconstructing it. No extra native/device run is requested. Release/performance/AT/store obligations remain separate and unchanged.
+Completed: formal six-role design/table/evidence review, consolidated remediation, independent acceptance, full candidate checks and required post-merge verification. The machine closeout retains the original judgment and execution hashes. The 165-test invocation is not present in its attribution receipt; preserve that provenance limit for review rather than reconstructing it. No extra native/device run is requested. Release/performance/AT/store obligations remain separate and unchanged.
 
 Reuse requires unchanged production/native/config/lock/test/wrapper dependencies and actual execution provenance. Document-only completion preserves binaries; a later affected production/native/config fix invalidates its dependent evidence and requires a new signed candidate where relevant. No blanket borrowed8.3/8.4/QA pass. Tests run by this task: none. Existing truncated wrappers govern parent-owned checks with positive authoritative counts and no hidden skips.
 
