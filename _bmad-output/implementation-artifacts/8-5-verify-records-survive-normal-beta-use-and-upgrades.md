@@ -1,6 +1,6 @@
 # Story 8.5: Verify records survive normal beta use and upgrades
 
-Status: review
+Status: done
 
 ## Story
 
@@ -13,7 +13,7 @@ Dependencies: 8.3; reuse 8.4 evidence only where unchanged inputs support it.
 
 ## Readiness and acceptance boundary
 
-**Verification observations assembled for review; formal independent review/ruling and all six AC acceptance decisions pending. RELEASE HOLD; invitations held.** Story and sprint status are `review`, not `done`. This document completion reuses retained evidence; it performs no tests or native operations.
+**Story 8.5 accepted and merged in private source PR #780. RELEASE HOLD; invitations held.** Story and sprint status are `done`. Independent acceptance and fresh post-merge checks are recorded in the [merge closeout](../test-artifacts/story-8-5-merge-closeout.json). Native evidence retains its original attribution; no native operations were repeated.
 
 - Production source: `7e5d01a95ee97f4be33cdde1bbd1c388313ebbfe`, tree `d1caac5dc8d8d86fd176872150f0f11cd7dde478`, plus only `apps/mobile/app.json` android.versionCode 10→11. Documentation and the exact sprint row do not change the native inputs.
 - Story 8.3 is done at merge `b2bc15e1304e627afbe06f8badd1176854e60160` (PR #770). Its original source/build evidence supplements baseline lineage; historical QA artifacts remain separate.
@@ -38,8 +38,8 @@ Dependencies: 8.3; reuse 8.4 evidence only where unchanged inputs support it.
 - [x] Assemble native backup/export/restore, full records/meta comparisons, canceled/malformed preservation and deletion snapshot results (AC2).
 - [x] Assemble in-place update record/folder continuity and secret-free SQLCipher at-rest plus ordinary cold-read evidence (AC3–AC4).
 - [x] Reconcile focused suite membership, both native cleanup receipts and the six-AC evidence map (AC5–AC6).
-- [ ] Complete formal independent design/table/evidence review, resolve substantive findings and obtain the independent ruling; no AC acceptance is recorded here.
-- [ ] Complete parent-owned full candidate and post-merge checks; stamp done only at merge close.
+- [x] Completed formal six-role design/table/evidence review, resolved the consolidated findings and obtained independent acceptance of all six ACs.
+- [x] Completed full candidate and post-merge checks; stamped story and sprint done at merge close.
 
 ## Dev Notes
 
@@ -58,7 +58,7 @@ The source reconciliation covers 1,809 tracked objects with only the versionCode
 
 ### Completed observations and evidence map
 
-The companion [risk plan](../test-artifacts/test-design/test-design-story-8-5.md) records receipt hashes, risks E8-R04/R05/R06/R07/R11/R12, reuse limits and optional explorations. The [transition table](../test-artifacts/story-8-5-state-transitions.md) describes shipped behavior. The following are evidence observations for independent judgment, not AC passes.
+The companion [risk plan](../test-artifacts/test-design/test-design-story-8-5.md) records receipt hashes, risks E8-R04/R05/R06/R07/R11/R12, reuse limits and optional explorations. The [transition table](../test-artifacts/story-8-5-state-transitions.md) describes shipped behavior. The following retained observations supported the independent acceptance recorded in the merge closeout; their practical limits remain binding.
 
 | AC / inherited scenario | Retained result and practical limit |
 |---|---|
@@ -66,7 +66,7 @@ The companion [risk plan](../test-artifacts/test-design/test-design-story-8-5.md
 | AC2 / `8.5-E2E-002` | Native picker cancel and malformed input preserved freshly exported whole records and record-owned meta after cold launch; canonical digest `73e8fbbfd21a60d57e5d13e760d992afdbaec24283330e035c28c5ab7eb98fda` matched before/after. Valid restore matched the one-entry import, digest `464fcf9992261be14efe03b14ca47761a50cc9e7cecb894325fe600d99e02269`, all 15 fields plus nonempty portable milestone flag; only export timestamp excluded. Settled automatic backup excluded the deleted row, while the older independent export remained equal. Transaction faults are lower-layer results, not native injected faults. |
 | AC3 / `8.5-E2E-003` | Same-upload-signer code10→11 replacement preserved installation identity and first-install continuity, without uninstall/clear. Supplemental fresh app backups before/after compare both records, all 15 fields and record-owned meta; canonical digest `73e8fbbfd21a60d57e5d13e760d992afdbaec24283330e035c28c5ab7eb98fda` matches. Original selected folder was observed after cold start before reconfiguration. Required user-selected persisted preference is the backup folder/grant with configured status; internal timestamps/taxonomy are bookkeeping, milestone dismissal is record-owned, and no shipped persisted appearance selector exists. No preexisting dirty-draft update fixture is claimed. Ordinary cold read supports legitimate key access. |
 | AC4 / `8.5-INT-004` | Exact installed candidate contains SQLCipher; populated database is 57,344 bytes with no plaintext SQLite header or known fictional marker, unkeyed SQLite returns `SQLITE_NOTADB`, and ordinary app-managed cold reopen reads the known rows. Combined negative/positive evidence; verifier accessed no keys. Library presence, migration or unreadability alone are not the oracle. |
-| AC5 / `8.5-INT-005` | Six-AC/risk map, source/artifact tuple, original receipts and dependency comparisons assembled. Focused fault result: 165/165, 19 suites, zero failures/skips. Later exact wrapper-membership receipt establishes six Node files, 63/63 (zero failures), and 19 Settings render suites, 67/67; both commands returned zero. It resolves the earlier named capture/discard/queue/drain/cache/Settings inclusion gaps only. Formal design/results sufficiency remains pending; no count alone supplies acceptance. |
+| AC5 / `8.5-INT-005` | Six-AC/risk map, source/artifact tuple, original receipts and dependency comparisons assembled. Focused fault result: 165/165, 19 suites, zero failures/skips. Later exact wrapper-membership receipt establishes six Node files, 63/63 (zero failures), and 19 Settings render suites, 67/67; both commands returned zero. It resolves the earlier named capture/discard/queue/drain/cache/Settings inclusion gaps only. Formal design/results sufficiency was independently accepted; the closeout separately records a fresh exact nine-file execution with 165 tests/19 suites. The historical invocation remains unknown; no count alone supplies acceptance. |
 | AC6 / `8.5-E2E-006` | First-run machine receipt reports owned scratch/emulator/database/backup/driver absent, two unrelated emulators retained and physical target never selected. Separate supplemental receipt reports second emulator and both owned scratch directories absent, fixtures removed, physical device never selected. Earlier cleanup does not cover the second run. Lower-layer failure/interruption cleanup evidence remains source-level; actual native resources were destroyed. No real-phone or existing backup repository mutation is claimed or authorized. |
 
 ### Historical diagnostics and evidence limits
@@ -79,7 +79,7 @@ Historical broad counts are quality 19/19, unit 1,241/1,241, integration 80 PASS
 
 ### Verification and DOX
 
-Document verification checks the staged five-path scope, all six ACs byte-for-byte, exact sprint-row change, unchanged versionCode11 overlay, whitespace and publication hygiene. Tests run by this task: none. Existing wrappers govern parent-owned full candidate/post-merge checks. No product code, tests, schema, dependency, device, build, upload or invitation work belongs to this completion.
+Original document completion verified the five-path scope, all six ACs byte-for-byte, exact sprint-row change, unchanged versionCode11 overlay, whitespace and publication hygiene; that document task ran no tests. Subsequent full candidate/post-merge wrapper executions are separately bound in the merge closeout. Lifecycle closeout changes only evidence/status documents and performs no product, test, schema, dependency, device, native-build, upload or invitation changes.
 
 DOX pass: root `AGENTS.md` owns these existing artifacts; no intervening child contract. Root and Child DOX Index remain unchanged because this applies established evidence/publication/status contracts without a new durable rule, preference, ownership or structure.
 
@@ -101,7 +101,7 @@ Document completion dispatch: Codex, primary-high `gpt-6.1-sol`, desired/configu
 
 - Reconciled stale preparation wording with retained native observations, source binding, exact comparison, cleanup and focused membership receipts; all six ACs preserved verbatim.
 - Applied the installed `bmad-build` renderer successfully for bounded document implementation. No installation/cache repair, delegation or tests occurred.
-- Story/sprint set to review. Formal independent review/ruling, AC acceptance and full parent verification remain pending; RELEASE HOLD and invitations unchanged.
+- Story/sprint stamped done after private source PR #780, independent acceptance and full post-merge verification. RELEASE HOLD and invitations unchanged.
 
 ### File List
 
@@ -110,3 +110,11 @@ Document completion dispatch: Codex, primary-high `gpt-6.1-sol`, desired/configu
 - `_bmad-output/test-artifacts/story-8-5-state-transitions.md`.
 - `_bmad-output/test-artifacts/test-design/test-design-story-8-5.md`.
 - `apps/mobile/app.json` (previously staged exact android.versionCode 10→11 overlay, retained unchanged).
+
+## Merge closeout
+
+Private source PR #780 merged candidate `4f9da1c963d398c10ceaf3ff6e717b25fd71890e` as two-parent commit `a83696d255b1373319bf5a41a6046e19244d9862`, preserving its exact tree. The independent judge returned `accept` after one completed remediation wave, with zero unresolved obligations. Post-merge validation passed 19 quality tasks, 1241 unit tests/188 suites and 80 integration scripts, with zero skipped or cancelled tests.
+
+The [machine closeout](../test-artifacts/story-8-5-merge-closeout.json) binds the original judgment and execution hashes. Historical native results, interrupted diagnostics and the unknown historical 165-test invocation remain unchanged; the distinct fresh nine-file wrapper run passed 165 tests in 19 suites. No device, native build, upload or invitation operation was performed for this closeout.
+
+Closeout file list: this story, its exact sprint row, the risk-plan and transition-table status notes, and `_bmad-output/test-artifacts/story-8-5-merge-closeout.json`. Root `AGENTS.md` and all Child DOX Indexes remain unchanged: this records established acceptance/lifecycle rules without changing ownership, behavior, permissions, workflow or structure. `action_items` is preserved verbatim.

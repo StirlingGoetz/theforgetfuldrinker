@@ -1,0 +1,41 @@
+{
+  "story": "8.5",
+  "status": "done",
+  "sourcePr": 780,
+  "base": "7e5d01a95ee97f4be33cdde1bbd1c388313ebbfe",
+  "candidate": "4f9da1c963d398c10ceaf3ff6e717b25fd71890e",
+  "sourceMerge": "a83696d255b1373319bf5a41a6046e19244d9862",
+  "candidateTree": "cdb1d2dc9a1718617f67209a1217d94e8ab31030",
+  "independentVerdict": "accept",
+  "judgmentSha256": "c780faad752004121708bd553f6af6fbf245948a36bbbaba61cefc17a336a52d",
+  "rulingPacketSha256": "38766b22d72316e5f42a8754f240cb35aeb871f990c961bab1f67f45e0bd90a4",
+  "mergeEvidenceSha256": "e2f9bb0b2e109700c73885c9bdd0badee6c15a7d8d9cdad45fa795b647a9ddbd",
+  "completedRemediationWaves": 1,
+  "completedRulings": 1,
+  "unresolvedObligations": 0,
+  "postmerge": {
+    "lintTypeBuildTasks": [
+      19,
+      19
+    ],
+    "unitTests": 1241,
+    "unitSuites": 188,
+    "integrationScripts": 80,
+    "skipped": 0,
+    "cancelled": 0,
+    "verifiedGateSha256": "be57625ea957e500a4cf4cb4555d434fe7336b062f37caa6b82b54c95425f382",
+    "originalExecutionSha256": "b37284e74f545a607c6cea29b7be9d52a611b6b133c334c8b55258de321e384e",
+    "nativeMatrix": "Qualified existing exact-input evidence reused; no native/device rerun.",
+    "integrationRecovery": {
+      "firstAttempt": "RED: stale local upstream after merged source remote retirement; no source or gate change.",
+      "preservedFailure": {
+        "validationSha256": "626430103365bd88e35a1e5d5214c17e76fe0f34e8c574a619f1ed60a95a75de",
+        "logSha256": "094f0bce3bea87ebbcfc4be975d54fe903e3ce91436079587d825868277e0e6f"
+      },
+      "repair": "Actual owned branch upstream set to origin/main at the exact source merge; only integration rerun.",
+      "passingQualityAndUnitRetained": true
+    }
+  },
+  "scope": "Private source acceptance of the six Story 8.5 data-safety ACs only. RELEASE HOLD; invitations held. No Play, public release, performance, representative-ARM or assistive-technology qualification.",
+  "historical165TestInvocation": "unknown; distinct fresh nine-file capped-wrapper execution passed 165 tests in 19 suites."
+}
