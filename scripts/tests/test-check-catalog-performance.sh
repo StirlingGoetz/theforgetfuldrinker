@@ -4,7 +4,15 @@ REPO_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 failures=()
 gate="$REPO_ROOT/scripts/gates/check-catalog-performance.sh"
 tmpdir="$(mktemp -d)"
-trap 'rm -rf "$tmpdir"' EXIT
+cleanup_fixture_root() {
+  local status=$?
+  rm -rf -- "$tmpdir" || { echo 'FAIL [catalog-fixture-cleanup]' >&2; status=1; }
+  [ ! -e "$tmpdir" ] || { echo 'FAIL [catalog-fixture-cleanup]: root remains' >&2; status=1; }
+  exit "$status"
+}
+trap cleanup_fixture_root EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 run="$(bash "$gate" "$REPO_ROOT" 2>&1)" || failures+=("committed receipt failed integrity: $run")
 printf '%s' "$run" | grep -qE 'receipts checked=1' || failures+=("committed receipt has no positive counter")
 printf '%s' "$run" | grep -qF 'PASS integrity / DEFERRED performance' || failures+=("development result did not explicitly defer performance: $run")
@@ -125,5 +133,145 @@ expect_rejection 'native prerequisite missing' 'cannot satisfy the native gate' 
 expect_rejection 'historical FAIL is not current qualification' 'relevant-path bytes differ' --require-native
 pending_out="$(bash "$gate" --receipt "$tmpdir/pending.json" --requirement "$tmpdir/pending-requirement.json" "$REPO_ROOT" 2>&1)" || failures+=("valid pinned pending diagnostic failed development integrity: $pending_out")
 printf '%s' "$pending_out" | grep -qF 'PASS integrity / DEFERRED performance' || failures+=("pending diagnostic did not explicitly defer performance: $pending_out")
+# Story 8.4: one authentic retained projection, then one-cause mutations.
+# The decision-only numeric boundary controls below never admit a measurement.
+node --input-type=module - "$REPO_ROOT" "$tmpdir" <<'STORY84_CATALOG' || failures+=("Story 8.4 retained Perfetto acceptance RED")
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { test } from 'node:test';
+const root = path.resolve(process.argv[2]), scratch = process.argv[3];
+const rel = '_bmad-output/test-artifacts/perfetto-performance-20261116.json';
+const bytes = fs.readFileSync(path.join(root, rel));
+const record = JSON.parse(bytes);
+const measurement = {
+  date:record.date, sourceCommit:record.measuredSourceCommit, apkSha256:record.apkSha256,
+  archiveSha256:record.evidence.archiveSha256, traces:record.evidence.traces, queries:record.evidence.queries,
+  traceProcessorVersion:record.evidence.traceProcessorVersion, traceProcessorSha256:record.evidence.traceProcessorSha256,
+  method:record.method, build:record.build, device:record.device, workload:record.workload,
+  startup:record.startup, trials:record.trials, matchedFrames:record.matchedFrames,
+};
+const good = { schemaVersion:1, kind:'retained-perfetto',
+  retainedRecord:{path:rel, sha256:createHash('sha256').update(bytes).digest('hex')},
+  measurement, candidateEquivalence:{status:'UNKNOWN',bridge:null} };
+const common = { schemaVersion:1, kind:'retained-perfetto', candidateEquivalence:'UNKNOWN',
+  interactiveStartup:'UNMEASURED', rq4_1:'OPEN', release:'HOLD', invitations:'HOLD' };
+const accepted = { ...common, retained:{
+  firstDisplay:{status:'ACCEPTED_MEASURED',metric:'time-to-initial-display',valueMs:374.97701},
+  scrollTrials:{status:'ACCEPTED_MEASURED',trials:3,frames:3651},
+}, reason:'retained-measurement-only', checked:{receipts:1,trials:3,frames:3651} };
+let sequence = 0;
+function invoke(mutate = () => {}, {release=false, absent=false, invalid=false, missingRecord=false} = {}) {
+  const dir = path.join(scratch, `perfetto-${++sequence}`);
+  fs.mkdirSync(path.join(dir, 'docs'), {recursive:true});
+  fs.mkdirSync(path.dirname(path.join(dir, rel)), {recursive:true});
+  if (!missingRecord) fs.writeFileSync(path.join(dir, rel), bytes);
+  fs.copyFileSync(path.join(root,'docs/catalog-performance-release-requirement.json'), path.join(dir,'docs/catalog-performance-release-requirement.json'));
+  // Read-only source lookup; no scratch Git lifecycle, commit or foreign checkout.
+  fs.symlinkSync(path.join(root,'.git'), path.join(dir,'.git'));
+  const receipt = structuredClone(good);
+  mutate(receipt);
+  const file = path.join(dir, 'receipt.json');
+  if (!absent) fs.writeFileSync(file, invalid ? '{' : JSON.stringify(receipt));
+  const result = spawnSync('bash', [path.join(root,'scripts/gates/check-catalog-performance.sh'),
+    ...(release ? ['--release'] : []), '--receipt', file, dir], {encoding:'utf8',timeout:10000});
+  assert.equal(result.error, undefined, 'Catalog CLI completed');
+  assert.equal(result.signal, null, 'Catalog CLI not interrupted');
+  const text = result.stdout + result.stderr;
+  const lines = result.stdout.split(/\r?\n/).filter(line=>line.startsWith('PERFORMANCE_RESULT='));
+  assert.equal(lines.length, 1, 'PERFORMANCE_RESULT: exactly one machine summary required');
+  return {status:result.status, text, summary:JSON.parse(lines[0].slice('PERFORMANCE_RESULT='.length))};
+}
+test('G01 valid-scoped-benchmark accepts exact retained first display and three trials only', () => {
+  const result = invoke();
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.summary, accepted);
+  assert.match(result.text, /^PASS measured \/ RELEASE HOLD: first display and 3 scroll trials; candidate UNKNOWN; interactive UNMEASURED; RQ-4.1 OPEN; invitations HOLD$/m);
+});
+test('G01 retained acceptance remains distinct from real release HOLD', () => {
+  const result = invoke(()=>{}, {release:true});
+  assert.equal(result.status, 1);
+  assert.deepEqual(result.summary, {...accepted,reason:'release-qualification-unproven'});
+  assert.match(result.text, /VIOLATION: release-qualification-unproven/);
+});
+const negatives = [
+  ['G02 missing receipt', 'retained-receipt-missing', ()=>{}, {absent:true}],
+  ['G02 missing retained record', 'retained-record-missing', ()=>{}, {missingRecord:true}],
+  ['G02 missing trial', 'retained-trial-census', r=>r.measurement.trials.pop()],
+  ['G02 missing capture identity', 'retained-trace-mismatch', r=>{delete r.measurement.traces['startup.perfetto-trace'];}],
+  ['G02 missing approval', 'retained-target-mismatch', r=>{delete r.measurement.device.qualification;}],
+  ['G03 invalid JSON', 'retained-json-invalid', ()=>{}, {invalid:true}],
+  ['G03 unsupported version', 'retained-schema-unsupported', r=>{r.schemaVersion=2;}],
+  ['G03 wrong scalar type', 'retained-values-mismatch', r=>{r.measurement.startup.timeToInitialDisplayMs='374.97701';}],
+  ['G03 negative scalar', 'retained-values-mismatch', r=>{r.measurement.startup.timeToInitialDisplayMs=-1;}],
+  ['G03 nonfinite serialized null', 'retained-values-mismatch', r=>{r.measurement.startup.timeToInitialDisplayMs=Infinity;}],
+  ['G03 unsupported metric', 'retained-startup-semantics', r=>{r.measurement.startup.fullyInteractive='measured';}],
+  ['G03 fabricated status', 'retained-schema-unsupported', r=>{r.release='PASS';}],
+  ['G04 wrong retained digest', 'retained-record-digest', r=>{r.retainedRecord.sha256='a'.repeat(64);}],
+  ['G04 unreachable measured source', 'retained-source-mismatch', r=>{r.measurement.sourceCommit='f'.repeat(40);}],
+  ['G04 reachable changed runtime source', 'retained-source-mismatch', r=>{r.measurement.sourceCommit='8ea0ad61c538528c0a41841abe2ab0abc0483d94';}],
+  ['G04 wrong measured APK', 'retained-artifact-mismatch', r=>{r.measurement.apkSha256='a'.repeat(64);}],
+  ['G04 wrong archive', 'retained-archive-mismatch', r=>{r.measurement.archiveSha256='a'.repeat(64);}],
+  ['G04 wrong trace', 'retained-trace-mismatch', r=>{r.measurement.traces['trial1.perfetto-trace'].sha256='a'.repeat(64);}],
+  ['G04 wrong official query', 'retained-query-mismatch', r=>{r.measurement.queries['frames.sql'].sha256='a'.repeat(64);}],
+  ['G04 stale unsupported bridge', 'candidate-bridge-unsupported', r=>{r.candidateEquivalence.bridge={candidateSource:'f'.repeat(40)};}],
+  ['G04 candidate unknown cannot become equivalent', 'candidate-bridge-unsupported', r=>{r.candidateEquivalence.status='EQUIVALENT';}],
+  ['G07 ARM emulator substitution', 'retained-target-mismatch', r=>{r.measurement.device.model='FIXT ARM emulator';}],
+  ['G07 x86 substitution', 'retained-build-mismatch', r=>{r.measurement.build.abi='x86_64';}],
+  ['G07 debug substitution', 'retained-build-mismatch', r=>{r.measurement.build.debuggable=true;}],
+  ['G07 unknown optimization', 'retained-build-mismatch', r=>{r.measurement.build.minified=null;}],
+  ['G08 empty trial census', 'retained-trial-census', r=>{r.measurement.trials=[];}],
+  ['G08 incomplete frame census', 'retained-values-mismatch', r=>{r.measurement.matchedFrames=0;}],
+  ['G08 omitted slow frame', 'retained-values-mismatch', r=>{r.measurement.trials[0].joined_rows='1217';}],
+  ['G08 aggregate substitution', 'retained-values-mismatch', r=>{r.measurement.trials[0].p95_ms=r.measurement.trials[0].mean_ms;}],
+];
+for (const [name,reason,mutate,options] of negatives) test(name, () => {
+  const result = invoke(mutate,options);
+  assert.equal(result.status,1);
+  assert.deepEqual(result.summary, {...common,retained:null,reason,checked:{receipts:1,trials:0,frames:0}});
+  assert.match(result.text,new RegExp(`VIOLATION: ${reason}`));
+});
+// Import inside an owned child: CLI side effects or an absent export cannot end
+// the parent test process and fabricate zero-work success.
+const trial = {frameCount:10000,matchedFrameCount:10000,missingExpected:0,invalidDurations:0,
+  p95Ms:1000/60,maxMs:18.708894,deadlineMisses:100,excludedFrames:0};
+const cases = [
+  ['G06 inclusive P95 and exact 1 percent',{},true,'accepted'],
+  ['G06 maximum above frame budget retained',{maxMs:100},true,'accepted'],
+  ['G06 just above exact P95 below rounded 16.667',{p95Ms:16.6668},false,'scroll-p95-budget'],
+  ['G06 above one percent',{deadlineMisses:101},false,'scroll-deadline-budget'],
+  ['G06 incomplete matched census',{matchedFrameCount:9999},false,'scroll-frame-census'],
+  ['G06 omitted slow frame',{excludedFrames:1},false,'scroll-frame-census'],
+  ['G03 nonfinite numeric P95',{p95Ms:null},false,'scroll-malformed'],
+  ['G03 coerced numeric string',{p95Ms:'16'},false,'scroll-malformed'],
+  ['G03 negative miss count',{deadlineMisses:-1},false,'scroll-malformed'],
+  ['G08 zero frame count',{frameCount:0},false,'scroll-frame-census'],
+];
+const child = spawnSync(process.execPath, ['--input-type=module','-e', `
+  process.argv=[process.execPath];
+  const module=await import(${JSON.stringify(pathToFileURL(path.join(root,'scripts/gates/lib/check-catalog-performance.mjs')).href)});
+  if(typeof module.judgePerfettoTrial!=='function') throw Error('judgePerfettoTrial unsupported');
+  const cases=${JSON.stringify(cases)};
+  console.log('DECISIONS='+JSON.stringify(cases.map(([,patch])=>module.judgePerfettoTrial({...${JSON.stringify(trial)},...patch}))));
+`], {cwd:root,encoding:'utf8',timeout:10000});
+const decisionsLine = child.stdout?.split(/\r?\n/).find(line=>line.startsWith('DECISIONS='));
+const decisions = decisionsLine ? JSON.parse(decisionsLine.slice(10)) : null;
+cases.forEach(([name,,accepted,reason],index)=>test(name,()=>{
+  assert.equal(child.error,undefined,'decision child completed');
+  assert.equal(child.status,0,'judgePerfettoTrial: supported pure decision export required');
+  assert.ok(decisions,'judgePerfettoTrial: positive completed decision census required');
+  assert.equal(decisions.length,cases.length);
+  assert.deepEqual(decisions[index],{accepted,reason});
+}));
+test('G06 one failed trial cannot be replaced by cross-trial average',()=>{
+  assert.equal(child.status,0,'judgePerfettoTrial: supported pure decision export required');
+  assert.ok(decisions);
+  // Two favorable trials cannot rescue the third, even with a favorable mean.
+  assert.equal([decisions[1],decisions[1],decisions[2]].every(d=>d.accepted),false);
+});
+STORY84_CATALOG
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi
 echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 reset-arms=4 deferral-release-shape-arms=19 obsolete-assertions=0"

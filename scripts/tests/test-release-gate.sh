@@ -243,4 +243,84 @@ for (const [name, version, section] of pins) {
 }
 STORY83_LOCAL
 
+# Story 8.4: both independent release gates and the human/machine lineage stay HOLD.
+node --input-type=module - "$REPO_ROOT" "$WORKFLOW_DIR" <<'STORY84_LINEAGE' || FAILURES+=("Story 8.4 performance release-lineage acceptance RED")
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { test, after } from 'node:test';
+const root = process.argv[2];
+const requirementPath = 'docs/catalog-performance-release-requirement.json';
+const humanPath = 'docs/catalog-performance-release-requirement.md';
+const requirement = JSON.parse(fs.readFileSync(path.join(root,requirementPath),'utf8'));
+const human = fs.readFileSync(path.join(root,humanPath),'utf8');
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(),'story84-lineage-'));
+let cleaned = false;
+function cleanup() {
+  if (cleaned) return;
+  fs.rmSync(scratch,{recursive:true,force:true});
+  assert.equal(fs.existsSync(scratch),false,'release-lineage-fixture-cleanup');
+  cleaned = true;
+}
+after(cleanup);
+for (const [signal,code] of [['SIGINT',130],['SIGTERM',143]]) process.once(signal,()=>{
+  try { cleanup(); } catch { console.error('FAIL [release-lineage-fixture-cleanup]'); process.exit(1); }
+  process.exit(code);
+});
+function gate(name,fixtureRoot=root) {
+  const result = spawnSync('bash',[path.join(root,`scripts/gates/check-${name}.sh`),'--release',fixtureRoot],
+    {encoding:'utf8',timeout:10000});
+  assert.equal(result.error,undefined,`${name} completed`);
+  assert.equal(result.signal,null,`${name} not interrupted`);
+  return {status:result.status,text:result.stdout+result.stderr};
+}
+test('G09 real Catalog release HOLD is an expected refusal, not retained-measurement PASS',()=>{
+  const result = gate('catalog-performance');
+  assert.equal(result.status,1);
+  assert.match(result.text,/RQ-4\.1 is open|release-qualification-unproven/);
+  assert.doesNotMatch(result.text,/RELEASE QUALIFIED|release["=: ]+PASS/);
+});
+test('G09 real startup release HOLD remains independent',()=>{
+  const result = gate('cold-start-budget');
+  assert.equal(result.status,1);
+  assert.match(result.text,/COLD_START_RELEASE_QUALIFICATION=fail/);
+  assert.doesNotMatch(result.text,/COLD_START_RELEASE_QUALIFICATION=qualified/);
+});
+test('G09 RQ machine and human OPEN preserve null qualification',()=>{
+  assert.equal(requirement.status,'open');
+  assert.equal(requirement.qualificationReceipt,null);
+  assert.match(human,/Status: \*\*OPEN — RELEASE BLOCKER\*\*/);
+  assert.match(human,/Fully interactive readiness and final release-owner\/candidate reconciliation remain unverified/);
+});
+test('G09 human scroll threshold agrees with exact machine cutoff without rounding',()=>{
+  assert.equal(requirement.budgetMs,1000/60);
+  assert.match(human,/P95\s*(?:<=|≤)\s*(?:`?1000\s*\/\s*60`?)/,
+    'release lineage must state exact 1000/60, not authorize rounded 16.667');
+});
+test('G09 contradictory human CLOSED and machine OPEN is named, not masked by release HOLD',()=>{
+  const fixture = path.join(scratch,'contradictory');
+  fs.mkdirSync(path.join(fixture,'docs'),{recursive:true});
+  fs.writeFileSync(path.join(fixture,requirementPath),JSON.stringify(requirement));
+  fs.writeFileSync(path.join(fixture,humanPath),human.replace('Status: **OPEN — RELEASE BLOCKER**','Status: **CLOSED**'));
+  const result = gate('catalog-performance',fixture);
+  assert.equal(result.status,1);
+  assert.match(result.text,/release-lineage-mismatch/);
+});
+test('G09 dormant workflow requires both gates before every publish step',()=>{
+  const flow = fs.readFileSync(path.join(root,process.argv[3],'release.yml'),'utf8');
+  const blocks = flow.split(/^\s*- name: /m).slice(1);
+  const startup = blocks.findIndex(b=>/check-cold-start-budget\.sh --release/.test(b));
+  const catalog = blocks.findIndex(b=>/check-catalog-performance\.sh --release/.test(b));
+  const publish = blocks.map((b,i)=>/PUBLISH:|release-publish-boundary|\bid:\s*publish\b/.test(b)?i:-1).filter(i=>i>=0);
+  assert.ok(startup>=0 && catalog>=0 && publish.length>0,'positive gate/publish census');
+  for (const index of publish) assert.ok(index>startup && index>catalog,'both release gates precede publish');
+});
+test('G09 E7-A4 retains E2-A1 and E3-A1 pending lineage',()=>{
+  const retro = fs.readFileSync(path.join(root,'_bmad-output/implementation-artifacts/epic-7-retro-2026-09-26.md'),'utf8');
+  assert.match(retro,/\| E7-A4 \|[^\n]*E2-A1\/E3-A1[^\n]*publish stays fail-closed/);
+});
+STORY84_LINEAGE
+
 summarize "release gate machinery (AC5)"
