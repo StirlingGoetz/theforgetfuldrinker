@@ -2,7 +2,7 @@
 title: 'Catalog All Android touch width'
 type: 'bugfix'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context: []
@@ -22,11 +22,9 @@ This freeform repair relates to Story 8.6 accessibility requirements without cha
 
 ## Implementation Notes
 
-- Scope: `apps/mobile/app/(tabs)/catalog.tsx` and its existing `catalog.render.test.tsx` harness. No intent gaps, irreversible operations, dependencies or new production abstractions.
-- Apply the platform width at the existing Pressable style callback. The render harness can then exercise the actual Android/iOS width branches without replacing the route or its controls; module-level height remains unchanged.
-- First execute the regression through `scripts/dev/test-unit.sh --render --filter=mobile`; require an Android width failure on the original production source. Then apply the width fix and require positive authoritative render counts.
-- Existing selected/unselected filter actions, centered content and unchanged height are regression assertions. Component styles do not establish native geometry, spoken output or performance qualification.
-- HOST owns dependency bootstrap, production bundles and native/device checks. Parent owns independent review, publishing and lifecycle; this spec remains pending that review.
+- Implemented one Android-only `minWidth` on the actual All Pressable in `apps/mobile/app/(tabs)/catalog.tsx`, using `platformConstants.tapTarget.minDp`. Height, horizontal centering, iOS and other controls remain unchanged; the existing `catalog.render.test.tsx` exercises both selection states and platform branches.
+- Regression: original source produced the intended Android width failure (1 failed, 21 passed); corrected source passed 22/22 tests, one suite and one Turbo task through the existing render wrapper.
+- Parent-retained validation passed: quality 19/19 tasks; unchanged isolated unit lane 1,241/1,241 tests across six tasks; unchanged full integration wrapper exited zero with the exact 80/80 top-level script inventory and terminal `INTEGRATION: PASS`, with no unexecuted tail. Existing canonical prerequisites resolved setup; original setup/watchdog diagnostics remain private, and no gates or thresholds changed.
+- Independent canonical code review returned clean with no findings. HOST native verification measured the actual outer All control at 48×48dp with 420dpi and 130% font scaling; both edge taps, including the added strip, worked and centering held. Disposable-state cleanup was verified; no physical phone was accessed.
+- Status `done` records completed bounded implementation and independent review. Parent retains final judgment, PR #779 publishing and merge ownership. This related Story 8.6 repair does not complete broader Story 8.6 or change story/sprint tracking; performance, store and release qualification remain separate, with `RQ-4.1` OPEN.
 - DOX: root already owns Catalog filtering and platform touch-target rules. No new boundary, operating rule or child index is introduced; leave AGENTS.md unchanged after the closeout pass.
-- Verification: the focused existing render wrapper executed 22 tests on the original source: Android width failed with `undefined` against the independent 48dp floor, while 21 tests passed. After the one-line Android width addition, all 22 tests and the single Turbo task passed with cache bypassed. Both selection states and the iOS no-width branch passed.
-- Targeted Biome check and whitespace check passed; existing harness warnings were retained. Independent parent review and HOST native geometry remain pending; this repair makes no performance or release claim.
