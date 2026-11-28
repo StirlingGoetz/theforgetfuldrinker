@@ -2,7 +2,7 @@
 # Story 2.6 (D-26-1) — cold-start development-evidence / release-qualification gate.
 # Contract pinned at scripts/tests/test-check-cold-start-budget.sh + test-design-story-2-6.md §B:
 #   check-cold-start-budget [root]             validates development evidence; diagnostic is PENDING
-#   check-cold-start-budget --release [root]   requires representative ARM evidence below 2000 ms
+#   check-cold-start-budget --release [root]   refuses Displayed-only interactive qualification
 #   check-cold-start-budget --selftest          anti-rot for strict, pending, and release verdicts
 set -uo pipefail
 GATE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

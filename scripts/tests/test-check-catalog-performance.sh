@@ -164,7 +164,7 @@ const accepted = { ...common, retained:{
   scrollTrials:{status:'ACCEPTED_MEASURED',trials:3,frames:3651},
 }, reason:'retained-measurement-only', checked:{receipts:1,trials:3,frames:3651} };
 let sequence = 0;
-function invoke(mutate = () => {}, {release=false, absent=false, invalid=false, missingRecord=false} = {}) {
+function invoke(mutate = () => {}, {release=false, absent=false, invalid=false, missingRecord=false, forgedRecord=false} = {}) {
   const dir = path.join(scratch, `perfetto-${++sequence}`);
   fs.mkdirSync(path.join(dir, 'docs'), {recursive:true});
   fs.mkdirSync(path.dirname(path.join(dir, rel)), {recursive:true});
@@ -174,6 +174,14 @@ function invoke(mutate = () => {}, {release=false, absent=false, invalid=false, 
   fs.symlinkSync(path.join(root,'.git'), path.join(dir,'.git'));
   const receipt = structuredClone(good);
   mutate(receipt);
+  if (forgedRecord) {
+    const forged = structuredClone(record);
+    forged.startup.timeToInitialDisplayMs = 1;
+    const forgedBytes = JSON.stringify(forged);
+    fs.writeFileSync(path.join(dir,rel),forgedBytes);
+    receipt.retainedRecord.sha256 = createHash('sha256').update(forgedBytes).digest('hex');
+    receipt.measurement.startup.timeToInitialDisplayMs = 1;
+  }
   const file = path.join(dir, 'receipt.json');
   if (!absent) fs.writeFileSync(file, invalid ? '{' : JSON.stringify(receipt));
   const result = spawnSync('bash', [path.join(root,'scripts/gates/check-catalog-performance.sh'),
@@ -196,6 +204,11 @@ test('G01 retained acceptance remains distinct from real release HOLD', () => {
   assert.equal(result.status, 1);
   assert.deepEqual(result.summary, {...accepted,reason:'release-qualification-unproven'});
   assert.match(result.text, /VIOLATION: release-qualification-unproven/);
+});
+test('developer forged authority with consistent attacker digest refuses the fixed pin', () => {
+  const result = invoke(()=>{}, {forgedRecord:true});
+  assert.equal(result.status,1);
+  assert.deepEqual(result.summary,{...common,retained:null,reason:'retained-record-digest',checked:{receipts:1,trials:0,frames:0}});
 });
 const negatives = [
   ['G02 missing receipt', 'retained-receipt-missing', ()=>{}, {absent:true}],
@@ -249,6 +262,13 @@ const cases = [
   ['G03 coerced numeric string',{p95Ms:'16'},false,'scroll-malformed'],
   ['G03 negative miss count',{deadlineMisses:-1},false,'scroll-malformed'],
   ['G08 zero frame count',{frameCount:0},false,'scroll-frame-census'],
+  ['developer missing expected frames',{missingExpected:1},false,'scroll-frame-census'],
+  ['developer invalid durations',{invalidDurations:1},false,'scroll-frame-census'],
+  ['developer fractional count',{matchedFrameCount:9999.5},false,'scroll-malformed'],
+  ['developer unsafe integer census',{frameCount:Number.MAX_SAFE_INTEGER+1},false,'scroll-malformed'],
+  ['developer invalid exclusion count',{excludedFrames:null},false,'scroll-malformed'],
+  ['developer maximum below percentile',{maxMs:1},false,'scroll-malformed'],
+  ['developer misses above census',{deadlineMisses:10001},false,'scroll-malformed'],
 ];
 const child = spawnSync(process.execPath, ['--input-type=module','-e', `
   process.argv=[process.execPath];

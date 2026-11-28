@@ -432,6 +432,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { test, after } from 'node:test';
+import { pathToFileURL } from 'node:url';
 const root = process.argv[2];
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'story84-startup-'));
 let cleaned = false;
@@ -467,6 +468,15 @@ function run(ms, mutate = () => {}) {
   assert.equal(result.signal, null, 'startup CLI not interrupted');
   return { status:result.status, text:result.stdout + result.stderr };
 }
+test('developer direct evaluate refuses favorable Displayed-only release without CLI', async () => {
+  const {evaluate} = await import(pathToFileURL(path.join(root,'scripts/gates/lib/check-cold-start-budget.mjs')));
+  const fixture = path.join(root,'scripts/tests/fixtures/check-cold-start-budget/qualified-arm/docs');
+  const read = name => JSON.parse(fs.readFileSync(path.join(fixture,name),'utf8'));
+  const verdict = evaluate(read('performance-baseline.json'),read('cold-start-measurements.json'),
+    {release:true,approvedTargets:read('performance-targets.json')});
+  assert.equal(verdict.pass,false);
+  assert.ok(verdict.violations.some(v=>v.includes('first-display-not-interactive')));
+});
 for (const [name, ms, mutate] of [
   ['G10 Displayed approved ARM 1480',1480,()=>{}],
   ['G10 Displayed approved ARM 1999',1999,()=>{}],

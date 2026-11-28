@@ -1,6 +1,6 @@
 # Story 8.4: Reconcile the passing performance evidence with release authorization
 
-Status: ready-for-dev
+Status: in-progress
 
 ## Story
 
@@ -31,19 +31,19 @@ Requirements: BETA-FR3; BETA-NFR3, BETA-NFR4, BETA-NFR5.
 
 ## Tasks / Subtasks
 
-- [ ] Preserve and classify retained evidence (AC1; `8.4-INT-001`).
-  - [ ] Carry exact measurements, thresholds, source/APK/archive/trace digests and their declared scope into a concise claim matrix; leave original records and failed diagnostics intact.
-- [ ] Reconcile each measurement with code 10 (AC2; `8.4-INT-002`).
-  - [ ] Compare source, benchmark package/instrumentation, startup/Catalog, native graph, bundling and resolved build inputs; record equivalent, changed or unknown per dependency. A removed observer or shared read seam alone does not prove timing equivalence.
-  - [ ] Reference the signed AAB → bundle-derived APK/Hermes/signing chain from 8.3 privately. Keep eventual Play-generated APK/installer mapping explicitly pending its later owner; do not demand AAB/APK byte equality.
-- [ ] Assess startup semantics and remaining release obligations (AC3; `8.4-INT-003`).
-  - [ ] Obtain a later, separately dispatched `bmad-testarch-nfr` evidence assessment using the shared Epic 8 strategy and this story delta. This readiness task invokes only `bmad-create-story`.
-  - [ ] Resolve the difference between platform first display and fully interactive readiness through the existing contract and supported evidence; retain strict `< 2000 ms` and explicit representative-target approval. Otherwise name the missing proof and keep RELEASE HOLD.
-- [ ] Exercise existing receipt handling and close verification gaps only within a later authorized implementation assignment (AC4; `8.4-UNIT-004`).
-  - [ ] Preserve development-integrity/strict-native/release separation. Add a supported binding only after the evidence and semantic decision are reviewed; extend existing validators/tests rather than create another gate or monitor.
-  - [ ] Prove positive supported claim acceptance plus missing/malformed/stale/boundary/emulator/debug rejection. Synthetic valid fixtures prove validator behavior, never measured candidate qualification.
+- [x] Preserve and classify retained evidence (AC1; `8.4-INT-001`).
+  - [x] Carry exact measurements, thresholds, source/APK/archive/trace digests and their declared scope into a concise claim matrix; leave original records and failed diagnostics intact.
+- [x] Reconcile each measurement with code 10 (AC2; `8.4-INT-002`).
+  - [x] Compare source, benchmark package/instrumentation, startup/Catalog, native graph, bundling and resolved build inputs; record equivalent, changed or unknown per dependency. A removed observer or shared read seam alone does not prove timing equivalence.
+  - [x] Reference the signed AAB → bundle-derived APK/Hermes/signing chain from 8.3 privately. Keep eventual Play-generated APK/installer mapping explicitly pending its later owner; do not demand AAB/APK byte equality.
+- [x] Assess startup semantics and remaining release obligations (AC3; `8.4-INT-003`).
+  - [x] Obtain a later, separately dispatched `bmad-testarch-nfr` evidence assessment using the shared Epic 8 strategy and this story delta. This readiness task invokes only `bmad-create-story`.
+  - [x] Resolve the difference between platform first display and fully interactive readiness through the existing contract and supported evidence; retain strict `< 2000 ms` and explicit representative-target approval. Otherwise name the missing proof and keep RELEASE HOLD.
+- [x] Exercise existing receipt handling and close verification gaps only within a later authorized implementation assignment (AC4; `8.4-UNIT-004`).
+  - [x] Preserve development-integrity/strict-native/release separation. Add a supported binding only after the evidence and semantic decision are reviewed; extend existing validators/tests rather than create another gate or monitor.
+  - [x] Prove positive supported claim acceptance plus missing/malformed/stale/boundary/emulator/debug rejection. Synthetic valid fixtures prove validator behavior, never measured candidate qualification.
 - [ ] Reconcile the release decision and lineage (AC5; `8.4-INT-005`).
-  - [ ] Align RQ-4.1 Markdown/JSON, assessment and actual validator outputs; keep E7-A4 and its E2-A1/E3-A1 carryovers open for unresolved startup proof. Do not mark historical records done or rewrite their failure provenance.
+  - [x] Align RQ-4.1 Markdown/JSON, assessment and actual validator outputs; keep E7-A4 and its E2-A1/E3-A1 carryovers open for unresolved startup proof. Do not mark historical records done or rewrite their failure provenance.
   - [ ] Parent owns independent reviews, acceptance, lifecycle progression and any later publication decision. Every unresolved obligation keeps release/invitations held, including obligations owned by subsequent stories.
 
 ## Dev Notes
@@ -152,3 +152,29 @@ Refreshed qualification: private common-Git `private-beta-build-host/story84-nat
 
 - `_bmad-output/implementation-artifacts/8-4-reconcile-the-passing-performance-evidence-with-release-auth.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
+
+### Story 8.4 bounded implementation
+
+- Existing Catalog gate admits exact retained measurements only; independent startup evaluator/CLI refuses Displayed-only interactive promotion. Unsupported candidate bridges are explicitly refused. RQ-4.1 remains OPEN/null; E7-A4/E2-A1/E3-A1 pending, release/invitations HOLD.
+- Accepted assessment is reused unchanged for measurement/equivalence tasks; it records the prior-source audit. This implementation adds no audit or claim of interactive/candidate qualification. The missing-proof branch of the startup task is exercised; genuine endpoint admission remains pending HOST.
+- Targeted verification and exact source/input/log bindings: `_bmad-output/test-artifacts/story-8-4-implementation.md`. Frozen RED and prior dependency failures remain historical; fresh results are separate. Full integration, independent acceptance and remaining parent-owned task stay pending; status remains in-progress.
+- Native leaf `01a21fca-17bc-7d22-a647-c07b936a6bdd`; executor codex, requested primary-high `gpt-6.1-sol/high`, configured effort high per dispatch; observed effort/usage null.
+
+### Implementation File List
+
+- `AGENTS.md`
+- `_bmad-output/implementation-artifacts/8-4-reconcile-the-passing-performance-evidence-with-release-auth.md`
+- `_bmad-output/test-artifacts/story-8-4-implementation.md`
+- `docs/catalog-performance-release-requirement.md`
+- `docs/catalog-performance-release-requirement.json`
+- `docs/ci-cd.md`
+- `scripts/gates/check-catalog-performance.sh`
+- `scripts/gates/lib/check-catalog-performance.mjs`
+- `scripts/gates/check-cold-start-budget.sh`
+- `scripts/gates/lib/check-cold-start-budget.mjs`
+- `scripts/tests/test-check-catalog-performance.sh`
+- `scripts/tests/test-check-cold-start-budget.sh`
+
+## Change Log
+
+- 2026-11-28: implement retained-only claim admission, Displayed semantic refusal, exact-cutoff/release-lineage reconciliation and focused developer controls. Release remains held; no device or store action.
