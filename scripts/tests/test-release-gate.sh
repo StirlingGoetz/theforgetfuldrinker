@@ -354,6 +354,9 @@ function humanChange(from,to) {
     input.human = input.human.replace(from,to);
   };
 }
+const summaryPrefix = 'Its single `PERFORMANCE_RESULT` line agrees with human output: ';
+const summary = `${summaryPrefix}measured claims accepted, candidate equivalence UNKNOWN, interactive startup UNMEASURED, RQ-4.1 OPEN, release/invitations HOLD.`;
+const enforcement = 'P95 and deadline limits apply independently to every trial with complete frame coverage and no exclusions; a cross-trial mean cannot rescue a failure.';
 const contradictions = [
   ['missing human tracker',input=>{input.human=null;}],
   ['unreadable human tracker',input=>{input.human='UNREADABLE';}],
@@ -381,6 +384,25 @@ const contradictions = [
   ['human averaged trials',humanChange('misses <= 1% per trial','misses <= 1% across all trials')],
   ['human duplicate relaxed thresholds',humanChange('misses <= 1% per trial.',
     'misses <= 1% per trial. The session thresholds were declared before capture: P95 <= 100 ms and completion-deadline misses <= 100% per trial.')],
+  ...['\n','\n\n','\r\n\r\n'].flatMap(boundary=>[
+    ['identical',summary],
+    ['candidate',summary.replace('candidate equivalence UNKNOWN','candidate equivalence EQUIVALENT')],
+    ['interactive',summary.replace('interactive startup UNMEASURED','interactive startup MEASURED')],
+    ['RQ',summary.replace('RQ-4.1 OPEN','RQ-4.1 CLOSED')],
+    ['release',summary.replace('release/invitations HOLD','release AUTHORIZED/invitations HOLD')],
+    ['invitations',summary.replace('release/invitations HOLD','release HOLD/invitations AUTHORIZED')],
+    ['all statuses',`${summaryPrefix}measured claims accepted, candidate equivalence EQUIVALENT, interactive startup MEASURED, RQ-4.1 CLOSED, release/invitations AUTHORIZED.`],
+  ].map(([label,duplicate])=>[`human ${label} duplicate summary boundary=${JSON.stringify(boundary)}`,
+    input=>{input.human += `${boundary}${duplicate}${boundary}Following paragraph.\n`;} ])),
+  ['human incomplete duplicate summary',input=>{input.human += `\n\n${summaryPrefix}candidate equivalence EQUIVALENT\n\nFollowing paragraph.\n`;}],
+  ['human enforcement averaged trials',humanChange(enforcement,enforcement.replace('independently to every trial','to the cross-trial mean'))],
+  ['human enforcement partial coverage',humanChange(enforcement,enforcement.replace('complete frame coverage','partial frame coverage'))],
+  ['human enforcement exclusions',humanChange(enforcement,enforcement.replace('no exclusions','exclusions'))],
+  ['human enforcement mean rescues failure',humanChange(enforcement,enforcement.replace('cannot rescue','can rescue'))],
+  ['human missing enforcement',humanChange(enforcement,'')],
+  ['human identical duplicate enforcement',input=>{input.human += `\n\n${enforcement}\n\nFollowing paragraph.\n`;}],
+  ['human conflicting duplicate enforcement',input=>{input.human += `\n\n${enforcement.replace('no exclusions','exclusions')}\n\nFollowing paragraph.\n`;}],
+  ['human paragraph duplicate thresholds',input=>{input.human += '\n\nThe session thresholds were declared before capture: P95 <= 100 ms and completion-deadline misses <= 100% per trial.\n\nFollowing paragraph.\n';}],
   ...[
     ['candidateEquivalence','UNKNOWN','EQUIVALENT'],
     ['interactiveStartup','UNMEASURED','MEASURED'],
@@ -411,6 +433,12 @@ const contradictions = [
   ['machine absent scroll criteria',input=>{delete input.machine.scrollCriteria;}],
 ];
 for (const release of [false,true]) {
+  test(`G09 single canonical summary at paragraph boundary remains valid release=${release}`,()=>{
+    const result = retainedGate(humanChange(summary,`\n\n${summary}\n\n`),release);
+    assert.equal(result.status,release ? 1 : 0);
+    assert.equal(result.summary.reason,release ? 'release-qualification-unproven' : 'retained-measurement-only');
+    assert.equal(result.summary.retained.scrollTrials.frames,3651);
+  });
   test(`G09 coherent complete retained lineage positive release=${release}`,()=>{
     const result = retainedGate(()=>{},release);
     assert.equal(result.status,release ? 1 : 0);

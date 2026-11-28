@@ -570,23 +570,20 @@ function lineageProblem(root, requirement, requireDocument) {
 			"The release mode ",
 			"stays fail-closed while qualification is missing, even if a development emulator run passes.",
 		],
+		[
+			"P95 and deadline limits ",
+			"apply independently to every trial with complete frame coverage and no exclusions; a cross-trial mean cannot rescue a failure.",
+		],
+		[
+			"Its single `PERFORMANCE_RESULT` line agrees with human output: ",
+			`measured claims accepted, candidate equivalence ${requirement.candidateEquivalence}, interactive startup ${requirement.interactiveStartup}, RQ-4.1 ${requirement.status.toUpperCase()}, release/invitations ${requirement.release}.`,
+		],
 	];
 	for (const [prefix, expected] of declarations) {
 		const parts = human.split(prefix);
 		if (parts.length !== 2 || parts[1].match(/^[^\n]*?\.(?=\s|$)/)?.[0] !== expected)
 			return "release-lineage-mismatch";
 	}
-	const summaries = [
-		...human.matchAll(
-			/Its single `PERFORMANCE_RESULT` line agrees with human output: ([^\n]+?)\.(?: |$)/g,
-		),
-	];
-	if (
-		summaries.length !== 1 ||
-		summaries[0][1] !==
-			`measured claims accepted, candidate equivalence ${requirement.candidateEquivalence}, interactive startup ${requirement.interactiveStartup}, RQ-4.1 ${requirement.status.toUpperCase()}, release/invitations ${requirement.release}`
-	)
-		return "release-lineage-mismatch";
 	// Each decision and cutoff has one complete declaration. The existing heading,
 	// threshold sentence and summary must independently agree with the same record.
 	const sections = human.split("## Claim and threshold contract\n");

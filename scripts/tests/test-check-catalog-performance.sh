@@ -235,6 +235,49 @@ for (const source of ['non-repository','empty-repository']) {
     refused(invoke(()=>{},{source}),'retained-source-mismatch'));
 }
 const production = fs.readFileSync(path.join(root,'scripts/gates/lib/check-catalog-performance.mjs'),'utf8');
+// DIAGNOSTIC TEST ONLY: alter one converted caller input AFTER authentic full
+// identity/digest/projection admission. Historical receipt/record bytes stay exact.
+// These controls exercise the actual CLI conversion and rejection path, never
+// purport to supply a newly measured or admissible failing historical artifact.
+function replaceOnce(source,anchor,replacement) {
+  assert.equal(source.split(anchor).length,2,'exact diagnostic mutation anchor occurs once');
+  return source.replace(anchor,replacement);
+}
+// Only trial 1 has a retained maximum above the P95 cutoff. Keep all maxima
+// intact; deadline failures can independently rotate through all three trials.
+for (const [field,value,reason,positions] of [
+  ['p95Ms','16.6668','scroll-p95-budget',[0]],
+  ['deadlineMisses','Math.floor(Number(trial.joined_rows) / 100) + 1','scroll-deadline-budget',[0,1,2]],
+]) for (const index of positions) {
+  const original = field === 'p95Ms' ? 'Number(trial.p95_ms)' : 'Number(trial.computed_deadline_misses)';
+  const anchor = `${field}: ${original},`;
+  const converted = `${field}: index === ${index} ? ${value} : ${original},`;
+  const fault = replaceOnce(replaceOnce(production,'m.trials.map((trial) => ({',
+    'm.trials.map((trial, index) => ({'),anchor,converted);
+  for (const control of ['failed input','ignored verdict','masked input'])
+    test(`G06 DIAGNOSTIC TEST ONLY production caller ${field} trial ${index+1} ${control}`,()=>{
+      let source = fault;
+      if (control === 'ignored verdict') source = replaceOnce(source,
+        'if (!judged.accepted) return { reason: judged.reason };','// DIAGNOSTIC TEST ONLY: removed failed-verdict return');
+      if (control === 'masked input') source = replaceOnce(source,converted,anchor);
+      const library = path.join(scratch,`caller-${field}-${index}-${control.replaceAll(' ','-')}.mjs`);
+      fs.writeFileSync(library,source);
+      const result = invoke(()=>{},{library});
+      if (control === 'failed input') refused(result,reason);
+      else {
+        if (control === 'ignored verdict') {
+          // Still refuses: missing judged.frames reaches the existing census
+          // guard. Exact reason, not merely exit/HOLD, detects the regression.
+          refused(result,'retained-values-mismatch');
+        } else {
+          assert.equal(result.status,0,'mask restores authentic passing input');
+          assert.deepEqual(result.summary,accepted);
+        }
+        assert.throws(()=>refused(result,reason),assert.AssertionError,
+          'same exact budget-refusal oracle detects caller regression');
+      }
+    });
+}
 for (const [label,guard,reason,options] of [
   ['source lookup', /if \(git\(root, \["rev-parse", "--verify", `\$\{m.sourceCommit\}\^\{commit\}`\]\)\.status !== 0\)\s*return \{ reason: "retained-source-mismatch" \};/,
     'retained-source-mismatch',{source:'non-repository'}],
