@@ -477,10 +477,10 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 	});
 
 	// Story 8.6: assert the actual rendered platform targets in both dimensions.
-	test.each([
+	test.each<["android" | "ios", number]>([
 		["android", 48],
 		["ios", 44],
-	] as const)(
+	])(
 		"8.6-targets %s distillery opener and every picker row use the platform floor",
 		async (platform, floor) => {
 			jest.replaceProperty(Platform, "OS", platform);
