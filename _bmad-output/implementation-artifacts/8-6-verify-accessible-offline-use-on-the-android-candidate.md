@@ -94,3 +94,18 @@ HOST refinement within existing user scope: safety/identity/scope/ownership/clea
 stop the session; product findings hold acceptance, safe independent paths continue.
 Bounded observer/repro rules retain originals. Next: independent sufficiency freeze.
 File list: story/map, linked Story8.6 design bundle and story-specific progress.
+
+### Authorized bounded repair
+
+The later explicit user amendment permits two source fixes over the retained baseline:
+Android distillery opener/rows use 48dp in both dimensions (iOS remains 44pt), and
+export sheet settlement without a destination receipt produces no saved-copy display
+or speech. The export adapter, serializer, cache cleanup, locks and actual sheet remain.
+Earlier verification-only/no-test/no-rebuild scope and code11-only construction notes
+are historical; the parent owns the new candidate build and native evidence.
+Focused wrapper red/green checks cover rendered platform targets and real deferred
+expo-sharing pending/resolved/dismissed/rejected/unmounted behavior. The saved-copy
+cell stays byte-pinned as a never-render/never-announce tombstone. Affected old export
+render and copy-consumption expectations follow this explicit amendment.
+Root DOX owns these paths; its two affected contracts are reconciled, with no child
+boundary/index change. Story acceptance, native speech and candidate checks stay open.

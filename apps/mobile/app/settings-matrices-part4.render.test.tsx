@@ -520,7 +520,7 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		}
 	});
 
-	test("7.4-COMP-001 W41-8 [P0] auto-revert after the DEV-pinned constant (X6): fake timers prove the pinned delay; the transient row disappears; NO announcement on revert; the transient is display furniture, not a prompt — RED: the planned control does not render yet", async () => {
+	test("7.4-COMP-001 W41-8 [P0] sheet resolution stays silent immediately and after the former delay (Story 8.6 amendment)", async () => {
 		mountRuntime(makeFakeMeta());
 		const announceSpy = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
@@ -528,26 +528,20 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		try {
 			const view = render(<Settings />);
 			await act(async () => {});
-			// 7.4 DEV CORRECTION (recorded): fake timers are armed BEFORE the
-			// press — the scaffold armed them after the transient was already
-			// visible, but a timer scheduled under REAL timers cannot be advanced
-			// by jest.advanceTimersByTime; arming first proves the SAME pinned
-			// delay (the assertion strength is unchanged).
+			// Former timer window remains a negative oracle: no delayed confirmation.
 			jest.useFakeTimers();
 			try {
 				armExporterDouble(["show-transient"]);
 				await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 				await act(async () => {});
-				// The transient is visible, then the pinned delay elapses and it
-				// is GONE — automatically, with no user action and NO announcement
-				// on revert.
-				expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
-				expect(announceSpy).toHaveBeenCalledTimes(1);
+				// No saved claim before or after the former delay.
+				expect(screen.queryByText(EXPORT_SAVED_LABEL)).toBeNull();
+				expect(announceSpy).not.toHaveBeenCalled();
 				act(() => {
 					jest.advanceTimersByTime(EXPORT_REVERT_DELAY_MS);
 				});
 				expect(screen.queryByText(EXPORT_SAVED_LABEL)).toBeNull();
-				expect(announceSpy).toHaveBeenCalledTimes(1);
+				expect(announceSpy).not.toHaveBeenCalled();
 			} finally {
 				jest.useRealTimers();
 			}
@@ -557,23 +551,21 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		}
 	});
 
-	test("7.4-COMP-001 W41-9 [P0] re-tap during the transient starts a FRESH export (X7: newest explicit action wins; the transient superseded/re-armed) — RED: the planned control does not render yet; the sheet-count half is the recorded DEV-binding carry", async () => {
+	test("7.4-COMP-001 W41-9 [P0] re-tap after sheet settlement starts a FRESH export with no saved-copy claim (Story 8.6 amendment)", async () => {
 		mountRuntime(makeFakeMeta());
 		const view = render(<Settings />);
 		await act(async () => {});
 		const exportDouble = armExporterDouble(["show-transient", "show-transient"]);
-		// First tap: success commit (the transient shows).
+		// First tap settles without a saved-copy claim.
 		await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
-		expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
-		// The re-tap during the transient: a FRESH composition + handoff (the
-		// recorded DEV-binding carry, now bound); the transient is superseded/
-		// re-armed by the fresh run's outcome.
+		expect(screen.queryByText(EXPORT_SAVED_LABEL)).toBeNull();
+		// The settled re-entry guard permits another real composition and handoff.
 		await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 		await act(async () => {});
 		expect(exportDouble.compositions()).toBe(2);
 		expect(exportDouble.sheetCalls()).toBe(2);
-		expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
+		expect(screen.queryByText(EXPORT_SAVED_LABEL)).toBeNull();
 		view.unmount();
 	});
 

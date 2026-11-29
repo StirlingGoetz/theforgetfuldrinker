@@ -623,7 +623,7 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		}
 	});
 
-	test("7.4-COMP-001 W41-6 [P0] the transient shows on sharedAction ONLY (X4): the visible transient row + ONE polite announcement composing the frozen transient cell; NO announcement on show-failure arms — RED: the planned control does not render yet", async () => {
+	test("7.4-COMP-001 W41-6 [P0] sheet resolution carries no destination receipt: no visible or spoken saved-copy claim (Story 8.6 amendment)", async () => {
 		mountRuntime(makeFakeMeta());
 		const announceSpy = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
@@ -631,16 +631,12 @@ describe("settings: export control matrix (7.4-COMP-001 ATDD RED scaffold)", () 
 		try {
 			const view = render(<Settings />);
 			await act(async () => {});
-			// The success run: the sheet-level shared resolution commits the
-			// transient — the visible row + EXACTLY ONE polite announcement
-			// composing the frozen transient cell (✓ never carries meaning alone
-			// — the composed cell bytes ride the words).
+			// Story 8.6 user amendment: sheet settlement is not proof of saving.
 			armExporterDouble(["show-transient"]);
 			await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			await act(async () => {});
-			expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
-			expect(announceSpy).toHaveBeenCalledTimes(1);
-			expect(announceSpy.mock.calls[0]?.[0]).toContain(EXPORT_SAVED_LABEL);
+			expect(screen.queryByText(EXPORT_SAVED_LABEL)).toBeNull();
+			expect(announceSpy).not.toHaveBeenCalled();
 			view.unmount();
 		} finally {
 			announceSpy.mockRestore();

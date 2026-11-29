@@ -476,6 +476,30 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		expect(screen.queryByTestId("loading-spinner")).toBeNull();
 	});
 
+	// Story 8.6: assert the actual rendered platform targets in both dimensions.
+	test.each([
+		["android", 48],
+		["ios", 44],
+	] as const)(
+		"8.6-targets %s distillery opener and every picker row use the platform floor",
+		async (platform, floor) => {
+			jest.replaceProperty(Platform, "OS", platform);
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			const field = screen.getByTestId("log-flow-distillery-field");
+			await user.press(field);
+			const picker = await screen.findByTestId("log-flow-distillery-picker");
+			const rows = within(picker).getAllByRole("button");
+			expect(rows.length).toBeGreaterThan(1);
+			for (const control of [field, ...rows]) {
+				const style = StyleSheet.flatten(control.props.style);
+				expect(style.minHeight).toBe(floor);
+				expect(style.minWidth).toBe(floor);
+			}
+		},
+	);
+
 	test("3.2-COMP-007 [P1] picker rows expose role, label, state, 44pt targets, and no internal IDs", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);

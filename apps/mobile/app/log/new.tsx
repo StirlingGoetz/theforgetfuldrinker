@@ -1,4 +1,4 @@
-import { colors, spacing } from "@forgetfuldrinker/design-tokens";
+import { colors, platformConstants, spacing } from "@forgetfuldrinker/design-tokens";
 import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
 import {
 	BipolarSlider,
@@ -16,6 +16,7 @@ import {
 	AppState,
 	BackHandler,
 	Keyboard,
+	Platform,
 	Pressable,
 	ScrollView,
 	StyleSheet,
@@ -749,6 +750,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		}
 	};
 
+	const distilleryTapTarget =
+		Platform.OS === "android"
+			? platformConstants.tapTarget.minDp
+			: platformConstants.tapTarget.minPt;
 	const distilleryFieldText = distilleryValue;
 	// Remediation wave 1 (A11Y-3.2-01/CR-3.2-03): the field's SR label conveys the
 	// CURRENT selection through the 3.1 chip-group read-mode <base>: <value> concat
@@ -829,7 +834,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 							accessible
 							accessibilityLabel={distilleryFieldLabel}
 							accessibilityState={{ expanded: pickerOpen }}
-							style={styles.field}
+							style={[
+								styles.field,
+								{ minHeight: distilleryTapTarget, minWidth: distilleryTapTarget },
+							]}
 							onPress={toggleDistilleryPicker}
 						>
 							<Text
@@ -1047,7 +1055,6 @@ const styles = StyleSheet.create({
 		gap: spacing["space-sm"],
 	},
 	field: {
-		minHeight: 44, // 44pt/48dp platform tap-target floor
 		justifyContent: "center",
 		paddingHorizontal: spacing["space-sm"],
 		backgroundColor: colors.bgSurface,
