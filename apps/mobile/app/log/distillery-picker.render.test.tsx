@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "@testing-library/react-native";
 import {
 	AccessibilityInfo,
 	Alert,
@@ -108,6 +116,24 @@ function pickerRowLabels(): string[] {
 			(label): label is string =>
 				typeof label === "string" && label !== copy.logDistilleryOtherOption,
 		);
+}
+
+// RNTL 13.3.3 applies iOS modal-sibling hiding even on Android. Use the
+// installed RN Android contract instead: View's aria-hidden maps to
+// no-hide-descendants; BaseViewManager excludes that entire native subtree.
+// accessible=false / importantForAccessibility=no exclude no descendants, and
+// accessibilityViewIsModal / accessibilityElementsHidden are iOS-only.
+function excludedFromAndroidAccessibility(node: ReturnType<typeof screen.getByTestId>): boolean {
+	for (let current: typeof node | null = node; current !== null; current = current.parent) {
+		if (
+			typeof current.type === "string" &&
+			(current.props.importantForAccessibility === "no-hide-descendants" ||
+				current.props["aria-hidden"] === true)
+		) {
+			return true;
+		}
+	}
+	return false;
 }
 
 function resetFocusedCapture(): void {
@@ -817,4 +843,151 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		await user.press(screen.getByLabelText(copy.logDistilleryOtherOption));
 		expect(dismissSpy).toHaveBeenCalledTimes(1);
 	});
+
+	// AC2/A2 native regression: TalkBack moved from Other to the underlying
+	// spirit heading. Check every native descendant in all three background
+	// regions, not only the form or a platform-blind RNTL modal query.
+	test.each(
+		["drill-in-header", "log-flow-scroll", "log-flow-verdict-bar"].flatMap((regionId) =>
+			(["filter", "other"] as const).map((mode) => ({ regionId, mode })),
+		),
+	)(
+		"8.6-A2 Android hides every background descendant in $regionId ($mode) while keeping the picker exposed",
+		async ({ regionId, mode }) => {
+			jest.replaceProperty(Platform, "OS", "android");
+			const user = userEvent.setup();
+			render(<LogNew />);
+			expect(excludedFromAndroidAccessibility(screen.getByTestId(regionId))).toBe(false);
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			if (mode === "other") {
+				await user.press(screen.getByRole("button", { name: copy.logDistilleryOtherOption }));
+			}
+			const picker = screen.getByTestId("log-flow-distillery-picker");
+			const pickerControls = [
+				picker,
+				screen.getByLabelText(
+					mode === "other" ? copy.logDistilleryOtherInputLabel : copy.logDistilleryFilterLabel,
+				),
+				...within(picker).getAllByRole("button"),
+			];
+			expect(pickerControls.length).toBeGreaterThan(3);
+			expect(pickerControls.map(excludedFromAndroidAccessibility)).not.toContain(true);
+			const background = screen.getByTestId(regionId, { includeHiddenElements: true });
+			const nativeDescendants = background.findAll((node) => typeof node.type === "string");
+			expect(nativeDescendants.length).toBeGreaterThan(1);
+			expect(
+				nativeDescendants
+					.filter((node) => !excludedFromAndroidAccessibility(node))
+					.map((node) => ({
+						testID: node.props.testID,
+						label: node.props.accessibilityLabel,
+						role: node.props.accessibilityRole,
+					})),
+			).toEqual([]);
+		},
+	);
+
+	test.each(["scrim", "selection", "hardware-back"] as const)(
+		"8.6-A2 Android %s restores background accessibility and returns focus to the opener after closing",
+		async (closePath) => {
+			jest.replaceProperty(Platform, "OS", "android");
+			const addBack = jest
+				.spyOn(BackHandler, "addEventListener")
+				.mockReturnValue({ remove: jest.fn() });
+			const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+			const dismissKeyboard = jest.spyOn(Keyboard, "dismiss");
+			const openerHandle = { _nativeTag: 8606 };
+			const focus = jest
+				.spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+				.mockImplementation(() => {});
+			const user = userEvent.setup();
+			render(<LogNew />, {
+				createNodeMock: (element) =>
+					(element.props as { testID?: string }).testID === "log-flow-distillery-field"
+						? openerHandle
+						: null,
+			});
+			await user.press(screen.getByLabelText(copy.logTypeScotch));
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			await user.press(screen.getByRole("button", { name: copy.logDistilleryOtherOption }));
+			await user.type(screen.getByLabelText(copy.logDistilleryOtherInputLabel), "Kestrel Works");
+			focus.mockClear();
+			const focusStates: { pickerClosed: boolean; backgroundRestored: boolean }[] = [];
+			focus.mockImplementation(() => {
+				focusStates.push({
+					pickerClosed:
+						screen.queryByTestId("log-flow-distillery-picker", { includeHiddenElements: true }) ===
+						null,
+					backgroundRestored: ["drill-in-header", "log-flow-scroll", "log-flow-verdict-bar"].every(
+						(id) =>
+							!excludedFromAndroidAccessibility(
+								screen.getByTestId(id, { includeHiddenElements: true }),
+							),
+					),
+				});
+			});
+			dismissKeyboard.mockClear();
+			switch (closePath) {
+				case "scrim":
+					await user.press(
+						screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+					);
+					break;
+				case "selection":
+					await user.press(screen.getByRole("button", { name: "Glenfiddich" }));
+					break;
+				case "hardware-back": {
+					const handler = addBack.mock.calls.find(([event]) => event === "hardwareBackPress")?.[1];
+					if (!handler) throw new Error("8.6-A2 hardware-back handler missing");
+					await act(async () => {
+						expect(handler()).toBe(true);
+					});
+					break;
+				}
+			}
+			expect(
+				screen.queryByTestId("log-flow-distillery-picker", { includeHiddenElements: true }),
+			).toBeNull();
+			for (const regionId of ["drill-in-header", "log-flow-scroll", "log-flow-verdict-bar"]) {
+				expect(excludedFromAndroidAccessibility(screen.getByTestId(regionId))).toBe(false);
+			}
+			expect(screen.getByRole("button", { name: copy.logDiscardEntryActionLabel })).toBeTruthy();
+			expect(screen.getByText(copy.logTypeLabel)).toBeTruthy();
+			expect(
+				within(screen.getByTestId("log-flow-verdict-bar")).getAllByRole("button"),
+			).toHaveLength(4);
+			expect(screen.getByTestId("log-flow-distillery-field").props.accessibilityState).toEqual({
+				expanded: false,
+			});
+			expect(dismissKeyboard).toHaveBeenCalledTimes(1);
+			expect(alert).not.toHaveBeenCalled();
+			expect(__control.calls).toEqual([]);
+			await waitFor(() => expect(focus).toHaveBeenCalledWith(openerHandle, "focus"));
+			expect(focus).toHaveBeenCalledTimes(1);
+			expect(focusStates).toEqual([{ pickerClosed: true, backgroundRestored: true }]);
+		},
+	);
+
+	test.each(["ios", "web"] as const)(
+		"8.6-A2 %s retains the existing picker and close behavior",
+		async (platform) => {
+			jest.replaceProperty(Platform, "OS", platform);
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			expect(screen.getByTestId("log-flow-distillery-picker").props.accessibilityViewIsModal).toBe(
+				true,
+			);
+			await user.press(screen.getByRole("button", { name: "Glenfiddich" }));
+			expect(screen.queryByTestId("log-flow-distillery-picker")).toBeNull();
+			expect(
+				screen.getByRole("button", { name: `${copy.logDistilleryFieldLabel}: Glenfiddich` }),
+			).toBeTruthy();
+			expect(screen.getByRole("button", { name: copy.logDiscardEntryActionLabel })).toBeTruthy();
+			expect(
+				within(screen.getByTestId("log-flow-verdict-bar")).getAllByRole("button"),
+			).toHaveLength(4);
+		},
+	);
 });
