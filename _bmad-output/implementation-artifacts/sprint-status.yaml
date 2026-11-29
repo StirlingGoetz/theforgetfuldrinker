@@ -1,5 +1,5 @@
 # generated: 2026-08-09T18:22:26+00:00
-# last_updated: 2026-11-28
+# last_updated: 2026-11-29
 # project: forgetfuldrinker
 # project_key: NOKEY
 # tracking_system: file-system
@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 08-09-2026 11:22
-last_updated: 11-28-2026 02:45
+last_updated: 11-29-2026 02:00
 project: forgetfuldrinker
 project_key: NOKEY
 tracking_system: file-system
@@ -343,7 +343,7 @@ development_status:
   8-3-create-a-signed-android-store-build-with-durable-update-iden: done
   8-4-reconcile-the-passing-performance-evidence-with-release-auth: done
   8-5-verify-records-survive-normal-beta-use-and-upgrades: done
-  8-6-verify-accessible-offline-use-on-the-android-candidate: backlog
+  8-6-verify-accessible-offline-use-on-the-android-candidate: ready-for-dev
   8-7-prepare-truthful-store-materials-and-simple-tester-guidance: backlog
   8-8-deliver-and-verify-the-invited-google-play-beta: backlog
   epic-8-retrospective: optional

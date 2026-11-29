@@ -1,0 +1,200 @@
+{
+  "story": "8.6",
+  "phase": "readiness",
+  "status": "ready-for-dev",
+  "selectionSha": "e01ce562c67c9b314415bd1b78f64f9edefe70e8",
+  "selectionTree": "381399a72b6fa11cc319f99ec5a465023ca5f60d",
+  "storyPath": "_bmad-output/implementation-artifacts/8-6-verify-accessible-offline-use-on-the-android-candidate.md",
+  "storySha256": "1b8ede9111d0ebaa6a75f6c1164e9680672ea5c8114927dda7976074bf758d58",
+  "requirements": [
+    "BETA-FR3",
+    "BETA-NFR1",
+    "BETA-NFR2",
+    "BETA-NFR3",
+    "BETA-NFR5"
+  ],
+  "strategy": "_bmad-output/test-artifacts/test-design/test-design-epic-8.md:120-123",
+  "candidate": {
+    "package": "com.forgetfuldrinker",
+    "versionCode": 11,
+    "aabSha256": "222747939013d63c3150b948f9aca36bc6346c6bd14d06451131c8af64934ef8",
+    "apkSha256": "85964a56b52d2b7d7849bb5e14b1c1196c535c4a577b8a37a9f138d4658eba5a",
+    "productionBase": "7e5d01a95ee97f4be33cdde1bbd1c388313ebbfe",
+    "onlyNativeInputDifference": "apps/mobile/app.json android.versionCode10->11"
+  },
+  "dependencyMerges": {
+    "8.3": "b2bc15e1304e627afbe06f8badd1176854e60160",
+    "8.5": "a83696d255b1373319bf5a41a6046e19244d9862"
+  },
+  "candidateChangingFixes85": false,
+  "privateEvidence": {
+    "dependency83": {
+      "privateRecord": "story86-native-20261128/native/dependency-8.3.json",
+      "sha256": "c0b585476bce86f648d77801c9c4d2a443ec147ac9c86e7c553c7af60c9a552c"
+    },
+    "dependency85": {
+      "privateRecord": "story86-native-20261128/native/dependency-8.5.json",
+      "sha256": "f7dc2fedca3b705811836cbf75226097fbb78ed2ce90ccb5eaa6f3cf48270e41"
+    },
+    "candidateComparison": {
+      "privateRecord": "story86-native-20261128/native/root-candidate-binding.json",
+      "sha256": "d76ce2a11fd509d8e6c7f685a041da7021c3a23297bcb05108421953bce1d3b6"
+    },
+    "nativeQualification": {
+      "privateRecord": "story86-native-20261128/qualification.json",
+      "sha256": "8b753f40a5a0fb4ae41f19390aced34c6626c46d363ae132e5fb67ad6c5b6d60"
+    },
+    "candidateProvenance": {
+      "privateRecord": "story85-native-recovery-20261128/candidate-provenance.json",
+      "sha256": "e39f7d58c3534885b48be959bf3f8a30ff47e20075de52b6084e6f584d1a9a9c"
+    }
+  },
+  "acceptanceMap": [
+    {
+      "ac": 1,
+      "scenario": "8.6-E2E-001",
+      "priority": "P0",
+      "risks": [
+        "E8-R07",
+        "E8-R09"
+      ],
+      "required": [
+        "strong-offline state and safe route/negative-egress observations",
+        "capture/recall/search/edit/delete/Palate",
+        "local SAF backup and restore; exact full contents",
+        "provider-dependent destinations accurately bounded"
+      ],
+      "execution": "unexecuted",
+      "evidenceResult": null
+    },
+    {
+      "ac": 2,
+      "scenario": "8.6-E2E-002",
+      "priority": "P0",
+      "risks": [
+        "E8-R09"
+      ],
+      "required": [
+        "actual TalkBack speech and traversal, expected announcements/silence",
+        "130% fonts, reduced motion",
+        "core AND recovery controls visible/reachable",
+        "px bounds and density; width AND height >=48dp, including Catalog All"
+      ],
+      "execution": "unexecuted",
+      "evidenceResult": null
+    },
+    {
+      "ac": 3,
+      "scenario": "8.6-E2E-003",
+      "priority": "P1",
+      "risks": [
+        "E8-R06",
+        "E8-R09"
+      ],
+      "required": [
+        "keyboard/background/resume/navigation transition oracles",
+        "exact entered values and reachable save",
+        "individual completed-story native carryover reconciliation"
+      ],
+      "execution": "unexecuted",
+      "evidenceResult": null
+    },
+    {
+      "ac": 4,
+      "scenario": "8.6-E2E-004",
+      "priority": "P0",
+      "risks": [
+        "E8-R09",
+        "E8-R11"
+      ],
+      "required": [
+        "frozen exact-candidate results and findings",
+        "every-exit scratch destruction and verified cleanup",
+        "preserve founder data, other targets and permissions",
+        "release blockers and unavailable distinct from pass"
+      ],
+      "execution": "unexecuted",
+      "evidenceResult": null
+    }
+  ],
+  "nativeCarryovers": [
+    {
+      "scope": "capture/intensity/draft/save",
+      "sources": [
+        "3.6",
+        "3.8",
+        "3.9",
+        "E3-A3",
+        "E3-A6"
+      ],
+      "disposition": "TEA must map retained coverage and remaining native obligations"
+    },
+    {
+      "scope": "Catalog/detail/edit/Palate",
+      "sources": [
+        "4.4",
+        "4.5",
+        "4.6",
+        "4.8",
+        "5.4"
+      ],
+      "disposition": "speech/geometry/keyboard/return-state obligations require individual reconciliation"
+    },
+    {
+      "scope": "backup/settings/restore recovery utterances",
+      "sources": [
+        "7.1",
+        "7.3",
+        "7.4",
+        "7.5",
+        "7.6",
+        "E7-A1"
+      ],
+      "disposition": "native utterance and recovery inventory remains to be mapped"
+    },
+    {
+      "scope": "data safety/update/encryption",
+      "sources": [
+        "8.3",
+        "8.5"
+      ],
+      "disposition": "reuse only with dependency proof; no 8.6 accessibility/offline credit inferred"
+    }
+  ],
+  "beforeAnyAppTest": [
+    "TEA story-delta plan",
+    "complete carryover trace",
+    "exact candidate/input and fixture oracle freeze",
+    "cleanup and evidence contract",
+    "fresh independent sufficiency assessment"
+  ],
+  "targetPolicy": {
+    "role": "separately authorized disposable HOST scratch AVD",
+    "concreteIdentity": "private only",
+    "initialAppState": "HOST reports not installed",
+    "beforeEveryMutation": "prove exact assigned identity",
+    "everyExit": "destroy only assigned scratch; cleanup failure RED",
+    "forbidden": [
+      "existing emulators",
+      "physical phone",
+      "other stories",
+      "shared ADB lifecycle"
+    ]
+  },
+  "release": "HOLD",
+  "invitations": "HOLD",
+  "performanceClaim": false,
+  "appTestsExecuted": false,
+  "telemetry": {
+    "executor": "codex",
+    "route": "primary-high",
+    "requestedModel": "gpt-6.1-sol",
+    "configuredModel": "gpt-6.1-sol",
+    "desiredEffort": "high",
+    "configuredEffort": "high",
+    "observedEffort": null,
+    "usage": null
+  },
+  "dox": "Root and Child DOX Index unchanged: existing documentation contracts applied, no new durable boundary/rule.",
+  "nextAction": "TEA story-delta plan, then fresh independent sufficiency freeze; no app execution yet"
+}
