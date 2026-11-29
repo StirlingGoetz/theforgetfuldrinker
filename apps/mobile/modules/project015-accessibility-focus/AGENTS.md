@@ -17,7 +17,7 @@
 
 ## Work Guidance
 
-- Capture schedules one cancellable frame after close; verify current screen, closed picker and exact live opener ref before resolving its tag.
+- Capture dispatches directly from the closing React post-commit effect without JavaScript frame scheduling; verify current screen, closed picker and exact live opener ref before resolving its tag.
 - Native checks cannot revoke an action queued before reopening reaches the native tree; preserve this unverified race boundary.
 
 ## Verification

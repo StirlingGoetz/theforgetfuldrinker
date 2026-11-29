@@ -144,41 +144,27 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	pickerOpenRef.current = pickerOpen;
 	const previouslyPickerOpenRef = useRef(false);
 	const focusScreenActiveRef = useRef(false);
-	const focusFrameRef = useRef<number | null>(null);
-	const cancelDistilleryFocus = useCallback(() => {
-		if (focusFrameRef.current !== null) {
-			cancelAnimationFrame(focusFrameRef.current);
-			focusFrameRef.current = null;
-		}
-	}, []);
 	useEffect(() => {
 		const closed = previouslyPickerOpenRef.current && !pickerOpen;
 		previouslyPickerOpenRef.current = pickerOpen;
 		const opener = distilleryOpenerRef.current;
-		if (Platform.OS !== "android" || !closed || opener === null) return;
-		let current = true;
-		// One frame after the closing commit restores the background subtree.
-		// Cancellation cannot revoke an action already queued on the native UI thread.
-		focusFrameRef.current = requestAnimationFrame(() => {
-			focusFrameRef.current = null;
-			if (
-				!current ||
-				!focusScreenActiveRef.current ||
-				pickerOpenRef.current ||
-				distilleryOpenerRef.current !== opener
-			) {
-				return;
-			}
-			const tag = findNodeHandle(opener);
-			if (tag === null || !Number.isInteger(tag) || tag <= 0) return;
-			// Outcomes are diagnostic only; no late response mutates or announces UI.
-			void requestAccessibilityFocus(tag).catch(() => undefined);
-		});
-		return () => {
-			current = false;
-			cancelDistilleryFocus();
-		};
-	}, [pickerOpen, cancelDistilleryFocus]);
+		if (
+			Platform.OS !== "android" ||
+			!closed ||
+			!focusScreenActiveRef.current ||
+			pickerOpenRef.current ||
+			opener === null ||
+			distilleryOpenerRef.current !== opener
+		) {
+			return;
+		}
+		const tag = findNodeHandle(opener);
+		if (tag === null || !Number.isInteger(tag) || tag <= 0) return;
+		// The closing commit restores the background before this effect dispatches.
+		// Native MAIN-thread work already queued cannot be revoked by later JS intent.
+		// Outcomes are diagnostic only; no late response mutates or announces UI.
+		void requestAccessibilityFocus(tag).catch(() => undefined);
+	}, [pickerOpen]);
 	const [selectedDistillery, setSelectedDistillery] = useState<string | null>(null);
 	const [distilleryFilterText, setDistilleryFilterText] = useState("");
 	const [otherActive, setOtherActive] = useState(false);
@@ -281,9 +267,8 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			return () => {
 				cancelled = true;
 				focusScreenActiveRef.current = false;
-				cancelDistilleryFocus();
 			};
-		}, [cancelDistilleryFocus]),
+		}, []),
 	);
 
 	// Type cascade owns the picker reset (re-key AND deselect, visible and immediate):
@@ -819,7 +804,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			return;
 		}
 		pickerOpenRef.current = true;
-		cancelDistilleryFocus();
 		announcer.announce(strings.logDistillerySheetOpenedAnnouncement);
 		setPickerOpen(true);
 	};

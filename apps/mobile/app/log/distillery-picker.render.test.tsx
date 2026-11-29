@@ -6,7 +6,6 @@ import {
 	render,
 	screen,
 	userEvent,
-	waitFor,
 	within,
 } from "@testing-library/react-native";
 import {
@@ -976,7 +975,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			expect(dismissKeyboard).toHaveBeenCalledTimes(1);
 			expect(alert).not.toHaveBeenCalled();
 			expect(__control.calls).toEqual([]);
-			await waitFor(() => expect(focus.mock.calls.length).toBe(1));
+			expect(focus).toHaveBeenCalledTimes(1);
 			// Scalar identity avoids serializing a cyclic Fiber tree on failure.
 			expect(findHandle.mock.calls[0]?.[0] === openerHandle).toBe(true);
 			expect(focus.mock.calls[0]?.[0]).toBe(8601);
@@ -988,8 +987,8 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		},
 	);
 
-	test.each(["reopen", "blur", "unmount"] as const)(
-		"8.6-A2 cancels an unsent dismissal frame on %s, even if its callback runs",
+	test.each(["blur", "unmount"] as const)(
+		"8.6-A2 skips dismissal dispatch when %s precedes the closing effect",
 		async (interrupt) => {
 			jest.replaceProperty(Platform, "OS", "android");
 			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
@@ -997,31 +996,41 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			const view = render(<LogNew />);
 			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
 			await user.press(screen.getByTestId("log-flow-distillery-field"));
-			const frame = jest.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(8606);
-			const cancel = jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
-			fireEvent.press(
-				screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
-			);
-			expect(frame).toHaveBeenCalledTimes(1);
-			const callback = frame.mock.calls[0]?.[0];
-			if (!callback) throw new Error("8.6-A2 dismissal frame missing");
-			switch (interrupt) {
-				case "reopen":
-					fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
-					break;
-				case "blur":
-					await act(async () => __control.focus(null));
-					break;
-				case "unmount":
+			const scrim = screen.getByTestId("log-flow-distillery-scrim", {
+				includeHiddenElements: true,
+			});
+			if (interrupt === "blur") {
+				await act(async () => __control.focus(null));
+				fireEvent.press(scrim);
+			} else {
+				// Unmount in the same React batch, before a closing effect can dispatch.
+				await act(async () => {
+					fireEvent.press(scrim);
 					view.unmount();
-					break;
+				});
 			}
-			expect(cancel).toHaveBeenCalledWith(8606);
-			await act(async () => callback(0));
 			expect(findHandle).not.toHaveBeenCalled();
 			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
 		},
 	);
+
+	test("8.6-A2 reopening after close does not revoke or repeat the dispatched native action", async () => {
+		jest.replaceProperty(Platform, "OS", "android");
+		jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
+		const user = userEvent.setup();
+		render(<LogNew />);
+		expect(requestAccessibilityFocus).not.toHaveBeenCalled();
+		await user.press(screen.getByTestId("log-flow-distillery-field"));
+		expect(requestAccessibilityFocus).not.toHaveBeenCalled();
+		fireEvent.press(
+			screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+		);
+		expect(requestAccessibilityFocus).toHaveBeenCalledTimes(1);
+		fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+		expect(screen.getByTestId("log-flow-distillery-picker")).toBeTruthy();
+		expect(requestAccessibilityFocus).toHaveBeenCalledTimes(1);
+		expect(__control.calls).toEqual([]);
+	});
 
 	test.each([null, 0, -1, 1.5])(
 		"8.6-A2 rejects invalid current opener tag %s without a native action",
@@ -1031,14 +1040,9 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			const user = userEvent.setup();
 			render(<LogNew />);
 			await user.press(screen.getByTestId("log-flow-distillery-field"));
-			const frame = jest.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(8606);
-			jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
 			fireEvent.press(
 				screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
 			);
-			const callback = frame.mock.calls[0]?.[0];
-			if (!callback) throw new Error("8.6-A2 dismissal frame missing");
-			await act(async () => callback(0));
 			expect(findHandle).toHaveBeenCalledTimes(1);
 			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
 		},
@@ -1060,16 +1064,11 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 				const user = userEvent.setup();
 				render(<LogNew />);
 				await user.press(screen.getByTestId("log-flow-distillery-field"));
-				const frame = jest.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(8606);
-				jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+				// The closing effect resolves the live tag, not the tag from opening.
+				findHandle.mockReturnValue(8602);
 				fireEvent.press(
 					screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
 				);
-				const callback = frame.mock.calls[0]?.[0];
-				if (!callback) throw new Error("8.6-A2 dismissal frame missing");
-				// Resolve the live tag at dispatch, never cache it when closing.
-				findHandle.mockReturnValue(8602);
-				await act(async () => callback(0));
 				expect(requestAccessibilityFocus).toHaveBeenCalledWith(8602);
 				fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
 				const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
