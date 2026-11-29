@@ -135,6 +135,17 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// the seam is retained unchanged as the Story 3.1 dependency-observer surface).
 	const [ownDistilleries, setOwnDistilleries] = useState<readonly string[]>([]);
 	const [pickerOpen, setPickerOpen] = useState(false);
+	const distilleryOpenerRef = useRef<View | null>(null);
+	const previouslyPickerOpenRef = useRef(false);
+	useEffect(() => {
+		const closed = previouslyPickerOpenRef.current && !pickerOpen;
+		previouslyPickerOpenRef.current = pickerOpen;
+		// Return Android accessibility focus only after the closing commit has
+		// removed the sheet and restored the opener's background subtree.
+		if (Platform.OS === "android" && closed && distilleryOpenerRef.current !== null) {
+			AccessibilityInfo.sendAccessibilityEvent(distilleryOpenerRef.current, "focus");
+		}
+	}, [pickerOpen]);
 	const [selectedDistillery, setSelectedDistillery] = useState<string | null>(null);
 	const [distilleryFilterText, setDistilleryFilterText] = useState("");
 	const [otherActive, setOtherActive] = useState(false);
@@ -754,6 +765,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		Platform.OS === "android"
 			? platformConstants.tapTarget.minDp
 			: platformConstants.tapTarget.minPt;
+	// accessibilityViewIsModal is iOS-only. Android must exclude ALL background
+	// subtrees, leaving the picker outside each exclusion boundary.
+	const backgroundAccessibility =
+		Platform.OS === "android" && pickerOpen ? "no-hide-descendants" : undefined;
 	const distilleryFieldText = distilleryValue;
 	// Remediation wave 1 (A11Y-3.2-01/CR-3.2-03): the field's SR label conveys the
 	// CURRENT selection through the 3.1 chip-group read-mode <base>: <value> concat
@@ -763,14 +778,15 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	);
 	// Remediation wave 1 (A11Y-3.2-04 static arm): opening the sheet announces its
 	// presence through the house announcement channel (same pattern as the 3.1
-	// type-dependent reset); the re-rendered field stays the focus-return target
-	// after one-tap dismiss (physical assistive-tech focus retention is the
-	// device-verified remainder of the Story-owned debug-APK a11y pass).
+	// type-dependent reset). Android focus returns to the field after closing;
+	// actual TalkBack traversal and speech still require candidate verification.
 	const toggleDistilleryPicker = () => {
-		if (!pickerOpen) {
-			announcer.announce(strings.logDistillerySheetOpenedAnnouncement);
+		if (pickerOpen) {
+			closeDistilleryPicker();
+			return;
 		}
-		setPickerOpen((open) => !open);
+		announcer.announce(strings.logDistillerySheetOpenedAnnouncement);
+		setPickerOpen(true);
 	};
 	const handleDistillerySelect = (name: string) => {
 		markTouched("distillery");
@@ -787,14 +803,16 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			discard confirmation — the screen disables the pop gesture; the ✕ and the
 			Android hardware back are the gated exits. */}
 			<Stack.Screen options={{ gestureEnabled: false }} />
-			<DrillInHeader
-				exit={{
-					kind: "cancel",
-					accessibilityLabel: strings.logDiscardEntryActionLabel,
-					onPress: requestExit,
-				}}
-				title={strings.logActionLabel}
-			/>
+			<View importantForAccessibility={backgroundAccessibility}>
+				<DrillInHeader
+					exit={{
+						kind: "cancel",
+						accessibilityLabel: strings.logDiscardEntryActionLabel,
+						onPress: requestExit,
+					}}
+					title={strings.logActionLabel}
+				/>
+			</View>
 			{/* The capture body scrolls inside its own region so the distillery sheet
 			    can overlay ONLY this region: the pinned verdict bar below stays
 			    tappable in every picker state (device defect: the sheet used to
@@ -802,6 +820,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			<View style={styles.body}>
 				<ScrollView
 					testID="log-flow-scroll"
+					importantForAccessibility={backgroundAccessibility}
 					style={styles.scroll}
 					contentContainerStyle={styles.content}
 					// 2026-11-01 party finding (UX review): a tile tap while the
@@ -830,6 +849,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 						<SectionLabel label={strings.logDistilleryLabel} testID="log-flow-distillery-label" />
 						<Pressable
 							testID="log-flow-distillery-field"
+							ref={distilleryOpenerRef}
 							accessibilityRole="button"
 							accessible
 							accessibilityLabel={distilleryFieldLabel}
@@ -997,6 +1017,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			page's ONLY error arm (FR-12); the 3.8 discard arms stay available. */}
 			<View
 				testID="log-flow-verdict-bar"
+				importantForAccessibility={backgroundAccessibility}
 				style={[styles.verdictBar, { paddingBottom: insets.bottom }]}
 			>
 				{saveFailed ? (

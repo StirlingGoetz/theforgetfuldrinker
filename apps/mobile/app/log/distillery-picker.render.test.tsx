@@ -897,17 +897,16 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 				.mockReturnValue({ remove: jest.fn() });
 			const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
 			const dismissKeyboard = jest.spyOn(Keyboard, "dismiss");
-			const openerHandle = { _nativeTag: 8606 };
 			const focus = jest
 				.spyOn(AccessibilityInfo, "sendAccessibilityEvent")
 				.mockImplementation(() => {});
 			const user = userEvent.setup();
-			render(<LogNew />, {
-				createNodeMock: (element) =>
-					(element.props as { testID?: string }).testID === "log-flow-distillery-field"
-						? openerHandle
-						: null,
-			});
+			render(<LogNew />);
+			// RN 0.86's Jest View mock binds refs to its class instance, not the
+			// createNodeMock child host. Capture that actual opener ref target.
+			const openerHandle = screen.getByTestId("log-flow-distillery-field").parent?.instance;
+			expect(Boolean(openerHandle)).toBe(true);
+			expect(openerHandle.props.testID).toBe("log-flow-distillery-field");
 			await user.press(screen.getByLabelText(copy.logTypeScotch));
 			await user.press(screen.getByTestId("log-flow-distillery-field"));
 			await user.press(screen.getByRole("button", { name: copy.logDistilleryOtherOption }));
@@ -941,7 +940,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 					const handler = addBack.mock.calls.find(([event]) => event === "hardwareBackPress")?.[1];
 					if (!handler) throw new Error("8.6-A2 hardware-back handler missing");
 					await act(async () => {
-						expect(handler()).toBe(true);
+						expect(handler({ type: "hardwareBackPress", timeStamp: 0 })).toBe(true);
 					});
 					break;
 				}
@@ -963,7 +962,11 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			expect(dismissKeyboard).toHaveBeenCalledTimes(1);
 			expect(alert).not.toHaveBeenCalled();
 			expect(__control.calls).toEqual([]);
-			await waitFor(() => expect(focus).toHaveBeenCalledWith(openerHandle, "focus"));
+			// Compare identity as a scalar: serializing a mismatched host ref's
+			// cyclic Fiber tree can exhaust Jest's heap instead of naming the failure.
+			await waitFor(() => expect(focus.mock.calls.length).toBe(1));
+			expect(focus.mock.calls[0]?.[0] === openerHandle).toBe(true);
+			expect(focus.mock.calls[0]?.[1]).toBe("focus");
 			expect(focus).toHaveBeenCalledTimes(1);
 			expect(focusStates).toEqual([{ pickerClosed: true, backgroundRestored: true }]);
 		},
