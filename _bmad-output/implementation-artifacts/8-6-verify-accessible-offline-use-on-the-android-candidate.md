@@ -24,7 +24,7 @@ Verification-only preparation. RELEASE HOLD; invitations held. Ready-for-dev ena
 TEA planning, not app execution or acceptance. Unavailable/blocked is distinct from pass.
 
 - [x] Bind exact story/dependencies/candidate and full four-AC readiness map.
-- [ ] TEA creates story-delta plan, native carryover trace, exact fixtures and cleanup plan.
+- [x] TEA drafts story-delta plan, native carryover trace, exact fixtures and cleanup plan.
 - [ ] Fresh independent sufficiency assessment freezes ALL inputs BEFORE any app test.
 - [ ] Separately authorized HOST executes frozen AC1-AC3 matrix through capped wrappers.
 - [ ] Parent assesses evidence/findings/cleanup, independent reviews and lifecycle (AC4).
@@ -87,9 +87,10 @@ preference, ownership, behavior or structure changed. Primary deferred-work unto
 ## Dev Agent Record
 
 Codex primary-high, requested/configured `gpt-6.1-sol/high`; observed effort/usage null.
-Explicit installed `bmad-create-story` adapter; no delegation/product work/tests.
-Resolved customization has no steps/facts/completion hook; central configuration resolves
-English and existing artifact paths with read-only Python, without installation.
-Bounded readiness guide completed; next: TEA plan and independent sufficiency freeze.
-
-File list: this story, `8-6-readiness-map.json`, exact Story 8.6 sprint row/updated fields.
+Readiness used create-story; TEA used only installed bmad-testarch-test-design,
+story-delta run_key=story-8-6. No delegation/product work/tests; approval pending.
+Plan/bundle: `../test-artifacts/test-design/test-design-story-8-6.md`.
+HOST refinement within existing user scope: safety/identity/scope/ownership/cleanup
+stop the session; product findings hold acceptance, safe independent paths continue.
+Bounded observer/repro rules retain originals. Next: independent sufficiency freeze.
+File list: story/map, linked Story8.6 design bundle and story-specific progress.

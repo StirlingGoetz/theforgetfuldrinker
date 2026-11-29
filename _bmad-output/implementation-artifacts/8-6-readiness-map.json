@@ -5,7 +5,7 @@
   "selectionSha": "e01ce562c67c9b314415bd1b78f64f9edefe70e8",
   "selectionTree": "381399a72b6fa11cc319f99ec5a465023ca5f60d",
   "storyPath": "_bmad-output/implementation-artifacts/8-6-verify-accessible-offline-use-on-the-android-candidate.md",
-  "storySha256": "1b8ede9111d0ebaa6a75f6c1164e9680672ea5c8114927dda7976074bf758d58",
+  "storySha256": "a95d6e30300ba74605dcbbed2d90bcb35f000474809b9ba960876a7bba8ab5df",
   "requirements": [
     "BETA-FR3",
     "BETA-NFR1",
@@ -196,5 +196,18 @@
     "usage": null
   },
   "dox": "Root and Child DOX Index unchanged: existing documentation contracts applied, no new durable boundary/rule.",
-  "nextAction": "TEA story-delta plan, then fresh independent sufficiency freeze; no app execution yet"
+  "designPlan": "_bmad-output/test-artifacts/test-design/test-design-story-8-6.md",
+  "designApproval": "pending",
+  "executionPolicy": {
+    "attribution": "HOST refinement within existing user scope",
+    "correctedPrivateInputSha256": "e4ec7d70ed9ed1ccd5d4204044342779303e0c131d7f576bdb4080a1cee664e3",
+    "sessionStop": "safety, identity/scope, ownership or cleanup failure",
+    "productFinding": "hold acceptance/rollout; continue independent safe valid AC paths",
+    "observerRecovery": "at most two additional readiness windows/session, each <=60s",
+    "reproduction": "at most one justified reproduction/atomic case, maximum three/session, each <=5min",
+    "retention": "original failed/unknown and every later observation distinct; no pass conversion",
+    "authority": "no new authority, waiver, scope or gate"
+  },
+  "observerCalibration": "HOST-reported HOME emulator WebM/Vorbis and VLC 53650 nonzero 8kHz monoPCM samples; app absent; calibration only, never evaluated app speech",
+  "nextAction": "Fresh independent sufficiency review/freeze of revised Story8.6 bundle, then bounded HOST dispatch; no app execution yet"
 }
