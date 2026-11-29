@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import {
 	act,
+	cleanup,
 	fireEvent,
 	render,
 	screen,
@@ -18,6 +19,10 @@ import {
 	StyleSheet,
 } from "react-native";
 
+import {
+	type FocusOutcome,
+	requestAccessibilityFocus,
+} from "../../modules/project015-accessibility-focus/index.ts";
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import distilleriesArtifact from "../../src/assets/data/distilleries.json";
 import { announcementGapFor } from "../../src/log/announcement-serializer.ts";
@@ -47,6 +52,11 @@ jest.mock(
 	{ virtual: true },
 );
 
+jest.mock("../../modules/project015-accessibility-focus/index.ts", () => ({
+	requestAccessibilityFocus: jest.fn(),
+}));
+
+const nativeReact = jest.requireActual<typeof import("react-native")>("react-native");
 const copy = strings;
 // ADV-3.4-02 (A11Y-3.4-01) test-side drain: paired announcements (sheet-open →
 // reset enumeration) flush through the serializer only after the inter-utterance
@@ -141,9 +151,13 @@ function resetFocusedCapture(): void {
 	__control.focus("root");
 }
 
-beforeEach(resetFocusedCapture);
+beforeEach(() => {
+	resetFocusedCapture();
+	jest.mocked(requestAccessibilityFocus).mockReset().mockResolvedValue("action-accepted");
+});
 
 afterEach(() => {
+	cleanup();
 	mockPinnedNames = [...OWN_PINS];
 	jest.restoreAllMocks();
 });
@@ -897,9 +911,8 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 				.mockReturnValue({ remove: jest.fn() });
 			const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
 			const dismissKeyboard = jest.spyOn(Keyboard, "dismiss");
-			const focus = jest
-				.spyOn(AccessibilityInfo, "sendAccessibilityEvent")
-				.mockImplementation(() => {});
+			const focus = jest.mocked(requestAccessibilityFocus);
+			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
 			const user = userEvent.setup();
 			render(<LogNew />);
 			// RN 0.86's Jest View mock binds refs to its class instance, not the
@@ -925,6 +938,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 							),
 					),
 				});
+				return Promise.resolve("action-accepted");
 			});
 			dismissKeyboard.mockClear();
 			switch (closePath) {
@@ -962,13 +976,116 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			expect(dismissKeyboard).toHaveBeenCalledTimes(1);
 			expect(alert).not.toHaveBeenCalled();
 			expect(__control.calls).toEqual([]);
-			// Compare identity as a scalar: serializing a mismatched host ref's
-			// cyclic Fiber tree can exhaust Jest's heap instead of naming the failure.
 			await waitFor(() => expect(focus.mock.calls.length).toBe(1));
-			expect(focus.mock.calls[0]?.[0] === openerHandle).toBe(true);
-			expect(focus.mock.calls[0]?.[1]).toBe("focus");
+			// Scalar identity avoids serializing a cyclic Fiber tree on failure.
+			expect(findHandle.mock.calls[0]?.[0] === openerHandle).toBe(true);
+			expect(focus.mock.calls[0]?.[0]).toBe(8601);
+			expect(screen.getByTestId("log-flow-distillery-field").props.accessibilityLabel).toBe(
+				`${copy.logDistilleryFieldLabel}: ${closePath === "selection" ? "Glenfiddich" : "Kestrel Works"}`,
+			);
 			expect(focus).toHaveBeenCalledTimes(1);
 			expect(focusStates).toEqual([{ pickerClosed: true, backgroundRestored: true }]);
+		},
+	);
+
+	test.each(["reopen", "blur", "unmount"] as const)(
+		"8.6-A2 cancels an unsent dismissal frame on %s, even if its callback runs",
+		async (interrupt) => {
+			jest.replaceProperty(Platform, "OS", "android");
+			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
+			const user = userEvent.setup();
+			const view = render(<LogNew />);
+			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			const frame = jest.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(8606);
+			const cancel = jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+			fireEvent.press(
+				screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+			);
+			expect(frame).toHaveBeenCalledTimes(1);
+			const callback = frame.mock.calls[0]?.[0];
+			if (!callback) throw new Error("8.6-A2 dismissal frame missing");
+			switch (interrupt) {
+				case "reopen":
+					fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+					break;
+				case "blur":
+					await act(async () => __control.focus(null));
+					break;
+				case "unmount":
+					view.unmount();
+					break;
+			}
+			expect(cancel).toHaveBeenCalledWith(8606);
+			await act(async () => callback(0));
+			expect(findHandle).not.toHaveBeenCalled();
+			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
+		},
+	);
+
+	test.each([null, 0, -1, 1.5])(
+		"8.6-A2 rejects invalid current opener tag %s without a native action",
+		async (tag) => {
+			jest.replaceProperty(Platform, "OS", "android");
+			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(tag);
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByTestId("log-flow-distillery-field"));
+			const frame = jest.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(8606);
+			jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+			fireEvent.press(
+				screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+			);
+			const callback = frame.mock.calls[0]?.[0];
+			if (!callback) throw new Error("8.6-A2 dismissal frame missing");
+			await act(async () => callback(0));
+			expect(findHandle).toHaveBeenCalledTimes(1);
+			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
+		},
+	);
+
+	test.each(["already-focused", "rejected"] as const)(
+		"8.6-A2 ignores a late %s outcome after reopening without duplicate action or speech",
+		async (outcome) => {
+			jest.replaceProperty(Platform, "OS", "android");
+			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
+			let resolve: (value: FocusOutcome) => void = () => {};
+			let reject: (reason: Error) => void = () => {};
+			const pending = new Promise<FocusOutcome>((yes, no) => {
+				resolve = yes;
+				reject = no;
+			});
+			jest.mocked(requestAccessibilityFocus).mockReturnValueOnce(pending);
+			try {
+				const user = userEvent.setup();
+				render(<LogNew />);
+				await user.press(screen.getByTestId("log-flow-distillery-field"));
+				const frame = jest.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(8606);
+				jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+				fireEvent.press(
+					screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+				);
+				const callback = frame.mock.calls[0]?.[0];
+				if (!callback) throw new Error("8.6-A2 dismissal frame missing");
+				// Resolve the live tag at dispatch, never cache it when closing.
+				findHandle.mockReturnValue(8602);
+				await act(async () => callback(0));
+				expect(requestAccessibilityFocus).toHaveBeenCalledWith(8602);
+				fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+				const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+				announce.mockClear();
+				await act(async () => {
+					if (outcome === "rejected") reject(new Error("obsolete native response"));
+					else resolve("already-focused");
+				});
+				expect(requestAccessibilityFocus).toHaveBeenCalledTimes(1);
+				expect(announce).not.toHaveBeenCalled();
+				expect(screen.getByTestId("log-flow-distillery-picker")).toBeTruthy();
+				expect(__control.calls).toEqual([]);
+			} finally {
+				resolve("already-focused");
+				await pending.catch(() => undefined);
+			}
 		},
 	);
 
@@ -991,6 +1108,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			expect(
 				within(screen.getByTestId("log-flow-verdict-bar")).getAllByRole("button"),
 			).toHaveLength(4);
+			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
 		},
 	);
 });

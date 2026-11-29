@@ -15,6 +15,7 @@ import {
 	Alert,
 	AppState,
 	BackHandler,
+	findNodeHandle,
 	Keyboard,
 	Platform,
 	Pressable,
@@ -26,6 +27,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { requestAccessibilityFocus } from "../../modules/project015-accessibility-focus/index.ts";
 import { createBackupSnapshotReader } from "../../src/data/backup-read.ts";
 import type { DraftRuntime } from "../../src/data/connection.ts";
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
@@ -136,16 +138,47 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const [ownDistilleries, setOwnDistilleries] = useState<readonly string[]>([]);
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const distilleryOpenerRef = useRef<View | null>(null);
+	// The Back handler is registered once (no re-subscription per picker state);
+	// it reads the CURRENT sheet state through this ref.
+	const pickerOpenRef = useRef(pickerOpen);
+	pickerOpenRef.current = pickerOpen;
 	const previouslyPickerOpenRef = useRef(false);
+	const focusScreenActiveRef = useRef(false);
+	const focusFrameRef = useRef<number | null>(null);
+	const cancelDistilleryFocus = useCallback(() => {
+		if (focusFrameRef.current !== null) {
+			cancelAnimationFrame(focusFrameRef.current);
+			focusFrameRef.current = null;
+		}
+	}, []);
 	useEffect(() => {
 		const closed = previouslyPickerOpenRef.current && !pickerOpen;
 		previouslyPickerOpenRef.current = pickerOpen;
-		// Return Android accessibility focus only after the closing commit has
-		// removed the sheet and restored the opener's background subtree.
-		if (Platform.OS === "android" && closed && distilleryOpenerRef.current !== null) {
-			AccessibilityInfo.sendAccessibilityEvent(distilleryOpenerRef.current, "focus");
-		}
-	}, [pickerOpen]);
+		const opener = distilleryOpenerRef.current;
+		if (Platform.OS !== "android" || !closed || opener === null) return;
+		let current = true;
+		// One frame after the closing commit restores the background subtree.
+		// Cancellation cannot revoke an action already queued on the native UI thread.
+		focusFrameRef.current = requestAnimationFrame(() => {
+			focusFrameRef.current = null;
+			if (
+				!current ||
+				!focusScreenActiveRef.current ||
+				pickerOpenRef.current ||
+				distilleryOpenerRef.current !== opener
+			) {
+				return;
+			}
+			const tag = findNodeHandle(opener);
+			if (tag === null || !Number.isInteger(tag) || tag <= 0) return;
+			// Outcomes are diagnostic only; no late response mutates or announces UI.
+			void requestAccessibilityFocus(tag).catch(() => undefined);
+		});
+		return () => {
+			current = false;
+			cancelDistilleryFocus();
+		};
+	}, [pickerOpen, cancelDistilleryFocus]);
 	const [selectedDistillery, setSelectedDistillery] = useState<string | null>(null);
 	const [distilleryFilterText, setDistilleryFilterText] = useState("");
 	const [otherActive, setOtherActive] = useState(false);
@@ -222,6 +255,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// established empty/settled behavior; no form or draft state is touched.
 	useFocusEffect(
 		useCallback(() => {
+			focusScreenActiveRef.current = true;
 			let cancelled = false;
 			const epoch = ++ownCensusEpochRef.current;
 			const isCurrent = () => !cancelled && ownCensusEpochRef.current === epoch;
@@ -246,8 +280,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			);
 			return () => {
 				cancelled = true;
+				focusScreenActiveRef.current = false;
+				cancelDistilleryFocus();
 			};
-		}, []),
+		}, [cancelDistilleryFocus]),
 	);
 
 	// Type cascade owns the picker reset (re-key AND deselect, visible and immediate):
@@ -260,6 +296,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// save gesture typed into the keyboard instead (reproduced on the owned AVD).
 	const closeDistilleryPicker = useCallback(() => {
 		Keyboard.dismiss();
+		pickerOpenRef.current = false;
 		setPickerOpen(false);
 	}, []);
 
@@ -344,10 +381,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const draftRuntimeRef = useRef<DraftRuntime | null>(null);
 	const discardRequestedRef = useRef(false);
 	const backHandlerActiveRef = useRef(true);
-	// The Back handler is registered once (no re-subscription per picker state);
-	// it reads the CURRENT sheet state through this ref.
-	const pickerOpenRef = useRef(pickerOpen);
-	pickerOpenRef.current = pickerOpen;
 	// The verdict bar is pinned page chrome (outside any ActionBar), so it owns its
 	// own bottom safe-area inset: without it the verdict words sat under the
 	// gesture pill on the device (visually clipped, and a system-swipe hot zone).
@@ -785,6 +818,8 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			closeDistilleryPicker();
 			return;
 		}
+		pickerOpenRef.current = true;
+		cancelDistilleryFocus();
 		announcer.announce(strings.logDistillerySheetOpenedAnnouncement);
 		setPickerOpen(true);
 	};
