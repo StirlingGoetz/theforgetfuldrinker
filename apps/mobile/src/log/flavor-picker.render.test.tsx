@@ -355,7 +355,9 @@ function ownFrames() {
 		return id;
 	});
 	const cancel = jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((key) => {
-		pending.delete(key);
+		if (key != null) {
+			pending.delete(key);
+		}
 	});
 	return {
 		pending,
@@ -452,6 +454,9 @@ describe("Android committed cask handoff", () => {
 		);
 		fireEvent.press(screen.getByRole("button", { name: copy.flavorCaskPort }));
 		const obsolete = [...frames.pending.values()][0];
+		if (obsolete === undefined) {
+			throw new Error("Missing pending cask handoff callback");
+		}
 		view.unmount();
 		expect(frames.cancel).toHaveBeenCalledTimes(1);
 		expect(frames.pending.size).toBe(0);

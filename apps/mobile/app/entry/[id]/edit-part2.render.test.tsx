@@ -763,7 +763,11 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskCabSauvignon }));
 			view.rerender(<EntryEdit47 />);
 			flushFrame();
-			const expected = [...messages, messages[5]];
+			const repeatedMessage = messages[5];
+			if (repeatedMessage === undefined) {
+				throw new Error("Missing Cabernet announcement fixture");
+			}
+			const expected = [...messages, repeatedMessage];
 			act(() =>
 				jest.advanceTimersByTime(
 					expected.reduce((sum, message) => sum + announcementGapFor(message), 0),
