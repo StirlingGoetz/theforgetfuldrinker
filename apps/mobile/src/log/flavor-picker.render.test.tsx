@@ -1,7 +1,15 @@
 import { colors, platformConstants } from "@forgetfuldrinker/design-tokens";
 import { FLAVOR_FAMILIES, FlavorLexiconSchema } from "@forgetfuldrinker/validation";
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+	act,
+	cleanupAsync,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	within,
+} from "@testing-library/react-native";
 import { Platform, StyleSheet, TextInput } from "react-native";
 
 import corpus from "../assets/data/flavor-lexicon.json";
@@ -58,7 +66,8 @@ const caskCards = () => CASK_LABELS.map((label) => screen.getByRole("button", { 
 const tileByLabel = (label: string) => screen.getByRole("button", { name: label });
 const search = () => screen.getByTestId("flavor-search-field");
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanupAsync();
 	jest.restoreAllMocks();
 });
 
@@ -325,5 +334,133 @@ describe("visual flavor picker (shared capture/edit) — presentation census", (
 		expect(screen.queryByTestId("flavor-search-add-custom")).toBeNull();
 		await user.press(screen.getByTestId("flavor-tile-Iced barley sugar"));
 		expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+	});
+});
+
+// Independent expected signatures; do not derive the oracle from the picker.
+const COMMITTED_CASKS = [
+	["ex-bourbon", copy.flavorCaskExBourbon, ["Vanilla", "Honey", "Caramel"]],
+	["sherry", copy.flavorCaskSherry, ["Dried Fruit", "Walnut", "Raisin"]],
+	["cab-sauvignon", copy.flavorCaskCabSauvignon, ["Red Berries", "Grapes", "Spice"]],
+	["madeira", copy.flavorCaskMadeira, ["Dried Fruit", "Ginger", "Spice"]],
+	["port", copy.flavorCaskPort, ["Chocolate", "Berries", "Plums"]],
+	["rum", copy.flavorCaskRum, ["Dried Fruit", "Raisin", "Molasses"]],
+] as const;
+
+function ownFrames() {
+	const pending = new Map<number, (time: number) => void>();
+	let id = 0;
+	jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
+		pending.set(++id, callback);
+		return id;
+	});
+	const cancel = jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((key) => {
+		pending.delete(key);
+	});
+	return {
+		pending,
+		cancel,
+		flush() {
+			const callbacks = [...pending.values()];
+			pending.clear();
+			act(() =>
+				callbacks.forEach((callback) => {
+					callback(0);
+				}),
+			);
+		},
+	};
+}
+
+describe("Android committed cask handoff", () => {
+	test("all six committed grids register once, retain selections, and deliver captured transitions FIFO across clears and reactivation", () => {
+		jest.replaceProperty(Platform, "OS", "android");
+		const frames = ownFrames();
+		const held = ["flavor-smoke", "Cocoa nib", "flavor-retired-oak-1983"];
+		const onSelectionChange = jest.fn();
+		const report = jest.fn();
+		const props = { selectedValues: held, onSelectionChange, onCaskLensChange: report };
+		const view = render(<FlavorPicker {...props} />);
+		expect(frames.pending.size).toBe(0);
+		const expected: Array<string | null> = [];
+		for (const [id, label, signature] of COMMITTED_CASKS) {
+			fireEvent.press(screen.getByRole("button", { name: label }));
+			expect(screen.getByRole("button", { name: label })).toHaveAccessibilityState({
+				selected: true,
+			});
+			expect(
+				tiles()
+					.filter((tile) => tile.props.testID !== "flavor-tile-Cocoa nib")
+					.map((tile) => tile.props.accessibilityLabel),
+			).toEqual(signature);
+			expected.push(id);
+			view.rerender(<FlavorPicker {...props} />);
+			expect(report).not.toHaveBeenCalled();
+		}
+		fireEvent.press(screen.getByRole("button", { name: copy.flavorCaskRum }));
+		expected.push(null);
+		expect(tiles()).toHaveLength(active.length + 1);
+		fireEvent.press(screen.getByRole("button", { name: copy.flavorCaskRum }));
+		expected.push("rum");
+		frames.flush();
+		expect(report.mock.calls.map(([id]) => id)).toEqual(expected);
+		expect(onSelectionChange).not.toHaveBeenCalled();
+		frames.flush();
+		expect(report).toHaveBeenCalledTimes(expected.length);
+	});
+
+	test("no handler-stack callback or registration; batched uncommitted Port is absent, committed Cabernet registers only after its grid", () => {
+		jest.replaceProperty(Platform, "OS", "android");
+		const frames = ownFrames();
+		const { onCaskLensChange } = renderPicker();
+		const pressHandler = (label: string) => {
+			let node = screen.getByRole("button", { name: label });
+			while (typeof node.props.onPress !== "function" && node.parent) node = node.parent;
+			if (typeof node.props.onPress !== "function") throw new Error("Missing cask handler");
+			return node.props.onPress;
+		};
+		const port = pressHandler(copy.flavorCaskPort);
+		const cab = pressHandler(copy.flavorCaskCabSauvignon);
+		act(() => {
+			port();
+			cab();
+			expect(frames.pending.size).toBe(0);
+			expect(onCaskLensChange).not.toHaveBeenCalled();
+		});
+		expect(
+			screen.getByRole("button", { name: copy.flavorCaskCabSauvignon }),
+		).toHaveAccessibilityState({ selected: true });
+		expect(tiles().map((tile) => tile.props.accessibilityLabel)).toEqual([
+			"Red Berries",
+			"Grapes",
+			"Spice",
+		]);
+		frames.flush();
+		expect(onCaskLensChange.mock.calls).toEqual([["cab-sauvignon"]]);
+	});
+
+	test("real teardown removes pending callbacks and a retained canceled callback cannot speak on a fresh owner", () => {
+		jest.replaceProperty(Platform, "OS", "android");
+		const frames = ownFrames();
+		const oldReport = jest.fn();
+		const view = render(
+			<FlavorPicker
+				selectedValues={[]}
+				onSelectionChange={jest.fn()}
+				onCaskLensChange={oldReport}
+			/>,
+		);
+		fireEvent.press(screen.getByRole("button", { name: copy.flavorCaskPort }));
+		const obsolete = [...frames.pending.values()][0];
+		view.unmount();
+		expect(frames.cancel).toHaveBeenCalledTimes(1);
+		expect(frames.pending.size).toBe(0);
+		const { onCaskLensChange } = renderPicker();
+		act(() => obsolete(0));
+		expect(oldReport).not.toHaveBeenCalled();
+		expect(onCaskLensChange).not.toHaveBeenCalled();
+		fireEvent.press(screen.getByRole("button", { name: copy.flavorCaskPort }));
+		frames.flush();
+		expect(onCaskLensChange.mock.calls).toEqual([["port"]]);
 	});
 });

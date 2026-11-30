@@ -35,7 +35,15 @@
 import { deriveEntryName, VERDICTS } from "@forgetfuldrinker/domain";
 import { BipolarSlider, ChipGroup, VerdictSelector } from "@forgetfuldrinker/ui-native";
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+	act,
+	cleanupAsync,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	within,
+} from "@testing-library/react-native";
 import type { ComponentType } from "react";
 // Story 4.8 render-lane additions (Alert/AppState/BackHandler are the 3.8
 // dual-path/lifecycle simulation levers; ScrollView pins the one scroll
@@ -451,7 +459,8 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.reset();
 	});
 
-	afterEach(() => {
+	afterEach(async () => {
+		await cleanupAsync();
 		jest.restoreAllMocks();
 	});
 
@@ -697,6 +706,83 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 			expect(screen.getByLabelText("Berries")).toBeTruthy();
 			expect(screen.getByLabelText("Plums")).toBeTruthy();
 		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("Android C09 committed casks: all six exact phrases FIFO, silent clear/repeat bookkeeping and true page teardown", async () => {
+		jest.replaceProperty(Platform, "OS", "android");
+		jest.useFakeTimers();
+		let frame: ((time: number) => void) | undefined;
+		jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
+			frame = callback;
+			return 1;
+		});
+		jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {
+			frame = undefined;
+		});
+		const flushFrame = () =>
+			act(() => {
+				const callback = frame;
+				frame = undefined;
+				callback?.(0);
+			});
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		announce.mockClear();
+		try {
+			mockRead47.mockResolvedValue(DRIFT_47);
+			__control.setParams({ id: FIXT_ID_47 });
+			const view = render(<EntryEdit47 />);
+			await flushRead47();
+			const signatures = [
+				[strings.flavorCaskExBourbon, "Vanilla, Honey, Caramel"],
+				[strings.flavorCaskSherry, "Dried Fruit, Walnut, Raisin"],
+				[strings.flavorCaskMadeira, "Dried Fruit, Ginger, Spice"],
+				[strings.flavorCaskRum, "Dried Fruit, Raisin, Molasses"],
+				[strings.flavorCaskPort, "Chocolate, Berries, Plums"],
+				[strings.flavorCaskCabSauvignon, "Red Berries, Grapes, Spice"],
+			] as const;
+			const messages = signatures.map(([label, signature]) =>
+				strings.flavorCaskLensAnnouncementTemplate
+					.replace("{cask}", () => label)
+					.replace("{flavors}", () => signature),
+			);
+			expect(announce).not.toHaveBeenCalled();
+			for (const [label] of signatures) {
+				fireEvent.press(screen.getByRole("button", { name: label }));
+				expect(screen.getByRole("button", { name: label })).toHaveAccessibilityState({
+					selected: true,
+				});
+				expect(announce).not.toHaveBeenCalled();
+			}
+			// Clear then reactivate before the handoff: clear adds no speech and
+			// must reset page bookkeeping so the repeated Cabernet activation survives.
+			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskCabSauvignon }));
+			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskCabSauvignon }));
+			view.rerender(<EntryEdit47 />);
+			flushFrame();
+			const expected = [...messages, messages[5]];
+			act(() =>
+				jest.advanceTimersByTime(
+					expected.reduce((sum, message) => sum + announcementGapFor(message), 0),
+				),
+			);
+			expect(announce.mock.calls).toEqual(expected.map((message) => [message]));
+			// A message queued in the page serializer is canceled on departure.
+			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskPort }));
+			flushFrame();
+			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskSherry }));
+			flushFrame();
+			const delivered = announce.mock.calls.map(([message]) => message);
+			view.unmount();
+			act(() => jest.runAllTimers());
+			expect(announce.mock.calls.map(([message]) => message)).toEqual(delivered);
+		} finally {
+			await cleanupAsync();
+			frame = undefined;
+			jest.clearAllTimers();
 			jest.useRealTimers();
 		}
 	});
