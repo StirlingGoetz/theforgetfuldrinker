@@ -1092,10 +1092,11 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			expect(requestAccessibilityFocus).toHaveBeenCalledTimes(2);
 			const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 			announce.mockClear();
+			view.unmount();
+			expect(cancelAccessibilityFocus).toHaveBeenCalledTimes(2);
+			expect(cancelAccessibilityFocus).toHaveBeenNthCalledWith(2, newId);
 			await act(async () => resolvers[1]?.("action-accepted"));
 			expect(announce).not.toHaveBeenCalled();
-			view.unmount();
-			expect(cancelAccessibilityFocus).toHaveBeenCalledTimes(1);
 			expect(__control.calls).toEqual([]);
 		} finally {
 			await act(async () => {
