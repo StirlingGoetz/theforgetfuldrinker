@@ -19,6 +19,7 @@ import {
 } from "react-native";
 
 import {
+	cancelAccessibilityFocus,
 	type FocusOutcome,
 	requestAccessibilityFocus,
 } from "../../modules/project015-accessibility-focus/index.ts";
@@ -52,6 +53,7 @@ jest.mock(
 );
 
 jest.mock("../../modules/project015-accessibility-focus/index.ts", () => ({
+	cancelAccessibilityFocus: jest.fn(),
 	requestAccessibilityFocus: jest.fn(),
 }));
 
@@ -153,6 +155,7 @@ function resetFocusedCapture(): void {
 beforeEach(() => {
 	resetFocusedCapture();
 	jest.mocked(requestAccessibilityFocus).mockReset().mockResolvedValue("action-accepted");
+	jest.mocked(cancelAccessibilityFocus).mockReset().mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -1014,22 +1017,92 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		},
 	);
 
-	test("8.6-A2 reopening after close does not revoke or repeat the dispatched native action", async () => {
+	// These deferred bridge responses prove lifecycle cancellation intent and request
+	// identity, not Kotlin callback removal, single settlement or TalkBack arbitration.
+	test.each(["reopen", "blur", "unmount"] as const)(
+		"8.6-A2 %s cancels an already-dispatched opener request",
+		async (interrupt) => {
+			jest.replaceProperty(Platform, "OS", "android");
+			jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
+			let settle: (value: FocusOutcome) => void = () => {};
+			const pending = new Promise<FocusOutcome>((resolve) => {
+				settle = resolve;
+			});
+			jest.mocked(requestAccessibilityFocus).mockReturnValueOnce(pending);
+			const view = render(<LogNew />);
+			try {
+				fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+				fireEvent.press(
+					screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+				);
+				expect(requestAccessibilityFocus).toHaveBeenCalledTimes(1);
+				const id = jest.mocked(requestAccessibilityFocus).mock.calls[0]?.[1];
+				expect(Number.isSafeInteger(id)).toBe(true);
+				expect(cancelAccessibilityFocus).not.toHaveBeenCalled();
+				if (interrupt === "reopen") {
+					fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+					expect(screen.getByTestId("log-flow-distillery-picker")).toBeTruthy();
+				} else if (interrupt === "blur") {
+					await act(async () => __control.focus(null));
+				} else {
+					view.unmount();
+				}
+				expect(cancelAccessibilityFocus).toHaveBeenCalledTimes(1);
+				expect(cancelAccessibilityFocus).toHaveBeenCalledWith(id);
+				const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+				announce.mockClear();
+				await act(async () => settle("cancelled"));
+				expect(announce).not.toHaveBeenCalled();
+				expect(requestAccessibilityFocus).toHaveBeenCalledTimes(1);
+				expect(__control.calls).toEqual([]);
+			} finally {
+				await act(async () => {
+					settle("cancelled");
+					await pending;
+				});
+				view.unmount();
+			}
+		},
+	);
+
+	test("8.6-A2 close/reopen/close cancels the old identity and retains the new live request", async () => {
 		jest.replaceProperty(Platform, "OS", "android");
 		jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
-		const user = userEvent.setup();
-		render(<LogNew />);
-		expect(requestAccessibilityFocus).not.toHaveBeenCalled();
-		await user.press(screen.getByTestId("log-flow-distillery-field"));
-		expect(requestAccessibilityFocus).not.toHaveBeenCalled();
-		fireEvent.press(
-			screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
-		);
-		expect(requestAccessibilityFocus).toHaveBeenCalledTimes(1);
-		fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
-		expect(screen.getByTestId("log-flow-distillery-picker")).toBeTruthy();
-		expect(requestAccessibilityFocus).toHaveBeenCalledTimes(1);
-		expect(__control.calls).toEqual([]);
+		const resolvers: ((value: FocusOutcome) => void)[] = [];
+		jest
+			.mocked(requestAccessibilityFocus)
+			.mockImplementation(() => new Promise<FocusOutcome>((resolve) => resolvers.push(resolve)));
+		const view = render(<LogNew />);
+		const close = () =>
+			fireEvent.press(
+				screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+			);
+		try {
+			fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+			close();
+			const oldId = jest.mocked(requestAccessibilityFocus).mock.calls[0]?.[1];
+			fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+			expect(cancelAccessibilityFocus).toHaveBeenCalledWith(oldId);
+			close();
+			const newId = jest.mocked(requestAccessibilityFocus).mock.calls[1]?.[1];
+			expect(typeof newId === "number" && typeof oldId === "number" && newId > oldId).toBe(true);
+			// An obsolete response must not clear the newer pending identity.
+			await act(async () => resolvers[0]?.("cancelled"));
+			expect(cancelAccessibilityFocus).toHaveBeenCalledTimes(1);
+			expect(requestAccessibilityFocus).toHaveBeenCalledTimes(2);
+			const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+			announce.mockClear();
+			await act(async () => resolvers[1]?.("action-accepted"));
+			expect(announce).not.toHaveBeenCalled();
+			view.unmount();
+			expect(cancelAccessibilityFocus).toHaveBeenCalledTimes(1);
+			expect(__control.calls).toEqual([]);
+		} finally {
+			await act(async () => {
+				for (const resolve of resolvers) resolve("cancelled");
+			});
+			view.unmount();
+		}
 	});
 
 	test.each([null, 0, -1, 1.5])(
@@ -1069,7 +1142,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 				fireEvent.press(
 					screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
 				);
-				expect(requestAccessibilityFocus).toHaveBeenCalledWith(8602);
+				expect(requestAccessibilityFocus).toHaveBeenCalledWith(8602, expect.any(Number));
 				fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
 				const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 				announce.mockClear();
@@ -1108,6 +1181,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 				within(screen.getByTestId("log-flow-verdict-bar")).getAllByRole("button"),
 			).toHaveLength(4);
 			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
+			expect(cancelAccessibilityFocus).not.toHaveBeenCalled();
 		},
 	);
 });

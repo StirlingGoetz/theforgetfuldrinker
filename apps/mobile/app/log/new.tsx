@@ -27,7 +27,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { requestAccessibilityFocus } from "../../modules/project015-accessibility-focus/index.ts";
+import {
+	cancelAccessibilityFocus,
+	requestAccessibilityFocus,
+} from "../../modules/project015-accessibility-focus/index.ts";
 import { createBackupSnapshotReader } from "../../src/data/backup-read.ts";
 import type { DraftRuntime } from "../../src/data/connection.ts";
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
@@ -125,6 +128,9 @@ interface LogNewScreenProps {
 	onDependencyStateChange?: (state: LogFlowDependencyState) => void;
 }
 
+// Shared across capture mounts for this JS runtime/native-module lifetime.
+let nextOpenerFocusRequestId = 0;
+
 export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenProps = {}) {
 	const [selectedType, setSelectedType] = useState<string | null>(null);
 	const [selectedOrigin, setSelectedOrigin] = useState<string[]>([]);
@@ -144,6 +150,14 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	pickerOpenRef.current = pickerOpen;
 	const previouslyPickerOpenRef = useRef(false);
 	const focusScreenActiveRef = useRef(false);
+	const pendingOpenerFocusRef = useRef<number | null>(null);
+	const cancelPendingOpenerFocus = useCallback(() => {
+		const requestId = pendingOpenerFocusRef.current;
+		pendingOpenerFocusRef.current = null;
+		if (requestId !== null) {
+			void cancelAccessibilityFocus(requestId).catch(() => undefined);
+		}
+	}, []);
 	useEffect(() => {
 		const closed = previouslyPickerOpenRef.current && !pickerOpen;
 		previouslyPickerOpenRef.current = pickerOpen;
@@ -161,10 +175,17 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		const tag = findNodeHandle(opener);
 		if (tag === null || !Number.isInteger(tag) || tag <= 0) return;
 		// The closing commit restores the background before this effect dispatches.
-		// Native MAIN-thread work already queued cannot be revoked by later JS intent.
-		// Outcomes are diagnostic only; no late response mutates or announces UI.
-		void requestAccessibilityFocus(tag).catch(() => undefined);
-	}, [pickerOpen]);
+		// Native invalidation also covers work already dispatched across the bridge.
+		// A cancellation received after the action cannot undo it or settle TalkBack.
+		const requestId = ++nextOpenerFocusRequestId;
+		pendingOpenerFocusRef.current = requestId;
+		void requestAccessibilityFocus(tag, requestId)
+			.catch(() => undefined)
+			.finally(() => {
+				if (pendingOpenerFocusRef.current === requestId) pendingOpenerFocusRef.current = null;
+			});
+		return cancelPendingOpenerFocus;
+	}, [pickerOpen, cancelPendingOpenerFocus]);
 	const [selectedDistillery, setSelectedDistillery] = useState<string | null>(null);
 	const [distilleryFilterText, setDistilleryFilterText] = useState("");
 	const [otherActive, setOtherActive] = useState(false);
@@ -267,8 +288,9 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			return () => {
 				cancelled = true;
 				focusScreenActiveRef.current = false;
+				cancelPendingOpenerFocus();
 			};
-		}, []),
+		}, [cancelPendingOpenerFocus]),
 	);
 
 	// Type cascade owns the picker reset (re-key AND deselect, visible and immediate):
@@ -803,6 +825,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			closeDistilleryPicker();
 			return;
 		}
+		cancelPendingOpenerFocus();
 		pickerOpenRef.current = true;
 		announcer.announce(strings.logDistillerySheetOpenedAnnouncement);
 		setPickerOpen(true);
