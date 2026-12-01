@@ -1,0 +1,7 @@
+{
+	"platforms": ["android"],
+	"android": {
+		"name": "project015-type-feedback",
+		"modules": ["expo.modules.project015typefeedback.Project015TypeFeedbackModule"]
+	}
+}

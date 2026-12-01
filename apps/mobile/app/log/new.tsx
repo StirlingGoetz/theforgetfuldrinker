@@ -31,6 +31,7 @@ import {
 	cancelAccessibilityFocus,
 	requestAccessibilityFocus,
 } from "../../modules/project015-accessibility-focus/index.ts";
+import { TypeFeedbackBoundary } from "../../modules/project015-type-feedback/index.tsx";
 import { createBackupSnapshotReader } from "../../src/data/backup-read.ts";
 import type { DraftRuntime } from "../../src/data/connection.ts";
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
@@ -65,6 +66,10 @@ import {
 } from "../../src/log/expression-autocomplete.tsx";
 import { composeCaskLensAnnouncement, FlavorPicker } from "../../src/log/flavor-picker.tsx";
 import { createIntensityState, projectIntensity } from "../../src/log/intensity-state.ts";
+import {
+	createTypeAnnouncementHandoff,
+	type TypeAnnouncementActivation,
+} from "../../src/log/type-announcement-handoff.ts";
 import { decideExitAction } from "../../src/navigation/exit-destination.ts";
 import {
 	createAutoSnapshotEnqueuer,
@@ -222,39 +227,50 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	useEffect(() => {
 		return () => announcer.cancel();
 	}, [announcer]);
-	// Type-reset speech must follow its selected/dependent React commit. Android
-	// then yields one owned frame before entering the existing page serializer;
-	// this is ordering, not an acknowledgment of native delivery or speech.
-	const [typeAnnouncementBatch, setTypeAnnouncementBatch] = useState<string[] | null>(null);
-	const typeAnnouncementHandoff = useRef<{
-		live: boolean;
-		frame: number | null;
-		queue: string[];
+	// Type copy waits for committed state AND the activated control's native
+	// selected/click forwarding boundary. The local reservation is not TTS ack.
+	const [typeAnnouncementBatch, setTypeAnnouncementBatch] = useState<{
+		activation: TypeAnnouncementActivation | null;
+		messages: string[];
 	} | null>(null);
+	const typeAnnouncementHandoff = useRef<ReturnType<typeof createTypeAnnouncementHandoff> | null>(
+		null,
+	);
 	useEffect(() => {
-		const owner = { live: true, frame: null as number | null, queue: [] as string[] };
+		if (Platform.OS !== "android") return;
+		const owner = createTypeAnnouncementHandoff((message) => announcer.announce(message));
 		typeAnnouncementHandoff.current = owner;
-		return () => {
-			owner.live = false;
-			if (owner.frame !== null) cancelAnimationFrame(owner.frame);
-			owner.queue.length = 0;
-		};
-	}, []);
-	useEffect(() => {
-		if (Platform.OS !== "android" || typeAnnouncementBatch === null) return;
-		const owner = typeAnnouncementHandoff.current;
-		if (!owner) return;
-		// Preserve every independently committed transition while a frame waits.
-		owner.queue.push(...typeAnnouncementBatch);
-		if (owner.frame !== null) return;
-		owner.frame = requestAnimationFrame(() => {
-			owner.frame = null;
-			for (const message of owner.queue.splice(0)) {
-				if (!owner.live) break;
-				announcer.announce(message);
-			}
+		let live = true;
+		let revision = 0;
+		const subscription = AccessibilityInfo.addEventListener("screenReaderChanged", (enabled) => {
+			revision += 1;
+			owner.setEnabled(enabled);
 		});
-	}, [typeAnnouncementBatch, announcer]);
+		const initialRevision = revision;
+		void AccessibilityInfo.isScreenReaderEnabled()
+			.then((enabled) => {
+				if (live && revision === initialRevision) owner.setEnabled(enabled);
+			})
+			.catch(() => {
+				// Unknown initial status cannot authorize retained speech. A later
+				// real reader-state event can enable future intents; no time fallback.
+				if (live && revision === initialRevision) owner.setEnabled(false);
+			});
+		return () => {
+			live = false;
+			owner.cancel();
+			subscription?.remove();
+			if (typeAnnouncementHandoff.current === owner) typeAnnouncementHandoff.current = null;
+		};
+	}, [announcer]);
+	useEffect(() => {
+		if (Platform.OS === "android" && typeAnnouncementBatch !== null) {
+			typeAnnouncementHandoff.current?.commit(
+				typeAnnouncementBatch.activation,
+				typeAnnouncementBatch.messages,
+			);
+		}
+	}, [typeAnnouncementBatch]);
 	// Cask-complete flavors (2026-10-31): the ONE composed SR announcement per
 	// cask-lens activation commit — null→cask AND cask→cask alike (the
 	// 2026-11-01 audit: a lens switch must announce the newly shown lens too).
@@ -832,8 +848,16 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			announcements.push(`${strings.logOriginLabel}: ${preselectedOrigin}`);
 		}
 		if (announcements.length > 0) {
-			if (Platform.OS === "android") setTypeAnnouncementBatch(announcements);
-			else for (const message of announcements) announcer.announce(message);
+			if (Platform.OS === "android") {
+				const activatedLabel = [...PRIMARY_TYPES, ...EXPANDED_TYPES].find(
+					(option) => option.id === (nextType ?? selectedType),
+				)?.label;
+				if (activatedLabel !== undefined)
+					setTypeAnnouncementBatch({
+						activation: typeAnnouncementHandoff.current?.begin(activatedLabel) ?? null,
+						messages: announcements,
+					});
+			} else for (const message of announcements) announcer.announce(message);
 		}
 	};
 
@@ -911,16 +935,23 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				>
 					<View style={styles.section}>
 						<SectionLabel label={strings.logTypeLabel} testID="log-flow-type-label" />
-						<ChipGroup
-							mode="single-select"
-							options={
-								typesExpanded ? [...primaryTypeOptions, ...EXPANDED_TYPES] : primaryTypeOptions
+						<TypeFeedbackBoundary
+							testID="log-flow-type-feedback"
+							onFeedback={({ nativeEvent }) =>
+								typeAnnouncementHandoff.current?.feedback(nativeEvent)
 							}
-							selectedValues={selectedType ? [selectedType] : []}
-							onSelectionChange={updateType}
-							accessibilityLabel={strings.logTypeLabel}
-							testID="log-flow-type-chips"
-						/>
+						>
+							<ChipGroup
+								mode="single-select"
+								options={
+									typesExpanded ? [...primaryTypeOptions, ...EXPANDED_TYPES] : primaryTypeOptions
+								}
+								selectedValues={selectedType ? [selectedType] : []}
+								onSelectionChange={updateType}
+								accessibilityLabel={strings.logTypeLabel}
+								testID="log-flow-type-chips"
+							/>
+						</TypeFeedbackBoundary>
 					</View>
 
 					<View testID="log-flow-distillery-section" style={styles.section}>
