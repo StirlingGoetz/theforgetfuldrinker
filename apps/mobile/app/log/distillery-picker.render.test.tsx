@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import {
 	act,
-	cleanup,
+	cleanupAsync,
 	fireEvent,
 	render,
 	screen,
@@ -58,6 +58,14 @@ jest.mock("../../modules/project015-accessibility-focus/index.ts", () => ({
 }));
 
 const nativeReact = jest.requireActual<typeof import("react-native")>("react-native");
+function focusTagFor(node: Parameters<typeof nativeReact.findNodeHandle>[0]): number {
+	const id = (node as unknown as { props: { testID: string } }).props.testID;
+	return id === "log-flow-distillery-overlay"
+		? 8602
+		: id === "log-flow-distillery-field"
+			? 8601
+			: 8699;
+}
 const copy = strings;
 // ADV-3.4-02 (A11Y-3.4-01) test-side drain: paired announcements (sheet-open →
 // reset enumeration) flush through the serializer only after the inter-utterance
@@ -158,8 +166,8 @@ beforeEach(() => {
 	jest.mocked(cancelAccessibilityFocus).mockReset().mockResolvedValue(undefined);
 });
 
-afterEach(() => {
-	cleanup();
+afterEach(async () => {
+	await cleanupAsync();
 	mockPinnedNames = [...OWN_PINS];
 	jest.restoreAllMocks();
 });
@@ -764,6 +772,97 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 	});
 
 	test.each([
+		{ platform: "android", behavior: "height" },
+		{ platform: "ios", behavior: "padding" },
+	] as const)(
+		"8.6-IME $platform keeps form, picker and pinned bar in one local $behavior viewport",
+		async ({ platform, behavior }) => {
+			jest.replaceProperty(Platform, "OS", platform);
+			const view = render(<LogNew />);
+			try {
+				const viewport = screen.getByTestId("log-flow-keyboard-viewport");
+				const avoiding = screen
+					.UNSAFE_getAllByType(KeyboardAvoidingView)
+					.find((node) => node.props.testID === "log-flow-keyboard-viewport");
+				expect(avoiding?.props.behavior).toBe(behavior);
+				expect(StyleSheet.flatten(viewport.props.style).flex).toBe(1);
+				expect(within(viewport).queryByTestId("drill-in-header")).toBeNull();
+				const scroll = within(viewport).getByTestId("log-flow-scroll");
+				expect(StyleSheet.flatten(scroll.props.style).flex).toBe(1);
+				const bar = within(viewport).getByTestId("log-flow-verdict-bar");
+				expect(StyleSheet.flatten(bar.props.style).flex).toBeUndefined();
+				expect(within(scroll).queryByTestId("log-flow-verdict-bar")).toBeNull();
+				fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+				expect(within(viewport).getByTestId("log-flow-distillery-overlay")).toBeTruthy();
+				expect(within(bar).queryByTestId("log-flow-distillery-overlay")).toBeNull();
+			} finally {
+				await view.unmountAsync();
+			}
+		},
+	);
+
+	test("8.6-IME Android measured viewport handles floating-to-docked overlap and restores on hide with listener cleanup", async () => {
+		jest.replaceProperty(Platform, "OS", "android");
+		type Listener = Parameters<typeof Keyboard.addListener>[1];
+		const subscriptions: {
+			event: string;
+			listener: Listener;
+			remove: jest.SpiedFunction<() => void>;
+		}[] = [];
+		const addListener = Keyboard.addListener.bind(Keyboard);
+		jest.spyOn(Keyboard, "addListener").mockImplementation((event, listener) => {
+			const subscription = addListener(event, listener);
+			subscriptions.push({ event, listener, remove: jest.spyOn(subscription, "remove") });
+			return subscription;
+		});
+		const view = render(<LogNew />);
+		try {
+			const viewport = screen.getByTestId("log-flow-keyboard-viewport");
+			await act(async () => {
+				await viewport.props.onLayout({
+					persist: jest.fn(),
+					nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+				});
+			});
+			fireEvent(screen.getByTestId("log-flow-expression-input"), "focus");
+			const emit = async (event: string, screenY: number) => {
+				await act(async () => {
+					for (const subscription of subscriptions.filter((item) => item.event === event)) {
+						subscription.listener({
+							duration: 0,
+							easing: "keyboard",
+							endCoordinates: { screenX: 0, screenY, width: 400, height: 800 - screenY },
+						});
+					}
+				});
+			};
+			expect(subscriptions.filter((item) => item.event === "keyboardDidShow")).toHaveLength(1);
+			await emit("keyboardDidShow", 800); // Zero-overlap floating model.
+			expect(
+				StyleSheet.flatten(screen.getByTestId("log-flow-keyboard-viewport").props.style).flex,
+			).toBe(1);
+			await emit("keyboardDidShow", 500); // Same focused field, now docked.
+			expect(
+				StyleSheet.flatten(screen.getByTestId("log-flow-keyboard-viewport").props.style),
+			).toMatchObject({ height: 500, flex: 0 });
+			expect(
+				within(screen.getByTestId("log-flow-keyboard-viewport")).getByTestId(
+					"log-flow-verdict-bar",
+				),
+			).toBeTruthy();
+			await emit("keyboardDidHide", 800);
+			const restored = StyleSheet.flatten(
+				screen.getByTestId("log-flow-keyboard-viewport").props.style,
+			);
+			expect(restored.flex).toBe(1);
+			expect(restored.height).toBeUndefined();
+		} finally {
+			await view.unmountAsync();
+		}
+		for (const subscription of subscriptions) expect(subscription.remove).toHaveBeenCalledTimes(1);
+	});
+
+	test.each([
 		{ platform: "ios", keyboardBehavior: "padding" },
 		{ platform: "android", keyboardBehavior: undefined },
 	] as const)(
@@ -777,8 +876,10 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			// A11Y-3.2-04 static: the sheet container carries modal semantics
 			expect(picker.props.accessibilityViewIsModal).toBe(true);
 			// CR-3.2-02: the sheet renders inside KeyboardAvoidingView (iOS padding)…
-			const avoiding = screen.UNSAFE_getByType(KeyboardAvoidingView);
-			expect(avoiding.props.behavior).toBe(keyboardBehavior);
+			const avoiding = screen
+				.UNSAFE_getAllByType(KeyboardAvoidingView)
+				.find((node) => node.props.testID === "log-flow-distillery-picker");
+			expect(avoiding?.props.behavior).toBe(keyboardBehavior);
 			// …and the row territory is a bounded ScrollView (row overflow scrolls)
 			const rowsList = screen.getByTestId("log-flow-distillery-rows");
 			const rowsStyle = StyleSheet.flatten(rowsList.props.style);
@@ -904,6 +1005,145 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		},
 	);
 
+	// Native layout model: exercises Capture's real owner and identities while
+	// holding native removal independently from React. This does not execute Kotlin.
+	test.each(["scrim", "hardware-back", "changed-selection", "same-selection"] as const)(
+		"8.6-C15 %s binds the real removed picker and opener before the sole eligible action",
+		async (closePath) => {
+			jest.replaceProperty(Platform, "OS", "android");
+			mockPinnedNames = ["Example House", "Example Grove"];
+			const addBack = jest
+				.spyOn(BackHandler, "addEventListener")
+				.mockReturnValue({ remove: jest.fn() });
+			jest.spyOn(nativeReact, "findNodeHandle").mockImplementation((node) => {
+				const id = (node as unknown as { props: { testID: string } }).props.testID;
+				if (id === "log-flow-distillery-field") return 8601;
+				if (id === "log-flow-distillery-overlay") return 8602;
+				return 8699; // RN also resolves passive Type feedback; it is not this focus owner.
+			});
+			const view = render(<LogNew />);
+			let layout: (() => void) | null = null;
+			let settle: ((outcome: FocusOutcome) => void) | undefined;
+			let attached = true;
+			let actions = 0;
+			try {
+				if (closePath === "same-selection") {
+					fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+					fireEvent.press(await screen.findByRole("button", { name: "Example House" }));
+					await act(async () => {});
+				}
+				fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+				const opener = screen.getByTestId("log-flow-distillery-field", {
+					includeHiddenElements: true,
+				});
+				const previousLabel = opener.props.accessibilityLabel;
+				const overlay = screen.getByTestId("log-flow-distillery-overlay");
+				expect(overlay.props.collapsable).toBe(false);
+				jest
+					.mocked(requestAccessibilityFocus)
+					.mockClear()
+					.mockImplementation((tag, _id, pickerTag) => {
+						expect(tag).toBe(8601);
+						expect(pickerTag).toBe(8602);
+						return new Promise<FocusOutcome>((resolve) => {
+							settle = resolve;
+							layout = () => {
+								if (attached) return;
+								actions += 1;
+								layout = null;
+								resolve("action-accepted");
+							};
+						});
+					});
+				switch (closePath) {
+					case "scrim":
+						fireEvent.press(
+							screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+						);
+						break;
+					case "hardware-back": {
+						const handler = addBack.mock.calls.find(
+							([event]) => event === "hardwareBackPress",
+						)?.[1];
+						if (!handler) throw new Error("Missing Capture Back owner");
+						await act(async () => {
+							expect(handler({ type: "hardwareBackPress", timeStamp: 0 })).toBe(true);
+						});
+						break;
+					}
+					default:
+						fireEvent.press(await screen.findByRole("button", { name: "Example House" }));
+				}
+				await act(async () => {});
+				expect(requestAccessibilityFocus).toHaveBeenCalledTimes(1);
+				expect(jest.mocked(requestAccessibilityFocus).mock.calls[0]?.[2]).toBe(8602);
+				expect(screen.queryByTestId("log-flow-distillery-overlay")).toBeNull();
+				if (closePath !== "changed-selection")
+					expect(screen.getByTestId("log-flow-distillery-field").props.accessibilityLabel).toBe(
+						previousLabel,
+					);
+				else
+					expect(screen.getByTestId("log-flow-distillery-field").props.accessibilityLabel).toBe(
+						`${copy.logDistilleryFieldLabel}: Example House`,
+					);
+				const fireLayout = () => {
+					if (layout) layout();
+				};
+				await act(async () => fireLayout());
+				expect(actions).toBe(0); // React closing alone cannot admit the action.
+				attached = false;
+				await act(async () => fireLayout());
+				expect(actions).toBe(1);
+				await act(async () => fireLayout());
+				expect(actions).toBe(1);
+				expect(__control.calls).toEqual([]);
+			} finally {
+				layout = null;
+				await act(async () => settle?.("cancelled"));
+				await view.unmountAsync();
+			}
+		},
+	);
+
+	test.each([
+		"target-not-ready",
+		"target-missing",
+		"accessibility-inactive",
+		"native-unavailable",
+		"native-error",
+		"action-rejected",
+	] as const)(
+		"8.6-C15 consumes terminal %s by invalidating that request without retry or speech",
+		async (outcome) => {
+			jest.replaceProperty(Platform, "OS", "android");
+			jest
+				.spyOn(nativeReact, "findNodeHandle")
+				.mockImplementation((node) =>
+					(node as unknown as { props: { testID: string } }).props.testID ===
+					"log-flow-distillery-overlay"
+						? 8602
+						: 8601,
+				);
+			jest.mocked(requestAccessibilityFocus).mockResolvedValueOnce(outcome);
+			const view = render(<LogNew />);
+			try {
+				fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
+				const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+				announce.mockClear();
+				fireEvent.press(
+					screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
+				);
+				await act(async () => {});
+				const id = jest.mocked(requestAccessibilityFocus).mock.calls[0]?.[1];
+				expect(cancelAccessibilityFocus).toHaveBeenCalledWith(id);
+				expect(requestAccessibilityFocus).toHaveBeenCalledTimes(1);
+				expect(announce).not.toHaveBeenCalled();
+			} finally {
+				await view.unmountAsync();
+			}
+		},
+	);
+
 	test.each(["scrim", "selection", "hardware-back"] as const)(
 		"8.6-A2 Android %s restores background accessibility and returns focus to the opener after closing",
 		async (closePath) => {
@@ -914,7 +1154,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
 			const dismissKeyboard = jest.spyOn(Keyboard, "dismiss");
 			const focus = jest.mocked(requestAccessibilityFocus);
-			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
+			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockImplementation(focusTagFor);
 			const user = userEvent.setup();
 			render(<LogNew />);
 			// RN 0.86's Jest View mock binds refs to its class instance, not the
@@ -980,7 +1220,13 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			expect(__control.calls).toEqual([]);
 			expect(focus).toHaveBeenCalledTimes(1);
 			// Scalar identity avoids serializing a cyclic Fiber tree on failure.
-			expect(findHandle.mock.calls[0]?.[0] === openerHandle).toBe(true);
+			expect(
+				findHandle.mock.calls
+					.filter(([node]) => focusTagFor(node) === 8601)
+					.map(([node]) => node === openerHandle),
+			).toEqual([true]);
+			expect(findHandle.mock.calls.filter(([node]) => focusTagFor(node) === 8602)).toHaveLength(1);
+			expect(focus.mock.calls[0]?.[2]).toBe(8602);
 			expect(focus.mock.calls[0]?.[0]).toBe(8601);
 			expect(screen.getByTestId("log-flow-distillery-field").props.accessibilityLabel).toBe(
 				`${copy.logDistilleryFieldLabel}: ${closePath === "selection" ? "Glenfiddich" : "Kestrel Works"}`,
@@ -994,7 +1240,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		"8.6-A2 skips dismissal dispatch when %s precedes the closing effect",
 		async (interrupt) => {
 			jest.replaceProperty(Platform, "OS", "android");
-			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
+			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockImplementation(focusTagFor);
 			const user = userEvent.setup();
 			const view = render(<LogNew />);
 			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
@@ -1009,10 +1255,13 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 				// Unmount in the same React batch, before a closing effect can dispatch.
 				await act(async () => {
 					fireEvent.press(scrim);
-					view.unmount();
+					await view.unmountAsync();
 				});
 			}
-			expect(findHandle).not.toHaveBeenCalled();
+			expect(findHandle.mock.calls.filter(([node]) => focusTagFor(node) === 8601)).toHaveLength(0);
+			expect(findHandle.mock.calls.filter(([node]) => focusTagFor(node) === 8602)).toHaveLength(
+				interrupt === "unmount" ? 1 : 0,
+			);
 			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
 		},
 	);
@@ -1023,7 +1272,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		"8.6-A2 %s cancels an already-dispatched opener request",
 		async (interrupt) => {
 			jest.replaceProperty(Platform, "OS", "android");
-			jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
+			jest.spyOn(nativeReact, "findNodeHandle").mockImplementation(focusTagFor);
 			let settle: (value: FocusOutcome) => void = () => {};
 			const pending = new Promise<FocusOutcome>((resolve) => {
 				settle = resolve;
@@ -1045,7 +1294,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 				} else if (interrupt === "blur") {
 					await act(async () => __control.focus(null));
 				} else {
-					view.unmount();
+					await view.unmountAsync();
 				}
 				expect(cancelAccessibilityFocus).toHaveBeenCalledTimes(1);
 				expect(cancelAccessibilityFocus).toHaveBeenCalledWith(id);
@@ -1060,14 +1309,14 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 					settle("cancelled");
 					await pending;
 				});
-				view.unmount();
+				await view.unmountAsync();
 			}
 		},
 	);
 
 	test("8.6-A2 close/reopen/close cancels the old identity and retains the new live request", async () => {
 		jest.replaceProperty(Platform, "OS", "android");
-		jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
+		jest.spyOn(nativeReact, "findNodeHandle").mockImplementation(focusTagFor);
 		const resolvers: ((value: FocusOutcome) => void)[] = [];
 		jest
 			.mocked(requestAccessibilityFocus)
@@ -1092,7 +1341,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			expect(requestAccessibilityFocus).toHaveBeenCalledTimes(2);
 			const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 			announce.mockClear();
-			view.unmount();
+			await view.unmountAsync();
 			expect(cancelAccessibilityFocus).toHaveBeenCalledTimes(2);
 			expect(cancelAccessibilityFocus).toHaveBeenNthCalledWith(2, newId);
 			await act(async () => resolvers[1]?.("action-accepted"));
@@ -1102,7 +1351,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 			await act(async () => {
 				for (const resolve of resolvers) resolve("cancelled");
 			});
-			view.unmount();
+			await view.unmountAsync();
 		}
 	});
 
@@ -1110,14 +1359,17 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		"8.6-A2 rejects invalid current opener tag %s without a native action",
 		async (tag) => {
 			jest.replaceProperty(Platform, "OS", "android");
-			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(tag);
+			const findHandle = jest
+				.spyOn(nativeReact, "findNodeHandle")
+				.mockImplementation((node) => (focusTagFor(node) === 8602 ? 8602 : tag));
 			const user = userEvent.setup();
 			render(<LogNew />);
 			await user.press(screen.getByTestId("log-flow-distillery-field"));
 			fireEvent.press(
 				screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
 			);
-			expect(findHandle).toHaveBeenCalledTimes(1);
+			expect(findHandle.mock.calls.filter(([node]) => focusTagFor(node) === 8601)).toHaveLength(1);
+			expect(findHandle.mock.calls.filter(([node]) => focusTagFor(node) === 8602)).toHaveLength(1);
 			expect(requestAccessibilityFocus).not.toHaveBeenCalled();
 		},
 	);
@@ -1126,7 +1378,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		"8.6-A2 ignores a late %s outcome after reopening without duplicate action or speech",
 		async (outcome) => {
 			jest.replaceProperty(Platform, "OS", "android");
-			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockReturnValue(8601);
+			const findHandle = jest.spyOn(nativeReact, "findNodeHandle").mockImplementation(focusTagFor);
 			let resolve: (value: FocusOutcome) => void = () => {};
 			let reject: (reason: Error) => void = () => {};
 			const pending = new Promise<FocusOutcome>((yes, no) => {
@@ -1139,11 +1391,11 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 				render(<LogNew />);
 				await user.press(screen.getByTestId("log-flow-distillery-field"));
 				// The closing effect resolves the live tag, not the tag from opening.
-				findHandle.mockReturnValue(8602);
+				findHandle.mockImplementation((node) => (focusTagFor(node) === 8602 ? 8602 : 8603));
 				fireEvent.press(
 					screen.getByTestId("log-flow-distillery-scrim", { includeHiddenElements: true }),
 				);
-				expect(requestAccessibilityFocus).toHaveBeenCalledWith(8602, expect.any(Number));
+				expect(requestAccessibilityFocus).toHaveBeenCalledWith(8603, expect.any(Number), 8602);
 				fireEvent.press(screen.getByTestId("log-flow-distillery-field"));
 				const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 				announce.mockClear();

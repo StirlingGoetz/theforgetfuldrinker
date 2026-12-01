@@ -1,7 +1,18 @@
+import { afterEach, describe, expect, jest, test } from "@jest/globals";
+
+declare const captureSaveTestImportBoundary: unique symbol;
+
 import { VERDICTS } from "@forgetfuldrinker/domain";
 import { BipolarSlider } from "@forgetfuldrinker/ui-native";
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+	act,
+	cleanupAsync,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	within,
+} from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, Animated, StyleSheet, Vibration } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -161,7 +172,8 @@ function seedRuntime(options: SeedOptions = {}): {
 	};
 }
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanupAsync();
 	jest.restoreAllMocks();
 	__control.reset();
 	runtimeAccess.setStoreRuntime(null);
@@ -246,23 +258,64 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		expect(String(nav.at(-1)?.args[0])).toContain("catalog");
 	});
 
-	test("3.9-C04 [P0] under prefers-reduced-motion the ✓ Saved morph degrades to an instant swap: no spring at the animation seam, navigation immediate — RED: absent at baseline", async () => {
+	test("3.9-C04 [P0] reduced-motion Saved swaps immediately and navigation waits for one owned frame opportunity", async () => {
 		pinReduceMotion(true);
 		const spring = spySpring(false);
-		seedRuntime();
+		const harness = seedRuntime();
+		const callbacks: Parameters<typeof requestAnimationFrame>[0][] = [];
+		jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
+			callbacks.push(callback);
+			return callbacks.length;
+		});
+		jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
 		render(<LogNew />);
 		await act(async () => {});
 		const loved = screen.getByLabelText(srLabel("Loved"));
 		await user().press(loved);
 		await act(async () => {});
 		expect(within(loved).queryByText(/✓\s*Saved/)).toBeTruthy();
-		// OB-5: the reduced-motion pin holds at the animation boundary — the
-		// spring is never constructed, so no morph animation can run.
 		expect(spring.spy).not.toHaveBeenCalled();
-		// OB-4 reduced-motion arm: the instant swap needs no settle wait.
-		const nav = __control.calls.filter((c) => ["push", "navigate", "replace"].includes(c.method));
-		expect(nav).toHaveLength(1);
-		expect(String(nav[0]?.args[0])).toContain("catalog");
+		expect(callbacks).toHaveLength(1);
+		const nav = () =>
+			__control.calls.filter((c) => ["push", "navigate", "replace"].includes(c.method));
+		expect(nav()).toHaveLength(0);
+		await act(async () => callbacks[0]?.(0));
+		await act(async () => callbacks[0]?.(0));
+		expect(nav()).toHaveLength(1);
+		expect(nav()[0]?.method).toBe("replace");
+		expect(String(nav()[0]?.args[0])).toContain("catalog");
+		expect(
+			harness.statements.filter((statement) => /^INSERT INTO "entries"/.test(statement.sql)),
+		).toHaveLength(1);
+	});
+
+	test("8.6-A6 Capture explicit discard before the owned frame prevents post-discard navigation", async () => {
+		pinReduceMotion(true);
+		spySpring(false);
+		seedRuntime();
+		const callbacks: Parameters<typeof requestAnimationFrame>[0][] = [];
+		jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
+			callbacks.push(callback);
+			return callbacks.length;
+		});
+		jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+		const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		render(<LogNew />);
+		await act(async () => {});
+		fireEvent.changeText(screen.getByTestId("log-flow-expression-input"), "Example Evening");
+		await user().press(screen.getByLabelText(srLabel("Fine")));
+		await act(async () => {});
+		expect(callbacks).toHaveLength(1);
+		expect(__control.calls.filter((call) => call.method === "replace")).toHaveLength(0);
+		await user().press(screen.getByLabelText(copy.logDiscardEntryActionLabel));
+		const discard = alert.mock.calls[0]?.[2]?.find(
+			(action) => action.text === copy.logDiscardDiscardAction,
+		)?.onPress;
+		expect(discard).toBeDefined();
+		await act(async () => discard?.());
+		const afterDiscard = [...__control.calls];
+		await act(async () => callbacks[0]?.(0));
+		expect(__control.calls).toEqual(afterDiscard);
 	});
 
 	// Story 3.9 automation pass (loop step 7) — C06 regression composition: the
@@ -551,6 +604,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		await user().press(screen.getByTestId("log-flow-distillery-field"));
 		const sheet = await screen.findByTestId("log-flow-distillery-overlay");
 		const bar = screen.getByTestId("log-flow-verdict-bar");
+		expect(within(bar).getAllByRole("button")).toHaveLength(4);
 		// Structural negative: the verdict bar is NOT inside the sheet's subtree,
 		// so no sheet surface can intercept the save gesture.
 		expect(within(sheet).queryByTestId("log-flow-verdict-bar")).toBeNull();

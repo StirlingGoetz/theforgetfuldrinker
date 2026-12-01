@@ -12,10 +12,10 @@
 // entirely UNMOUNTED when the catalog is empty or nothing matches (zero dead
 // UI), and renders above the keyboard through the 3.2 sheet ergonomics
 // pattern. Return/keyboard dismiss never clear the controlled value (no
-// clear-on-blur). Tap targets honor the 44pt platform floor; labels carry
+// clear-on-blur). Tap targets honor the 44pt/48dp platform floor; labels carry
 // state — color is never the sole signal (NFR-12); internal IDs never appear
 // in rendered text or accessibility labels (F-7-5/F-7-9).
-import { colors, spacing } from "@forgetfuldrinker/design-tokens";
+import { colors, platformConstants, spacing } from "@forgetfuldrinker/design-tokens";
 import {
 	KeyboardAvoidingView,
 	Platform,
@@ -31,8 +31,8 @@ import { strings } from "../strings/en.ts";
 /** Ratified consistency convention: expression free text caps at 80 chars at the input boundary. */
 export const EXPRESSION_TEXT_MAX = 80;
 
-/** Platform tap-target floor (44pt/48dp). */
-const MIN_TAP_TARGET = 44;
+/** Existing text-input floor; suggestion buttons use their platform minimum. */
+const INPUT_MIN_HEIGHT = 44;
 
 /**
  * Live narrowing is token-prefix-per-keystroke, synchronous, over the
@@ -118,6 +118,10 @@ export function ExpressionAutocompleteRow({
 	suggestions,
 	onSelect,
 }: ExpressionAutocompleteRowProps) {
+	const minimum =
+		Platform.OS === "android"
+			? platformConstants.tapTarget.minDp
+			: platformConstants.tapTarget.minPt;
 	return (
 		<KeyboardAvoidingView
 			behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -134,7 +138,7 @@ export function ExpressionAutocompleteRow({
 						accessibilityRole="button"
 						accessible
 						accessibilityLabel={name}
-						style={styles.suggestion}
+						style={[styles.suggestion, { minWidth: minimum, minHeight: minimum }]}
 						onPress={() => onSelect(name)}
 					>
 						<Text style={styles.suggestionText}>{name}</Text>
@@ -147,7 +151,7 @@ export function ExpressionAutocompleteRow({
 
 const styles = StyleSheet.create({
 	input: {
-		minHeight: MIN_TAP_TARGET,
+		minHeight: INPUT_MIN_HEIGHT,
 		paddingHorizontal: spacing["space-sm"],
 		backgroundColor: colors.bgSurface,
 		borderColor: colors.borderHairline,
@@ -166,8 +170,6 @@ const styles = StyleSheet.create({
 		bottom: 0,
 	},
 	suggestion: {
-		minWidth: MIN_TAP_TARGET, // remediation wave 1 (A11Y-3.3-04): 44pt floor on BOTH axes
-		minHeight: MIN_TAP_TARGET,
 		justifyContent: "center",
 		paddingHorizontal: spacing["space-sm"],
 	},

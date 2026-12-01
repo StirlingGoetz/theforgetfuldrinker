@@ -27,6 +27,7 @@
 // sheet's own height stays bounded; the page renders it above the verdict bar so
 // the save gesture is never occluded.
 import { colors, platformConstants, spacing } from "@forgetfuldrinker/design-tokens";
+import type { Ref } from "react";
 import {
 	KeyboardAvoidingView,
 	Platform,
@@ -44,6 +45,8 @@ import { strings } from "../strings/en.ts";
 export const DISTILLERY_FREE_TEXT_MAX = 80;
 
 export interface DistilleryPickerProps {
+	/** Capture retains the real native overlay identity through dismissal. */
+	readonly overlayRef?: Ref<View>;
 	/** Validated, type-filtered bundled corpus in artifact order (empty before any type selection). */
 	readonly bundledNames: readonly string[];
 	/** Own-record distillery names in seam first-seen order; pinned above the corpus, deduped. */
@@ -113,6 +116,7 @@ export function narrowDistilleryRows(
 }
 
 export function DistilleryPicker({
+	overlayRef,
 	bundledNames,
 	ownNames,
 	filterText,
@@ -140,7 +144,12 @@ export function DistilleryPicker({
 		otherActive ? "" : filterText,
 	);
 	return (
-		<View testID="log-flow-distillery-overlay" style={styles.overlay}>
+		<View
+			ref={overlayRef}
+			collapsable={false}
+			testID="log-flow-distillery-overlay"
+			style={styles.overlay}
+		>
 			{/* The scrim is the sheet's dismissal surface: a full-area press target
 			    behind the panel, outside the modal semantics of the sheet itself.
 			    It is a REAL pointer target (never pointer-events:none) so a

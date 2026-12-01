@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import expo.modules.kotlin.Promise
@@ -20,6 +21,10 @@ class Project015AccessibilityFocusModule : Module() {
   ) {
     var frame: Choreographer.FrameCallback? = null
     var action: Runnable? = null
+    var observer: ViewTreeObserver? = null
+    var layout: ViewTreeObserver.OnGlobalLayoutListener? = null
+    var target: View? = null
+    var detach: View.OnAttachStateChangeListener? = null
     var settled = false
   }
 
@@ -33,6 +38,9 @@ class Project015AccessibilityFocusModule : Module() {
     Name("Project015AccessibilityFocus")
     AsyncFunction("requestAccessibilityFocus") { tag: Int, requestId: Long, promise: Promise ->
       requestFocus(tag, requestId, promise)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("requestAccessibilityFocusAfterRemoval") { tag: Int, pickerTag: Int, requestId: Long, promise: Promise ->
+      requestFocus(tag, requestId, promise, pickerTag)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("cancelAccessibilityFocus") { requestId: Long ->
       if (requestId > 0) {
@@ -58,14 +66,22 @@ class Project015AccessibilityFocusModule : Module() {
     try {
       request.frame?.let { request.choreographer.removeFrameCallback(it) }
       request.action?.let { mainHandler.removeCallbacks(it) }
+      request.layout?.let { listener ->
+        request.observer?.takeIf { it.isAlive }?.removeOnGlobalLayoutListener(listener)
+      }
+      request.detach?.let { request.target?.removeOnAttachStateChangeListener(it) }
     } finally {
       request.frame = null
       request.action = null
+      request.layout = null
+      request.observer = null
+      request.target = null
+      request.detach = null
       request.promise.resolve(outcome)
     }
   }
 
-  private fun requestFocus(tag: Int, requestId: Long, promise: Promise) {
+  private fun requestFocus(tag: Int, requestId: Long, promise: Promise, pickerTag: Int? = null) {
     if (destroyed) return promise.resolve("native-unavailable")
     if (requestId <= 0) return promise.resolve("native-error")
     // A cancellation delivered first still invalidates the later bridge request.
@@ -74,6 +90,9 @@ class Project015AccessibilityFocusModule : Module() {
     latestRequestId = requestId
     pending?.let { complete(it, "superseded") }
     if (tag <= 0) return promise.resolve("target-missing")
+    if (pickerTag != null && (pickerTag <= 0 || pickerTag == tag)) {
+      return promise.resolve("target-not-ready")
+    }
     val context = appContext.reactContext ?: return promise.resolve("native-unavailable")
     val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
     if (manager == null || !manager.isEnabled || !manager.isTouchExplorationEnabled) {
@@ -91,6 +110,10 @@ class Project015AccessibilityFocusModule : Module() {
       return promise.resolve("native-error")
     }
     pending = request
+    if (pickerTag != null) {
+      observeRemoval(request, tag, pickerTag, original, context)
+      return
+    }
     try {
       val frame = Choreographer.FrameCallback {
         request.frame = null
@@ -104,39 +127,7 @@ class Project015AccessibilityFocusModule : Module() {
           val action = Runnable {
             request.action = null
             val outcome = try {
-              run {
-                if (!isCurrent(request)) return@run "cancelled"
-                val currentContext = appContext.reactContext
-                  ?: return@run "native-unavailable"
-                if (currentContext !== context) return@run "native-unavailable"
-                val currentManager = currentContext.getSystemService(Context.ACCESSIBILITY_SERVICE)
-                  as? AccessibilityManager
-                if (currentManager == null || !currentManager.isEnabled ||
-                  !currentManager.isTouchExplorationEnabled
-                ) return@run "accessibility-inactive"
-                val current = try {
-                  appContext.findView<View>(tag)
-                } catch (_: Exception) {
-                  null
-                } ?: return@run "target-missing"
-                if (current !== original) return@run "target-missing"
-                if (!current.isImportantForAccessibility) return@run "target-not-ready"
-                var ancestor: View? = current
-                while (ancestor != null) {
-                  if (!ancestor.isAttachedToWindow || !ancestor.isShown ||
-                    ancestor.windowVisibility != View.VISIBLE ||
-                    ancestor.importantForAccessibility ==
-                      View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                  ) return@run "target-not-ready"
-                  ancestor = ancestor.parent as? View
-                }
-                if (!isCurrent(request)) return@run "cancelled"
-                if (current.isAccessibilityFocused) return@run "already-focused"
-                // No queued work between the current-tree checks and this sole action.
-                if (current.performAccessibilityAction(
-                    AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null
-                  )) "action-accepted" else "action-rejected"
-              }
+              focusOnce(request, tag, original, context)
             } catch (_: Exception) {
               "native-error"
             }
@@ -150,6 +141,88 @@ class Project015AccessibilityFocusModule : Module() {
       }
       request.frame = frame
       request.choreographer.postFrameCallback(frame)
+    } catch (_: Exception) {
+      complete(request, "native-error")
+    }
+  }
+
+  // Eligibility and the sole action share the MAIN turn, for both entry points.
+  private fun focusOnce(request: PendingFocus, tag: Int, original: View, context: Context): String {
+    if (!isCurrent(request)) return "cancelled"
+    val currentContext = appContext.reactContext
+      ?: return "native-unavailable"
+    if (currentContext !== context) return "native-unavailable"
+    val currentManager = currentContext.getSystemService(Context.ACCESSIBILITY_SERVICE)
+      as? AccessibilityManager
+    if (currentManager == null || !currentManager.isEnabled ||
+      !currentManager.isTouchExplorationEnabled
+    ) return "accessibility-inactive"
+    val current = try {
+      appContext.findView<View>(tag)
+    } catch (_: Exception) {
+      null
+    } ?: return "target-missing"
+    if (current !== original) return "target-missing"
+    if (!current.isImportantForAccessibility) return "target-not-ready"
+    var ancestor: View? = current
+    while (ancestor != null) {
+      if (!ancestor.isAttachedToWindow || !ancestor.isShown ||
+        ancestor.windowVisibility != View.VISIBLE ||
+        ancestor.importantForAccessibility ==
+          View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+      ) return "target-not-ready"
+      ancestor = ancestor.parent as? View
+    }
+    if (!isCurrent(request)) return "cancelled"
+    if (current.isAccessibilityFocused) return "already-focused"
+    // No queued work between the current-tree checks and this sole action.
+    return if (current.performAccessibilityAction(
+        AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null
+      )) "action-accepted" else "action-rejected"
+  }
+
+  private fun observeRemoval(
+    request: PendingFocus, tag: Int, pickerTag: Int, original: View, context: Context
+  ) {
+    val root = original.rootView
+    try {
+      val observer = root.viewTreeObserver
+      if (!observer.isAlive) return complete(request, "target-not-ready")
+      val layout = ViewTreeObserver.OnGlobalLayoutListener {
+        if (!isCurrent(request)) {
+          complete(request, "cancelled")
+        } else {
+          try {
+            if (appContext.reactContext !== context || original.rootView !== root) {
+              complete(request, "native-unavailable")
+            } else if (!original.isAttachedToWindow || root.findViewById<View>(tag) !== original) {
+              complete(request, "target-missing")
+            } else if (root.findViewById<View>(pickerTag) == null) {
+              // RN assigns reactTag as View.id. Absence in this retained native
+              // root, at actual layout, gates removal independently of JS commit.
+              // Layout is not a TalkBack receipt or service arbitration fence.
+              complete(request, focusOnce(request, tag, original, context))
+            }
+            // Still attached: wait for the removal's real layout, without a timer.
+          } catch (_: Exception) {
+            complete(request, "native-error")
+          }
+        }
+      }
+      val detach = object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(view: View) = Unit
+        override fun onViewDetachedFromWindow(view: View) {
+          complete(request, "target-not-ready")
+        }
+      }
+      request.observer = observer
+      request.layout = layout
+      request.target = original
+      request.detach = detach
+      observer.addOnGlobalLayoutListener(layout)
+      original.addOnAttachStateChangeListener(detach)
+      // Request an actual traversal even when the closing mount beat dispatch.
+      root.requestLayout()
     } catch (_: Exception) {
       complete(request, "native-error")
     }

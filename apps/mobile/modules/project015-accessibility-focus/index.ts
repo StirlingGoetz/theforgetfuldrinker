@@ -15,6 +15,11 @@ export type FocusOutcome =
 
 type FocusModule = {
 	requestAccessibilityFocus(tag: number, requestId: number): Promise<FocusOutcome>;
+	requestAccessibilityFocusAfterRemoval(
+		tag: number,
+		pickerTag: number,
+		requestId: number,
+	): Promise<FocusOutcome>;
 	cancelAccessibilityFocus(requestId: number): Promise<void>;
 };
 
@@ -22,9 +27,15 @@ type FocusModule = {
 export async function requestAccessibilityFocus(
 	tag: number,
 	requestId: number,
+	dismissedPickerTag?: number,
 ): Promise<FocusOutcome> {
 	if (Platform.OS !== "android") return "native-unavailable";
 	if (!Number.isInteger(tag) || tag <= 0) return "target-missing";
+	if (
+		dismissedPickerTag !== undefined &&
+		(!Number.isInteger(dismissedPickerTag) || dismissedPickerTag <= 0 || dismissedPickerTag === tag)
+	)
+		return "target-not-ready";
 	if (!Number.isSafeInteger(requestId) || requestId <= 0) return "native-error";
 	let native: FocusModule;
 	try {
@@ -33,7 +44,9 @@ export async function requestAccessibilityFocus(
 		return "native-unavailable";
 	}
 	try {
-		return await native.requestAccessibilityFocus(tag, requestId);
+		return dismissedPickerTag === undefined
+			? await native.requestAccessibilityFocus(tag, requestId)
+			: await native.requestAccessibilityFocusAfterRemoval(tag, dismissedPickerTag, requestId);
 	} catch {
 		return "native-error";
 	}

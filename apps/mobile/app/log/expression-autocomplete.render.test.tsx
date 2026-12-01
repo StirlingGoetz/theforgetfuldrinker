@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Alert, Keyboard, StyleSheet } from "react-native";
+import {
+	act,
+	cleanupAsync,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	within,
+} from "@testing-library/react-native";
+import { AccessibilityInfo, Alert, Keyboard, Platform, StyleSheet } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import distilleriesArtifact from "../../src/assets/data/distilleries.json";
@@ -97,7 +105,8 @@ function resetFocusedCapture(): void {
 
 beforeEach(resetFocusedCapture);
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanupAsync();
 	mockOwnExpressions = [...OWN_EXPRESSIONS];
 	jest.restoreAllMocks();
 });
@@ -257,28 +266,39 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		expect(input.props.value).toBe("zzz no bottling");
 	});
 
-	test("3.3-COMP-007 [P1] the input and suggestion rows expose role/label, 44pt targets, and no internal IDs", async () => {
-		expect(typeof copy.logExpressionInputLabel).toBe("string");
-		expect(copy.logExpressionInputLabel).toBeTruthy();
-		expect(copy.logExpressionInputLabel).not.toBe(copy.logExpressionPlaceholder);
-		render(<LogNew />);
-		const input = screen.getByTestId("log-flow-expression-input");
-		const user = userEvent.setup();
-		expect(input.props.accessibilityLabel).toBe(copy.logExpressionInputLabel);
-		await flushSeamRead();
-		await user.clear(input);
-		await user.type(input, "1");
-		const row = await screen.findByTestId("log-flow-expression-suggestions");
-		for (const suggestion of within(row).getAllByRole("button")) {
-			expect(suggestion.props.accessibilityLabel).toBeTruthy();
-			expect(INTERNAL_TYPE_KEYS).not.toContain(suggestion.props.accessibilityLabel);
-			const style = StyleSheet.flatten(suggestion.props.style);
-			expect(Math.max(style?.minHeight ?? 0, style?.height ?? 0)).toBeGreaterThanOrEqual(44);
-			// Remediation wave 1 (A11Y-3.3-04): the 44pt tap floor binds BOTH axes —
-			// 1–2 char own expressions render far narrower than 44pt without minWidth.
-			expect(Math.max(style?.minWidth ?? 0, style?.width ?? 0)).toBeGreaterThanOrEqual(44);
-		}
-	});
+	test.each([
+		{ os: "android", minimum: 48 },
+		{ os: "ios", minimum: 44 },
+	] as const)(
+		"3.3-COMP-007 [P1] $os input labels and suggestion buttons honor $minimum minimum axes",
+		async ({ os, minimum }) => {
+			jest.replaceProperty(Platform, "OS", os);
+			mockOwnExpressions = ["1", "12 Year Old"];
+			expect(typeof copy.logExpressionInputLabel).toBe("string");
+			expect(copy.logExpressionInputLabel).toBeTruthy();
+			expect(copy.logExpressionInputLabel).not.toBe(copy.logExpressionPlaceholder);
+			render(<LogNew />);
+			const input = screen.getByTestId("log-flow-expression-input");
+			const user = userEvent.setup();
+			expect(input.props.accessibilityLabel).toBe(copy.logExpressionInputLabel);
+			await flushSeamRead();
+			await user.clear(input);
+			await user.type(input, "1");
+			const row = await screen.findByTestId("log-flow-expression-suggestions");
+			expect(
+				within(row)
+					.getAllByRole("button")
+					.map((node) => node.props.accessibilityLabel),
+			).toEqual(["1", "12 Year Old"]);
+			for (const suggestion of within(row).getAllByRole("button")) {
+				expect(suggestion.props.accessibilityLabel).toBeTruthy();
+				expect(INTERNAL_TYPE_KEYS).not.toContain(suggestion.props.accessibilityLabel);
+				const style = StyleSheet.flatten(suggestion.props.style);
+				expect(Math.max(style?.minHeight ?? 0, style?.height ?? 0)).toBeGreaterThanOrEqual(minimum);
+				expect(Math.max(style?.minWidth ?? 0, style?.width ?? 0)).toBeGreaterThanOrEqual(minimum);
+			}
+		},
+	);
 
 	test("3.3-A11Y-001 [P0] first type selection PRESERVES a typed expression and stays silent; an empty-form first selection stays silent (2026-11-04 defect report re-pin)", async () => {
 		// 2026-11-04 founder defect report: the null→first-type arm used to

@@ -1,5 +1,5 @@
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 // Story 3.9 (UX-DR2/AD-8) — the project-owned verdict selector: the complete
@@ -19,7 +19,8 @@ import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-nat
 // mirrored in the accessible name (the caller's saved copy) and in a disabled
 // accessibility state (chip-group precedent — a control that stopped acting
 // stops claiming to be actionable), and onSavedMorphSettled gates the caller's
-// post-morph step on the spring completion (immediately on the instant swap).
+// post-morph step on the spring completion, or one owned frame opportunity
+// after the instant Saved swap. This is not a native paint acknowledgement.
 
 export const VERDICT_SELECTOR_MODES = ["capture", "filter", "display", "edit"] as const;
 
@@ -52,8 +53,9 @@ export interface VerdictSelectorProps {
 	savedAnimated?: boolean;
 	/**
 	 * The caller's post-morph step (e.g. navigation), gated on the morph
-	 * settle: fired from the spring completion callback, or immediately when
-	 * the instant-swap arm runs (savedAnimated=false). Fires once per save.
+	 * settle: fired from spring completion, or one cancellable frame opportunity
+	 * after the instant-swap commit (savedAnimated=false). Fires once per save;
+	 * the frame handoff does not acknowledge native paint.
 	 */
 	onSavedMorphSettled?: () => void;
 }
@@ -97,14 +99,84 @@ function VerdictOptionButton({
 				Animated.spring(pop, { toValue: 1, speed: 40, bounciness: 8, useNativeDriver: true }).start(
 					() => onSavedMorphSettled?.(),
 				);
-			} else {
-				// Instant swap (prefers-reduced-motion): the post-morph step runs now.
-				onSavedMorphSettled?.();
 			}
 		}
 		wasSaved.current = saved;
 	}, [saved, savedAnimated, pop, onSavedMorphSettled]);
 	const showSaved = saved && savedLabel !== null;
+	type PendingFrame = { active: boolean; handle: number | null };
+	const currentSettled = useRef(onSavedMorphSettled);
+	const reducedSave = useRef<{
+		label: string;
+		animated: boolean;
+		settled: boolean;
+		pending: PendingFrame | null;
+	} | null>(null);
+	useLayoutEffect(() => {
+		currentSettled.current = onSavedMorphSettled;
+	}, [onSavedMorphSettled]);
+	const committedSaved = useRef<{ active: boolean; label: string | null } | null>(null);
+	useLayoutEffect(() => {
+		const commit = { active: showSaved, label: savedLabel };
+		committedSaved.current = commit;
+		return () => {
+			// Reset/replacement/teardown must invalidate at commit, before an
+			// already-queued frame can arrive ahead of passive-effect cleanup.
+			commit.active = false;
+			const pending = reducedSave.current?.pending;
+			if (pending) {
+				pending.active = false;
+				if (pending.handle !== null) {
+					cancelAnimationFrame(pending.handle);
+					pending.handle = null;
+				}
+			}
+		};
+	}, [showSaved, savedLabel]);
+	useEffect(() => {
+		if (!showSaved) {
+			reducedSave.current = null;
+			return;
+		}
+		let owner = reducedSave.current;
+		if (owner === null || owner.label !== savedLabel) {
+			// Freeze the motion route for this committed Saved generation, so a
+			// preference rerender cannot start both a spring and a frame completion.
+			owner = { label: savedLabel, animated: savedAnimated, settled: false, pending: null };
+			reducedSave.current = owner;
+		}
+		if (owner.animated || owner.settled) return;
+		const save = owner;
+		const commit = committedSaved.current;
+		const pending: PendingFrame = { active: true, handle: null };
+		save.pending = pending;
+		pending.handle = requestAnimationFrame(() => {
+			if (
+				!pending.active ||
+				!commit?.active ||
+				commit.label !== savedLabel ||
+				committedSaved.current !== commit ||
+				reducedSave.current !== save ||
+				save.pending !== pending ||
+				save.settled
+			)
+				return;
+			pending.active = false;
+			pending.handle = null;
+			save.pending = null;
+			save.settled = true; // Release ownership before calling out/reentering.
+			currentSettled.current?.();
+		});
+		return () => {
+			pending.active = false;
+			if (save.pending === pending) save.pending = null;
+			if (pending.handle !== null) {
+				cancelAnimationFrame(pending.handle);
+				pending.handle = null;
+			}
+		};
+	}, [showSaved, savedLabel, savedAnimated]);
+
 	return (
 		<Animated.View
 			style={[
