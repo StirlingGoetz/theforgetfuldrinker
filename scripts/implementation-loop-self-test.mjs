@@ -2,6 +2,7 @@
 import { spawnSync } from "node:child_process";
 
 const suites = [
+	"scripts/tests/implementation-loop-serial-review.test.mjs",
 	"scripts/tests/implementation-loop-release-review-discovery.test.mjs",
 	"scripts/tests/implementation-loop.test.mjs",
 	"scripts/tests/implementation-loop-supersede.test.mjs",
@@ -41,6 +42,7 @@ for (const suite of suites) {
 		count("todo") !== 0
 	) {
 		process.stdout.write(output);
+		if (result.error) console.error(`FAIL ${suite}: ${result.error.code}: ${result.error.message}`);
 		console.error(`FAIL required suite ${suite}: incomplete or nonpassing execution`);
 		process.exit(1);
 	}

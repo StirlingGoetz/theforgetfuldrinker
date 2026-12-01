@@ -79,7 +79,40 @@ function slots(a) {
 	ensure(a.wave, "no open review wave");
 	return a.wave.reviewers;
 }
+function reviewOpen(a) {
+	ensure(
+		a.phase === "review" && a.wave && !a.wave.aggregated && a.wave.head === a.head,
+		"review wave HEAD changed/closed",
+	);
+	ensure(!a.reconcileRequired, "reconcile native ownership before review dispatch");
+}
+function recordedReviewWorkers(s, a) {
+	const recorded = new Set([s.owner, a.worker]);
+	for (const wave of [a.wave, ...a.waveHistory]) {
+		for (const slot of wave?.reviewers ?? []) {
+			if (slot.worker) recorded.add(slot.worker);
+			for (const previous of slot.history ?? []) recorded.add(previous.worker);
+		}
+	}
+	for (const retry of a.formatRetryHistory) {
+		recorded.add(retry.oldWorker);
+		recorded.add(retry.newWorker);
+	}
+	for (const worker of [...a.workers, ...a.context.telemetry]) recorded.add(worker.worker);
+	for (const replacement of s.replacements ?? []) {
+		for (const key of ["oldOwner", "newOwner", "oldWorker", "newWorker"])
+			recorded.add(replacement[key]);
+	}
+	return recorded;
+}
+function serialReplacement(s, a, slot, worker) {
+	if (a.wave.mode !== "serial") return;
+	reviewOpen(a);
+	ensure(slot.worker, "vacant review slot cannot be replaced");
+	ensure(!recordedReviewWorkers(s, a).has(worker), "replacement needs a fresh reviewer");
+}
 function verifyReview(root, a, packet) {
+	reviewOpen(a);
 	const slot = slots(a).find((r) => r.id === packet.id);
 	ensure(slot, "unregistered review");
 	verifyPacket(root, a.head, slot, packet);
@@ -113,8 +146,9 @@ function verifyPacket(root, head, slot, packet) {
 		}
 	}
 }
-function openWave(a, id, reviewers) {
+function openWave(a, id, reviewers, mode) {
 	a.wave = {
+		...(mode ? { mode } : {}),
 		id,
 		head: a.head,
 		reviewers: reviewers.map((reviewer) => ({ ...reviewer, packet: null })),
@@ -183,53 +217,52 @@ function supersedeReview(root, s, a, input) {
 	);
 	const reviewers = new Map(input.reviewers.map((reviewer) => [reviewer.id, reviewer]));
 	ensure(reviewers.size === input.reviewers.length, "duplicate reviewer slot");
+	const serial = wave.mode === "serial";
 	ensure(
-		new Set(input.reviewers.map((reviewer) => reviewer.worker)).size === reviewers.size,
-		"duplicate reviewer worker",
+		serial
+			? input.reviewers.every((reviewer) => reviewer.worker === null)
+			: input.reviewers.every((reviewer) => typeof reviewer.worker === "string") &&
+					new Set(input.reviewers.map((reviewer) => reviewer.worker)).size === reviewers.size,
+		serial ? "replacement workers must match review mode" : "duplicate reviewer worker",
 	);
 	ensure(
 		reviewers.size === wave.reviewers.length &&
 			wave.reviewers.every((slot) => reviewers.has(slot.id)),
 		"replacement reviewer roles must match obsolete wave",
 	);
-	const recordedWorkers = new Set([s.owner, a.worker]);
-	for (const prior of [wave, ...a.waveHistory]) {
-		for (const slot of prior.reviewers ?? []) {
-			recordedWorkers.add(slot.worker);
-			for (const previous of slot.history ?? []) recordedWorkers.add(previous.worker);
-		}
-	}
-	for (const retry of a.formatRetryHistory) {
-		recordedWorkers.add(retry.oldWorker);
-		recordedWorkers.add(retry.newWorker);
-	}
-	for (const worker of [...a.workers, ...a.context.telemetry]) recordedWorkers.add(worker.worker);
-	for (const replacement of s.replacements ?? []) {
-		recordedWorkers.add(replacement.oldOwner);
-		recordedWorkers.add(replacement.newOwner);
-		recordedWorkers.add(replacement.oldWorker);
-		recordedWorkers.add(replacement.newWorker);
-	}
+	const recordedWorkers = recordedReviewWorkers(s, a);
 	ensure(
-		input.reviewers.every((reviewer) => !recordedWorkers.has(reviewer.worker)),
+		input.reviewers.every(
+			(reviewer) => reviewer.worker === null || !recordedWorkers.has(reviewer.worker),
+		),
 		"supersede needs fresh reviewer workers",
 	);
 	const carried = [];
 	const blocked = [];
 	const packetless = wave.reviewers.filter((slot) => !slot.packet);
-	if (packetless.length) {
+	// Serial retirement covers every actual current reviewer, even one with a
+	// packet. Vacancies retain roles but have never owned native sessions.
+	const stopRequired = serial ? wave.reviewers.filter((slot) => slot.worker) : packetless;
+	if (stopRequired.length) {
 		ensure(input.stopped, "current stopped proof required for packetless reviewer slots");
 		ensure(input.stopped.executor === s.executor, "supersede stopped proof executor mismatch");
 		const proved = new Set(input.stopped.sessions.map((session) => session.id));
 		ensure(
 			proved.size === input.stopped.sessions.length &&
-				proved.size === packetless.length &&
-				packetless.every((slot) => proved.has(slot.worker)),
-			"stopped proof must match the current packetless reviewer workers",
+				proved.size === stopRequired.length &&
+				stopRequired.every((slot) => proved.has(slot.worker)),
+			serial
+				? "stopped proof must match the current required reviewer workers"
+				: "stopped proof must match the current packetless reviewer workers",
 		);
 		verifyArtifact(root, input.stopped.evidence);
 	} else {
-		ensure(!input.stopped, "stopped proof is only for packetless reviewer slots");
+		ensure(
+			!input.stopped,
+			serial
+				? "stopped proof is only for required reviewer workers"
+				: "stopped proof is only for packetless reviewer slots",
+		);
 	}
 	const grouped = new Map(a.obligations.map((entry) => [entry.invariant, entry]));
 	for (const slot of wave.reviewers) {
@@ -280,6 +313,9 @@ function supersedeReview(root, s, a, input) {
 		carried,
 		blocked,
 		noPacket: packetless.map((slot) => slot.id),
+		...(serial
+			? { vacant: wave.reviewers.filter((slot) => !slot.worker).map((slot) => slot.id) }
+			: {}),
 		stopped: input.stopped,
 		disposition: null,
 	});
@@ -289,6 +325,7 @@ function supersedeReview(root, s, a, input) {
 		a,
 		input.wave,
 		wave.reviewers.map((slot) => reviewers.get(slot.id)),
+		wave.mode,
 	);
 	a.checkpoints.push({
 		head: a.head,
@@ -627,7 +664,7 @@ export function run(root, command, request, input = {}) {
 				...(s.active
 					? [
 							s.active.worker,
-							...(s.active.wave?.reviewers.map((r) => r.worker) || []),
+							...(s.active.wave?.reviewers.map((r) => r.worker).filter(Boolean) || []),
 							...s.active.workers.filter((w) => w.status === "active").map((w) => w.worker),
 						]
 					: []),
@@ -815,25 +852,46 @@ export function run(root, command, request, input = {}) {
 					acceptanceMap: input.acceptanceMap,
 					transitionTable: input.transitionTable,
 				};
-			} else if (command === "review-open") {
+			} else if (command === "review-open" || command === "review-open-serial") {
 				source(s, root);
 				ensure(a.phase === "review", "not a review phase");
+				ensure(!a.reconcileRequired, "reconcile native ownership before review dispatch");
+				const serial = command === "review-open-serial";
 				ensure(!a.wave || a.wave.aggregated, "previous wave incomplete");
 				ensure(!a.waveHistory.some((w) => w.id === input.wave), "wave already used");
 				ensure(
 					new Set(input.reviewers.map((r) => r.id)).size === input.reviewers.length &&
-						new Set(input.reviewers.map((r) => r.worker)).size === input.reviewers.length,
+						(serial ||
+							new Set(input.reviewers.map((r) => r.worker)).size === input.reviewers.length),
 					"duplicate reviewer slot/worker",
 				);
 				ensure(
 					input.reviewers.every((r) => r.worker !== s.owner && r.worker !== a.worker),
 					"reviews need fresh leaves",
 				);
-				openWave(a, input.wave, input.reviewers);
+				openWave(
+					a,
+					input.wave,
+					input.reviewers.map((r) => (serial ? { ...r, worker: null } : r)),
+					serial ? "serial" : undefined,
+				);
+			} else if (command === "review-bind") {
+				source(s, root);
+				reviewOpen(a);
+				ensure(a.wave.mode === "serial", "binding requires a serial review wave");
+				const slot = slots(a).find((r) => r.id === input.id);
+				ensure(slot && slot.worker === null && !slot.packet, "review slot is not vacant");
+				ensure(
+					slots(a).every((r) => !r.worker || (r.packet && r.packet.status !== "blocked")),
+					"finish the current serial reviewer before binding another",
+				);
+				ensure(!recordedReviewWorkers(s, a).has(input.worker), "binding needs a fresh reviewer");
+				slot.worker = input.worker;
 			} else if (command === "review-resume") {
 				source(s, root);
 				const slot = slots(a).find((r) => r.id === input.id);
 				ensure(slot && !a.wave.aggregated && a.wave.head === a.head, "review cannot resume");
+				serialReplacement(s, a, slot, input.newWorker);
 				ensure(
 					!slot.packet || slot.packet.status === "blocked",
 					"valid completed review cannot be replaced",
@@ -841,7 +899,8 @@ export function run(root, command, request, input = {}) {
 				verifyArtifact(root, input.stopped.evidence);
 				ensure(
 					input.stopped.executor === s.executor &&
-						input.stopped.sessions.some((w) => w.id === slot.worker),
+						input.stopped.sessions.some((w) => w.id === slot.worker) &&
+						(a.wave.mode !== "serial" || input.stopped.sessions.length === 1),
 					"old reviewer stopped proof required",
 				);
 				ensure(
@@ -858,6 +917,7 @@ export function run(root, command, request, input = {}) {
 				source(s, root);
 				const slot = slots(a).find((r) => r.id === input.id);
 				ensure(slot && !slot.packet && !a.wave.aggregated, "review not replaceable");
+				serialReplacement(s, a, slot, input.newWorker);
 				const key = `${a.wave.id}/${slot.id}`;
 				ensure(!a.formatRetries.includes(key), "one formatting replacement exhausted");
 				ensure(
@@ -881,6 +941,7 @@ export function run(root, command, request, input = {}) {
 				slot.packet = input.packet;
 			} else if (command === "aggregate") {
 				source(s, root);
+				reviewOpen(a);
 				ensure(a.wave.head === a.head && !a.wave.aggregated, "review wave HEAD changed/closed");
 				ensure(
 					slots(a).every((r) => r.packet && r.packet.status !== "blocked"),
@@ -1015,7 +1076,8 @@ export function run(root, command, request, input = {}) {
 
 export function reviewSchema(root, request, reviewId) {
 	const s = load(root, request),
-		a = current(s);
+		a = source(s, root);
+	reviewOpen(a);
 	const slot = slots(a).find((r) => r.id === reviewId);
 	ensure(slot, "review not registered");
 	return boundReview(slot, a.head);
