@@ -155,6 +155,8 @@ export const schemas = {
 	}),
 	replace: obj({ ...binding, newOwner: str(), newWorker: nullable(str()), stopped: stopped }),
 	"review-open": obj({ ...binding, wave: id, reviewers: arr(obj({ id: id, worker: str() }), 1) }),
+	"review-open-serial": obj({ ...binding, wave: id, reviewers: arr(obj({ id: id }), 5) }),
+	"review-bind": obj({ ...binding, id: id, worker: str() }),
 	"review-format-retry": obj({
 		...binding,
 		id: id,
@@ -166,7 +168,7 @@ export const schemas = {
 		...binding,
 		head: sha,
 		wave: id,
-		reviewers: arr(obj({ id: id, worker: str() }), 1),
+		reviewers: arr(obj({ id: id, worker: nullable(str()) }), 1),
 		reason: str(1500),
 		evidence: artifact,
 		stopped: nullable(stopped),
@@ -259,6 +261,8 @@ export function validate(value, schema, label = "packet") {
 	else if (schema.type === "null" && value !== null) fail("null required");
 }
 export function boundReview(slot, head) {
+	if (typeof slot.worker !== "string" || !slot.worker.length)
+		throw new Error("review slot has no actual worker binding");
 	const result = structuredClone(review);
 	result.properties.id = { const: slot.id };
 	result.properties.head = { const: head };
