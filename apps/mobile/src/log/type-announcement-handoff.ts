@@ -1,5 +1,5 @@
 import type { TypeFeedback } from "../../modules/project015-type-feedback/index.tsx";
-import { type AnnounceFn, announcementGapFor } from "./announcement-serializer.ts";
+import { type AnnouncementSerializer, announcementGapFor } from "./announcement-serializer.ts";
 
 export type TypeAnnouncementActivation = {
 	label: string;
@@ -9,9 +9,10 @@ export type TypeAnnouncementActivation = {
 };
 
 /** One Capture mount owns this event fence. No elapsed-time-only release. */
-export function createTypeAnnouncementHandoff(announce: AnnounceFn) {
+export function createTypeAnnouncementHandoff(announce: AnnouncementSerializer["announce"]) {
 	let live = true;
 	let enabled: boolean | null = null;
+	let generation = 0;
 	let pending: ReturnType<typeof setTimeout> | null = null;
 	let activations: TypeAnnouncementActivation[] = [];
 	const queue: { activation: TypeAnnouncementActivation; message: string }[] = [];
@@ -20,6 +21,7 @@ export function createTypeAnnouncementHandoff(announce: AnnounceFn) {
 		pending = null;
 	};
 	const clear = () => {
+		generation += 1;
 		stopTimer();
 		activations = [];
 		queue.length = 0;
@@ -43,7 +45,11 @@ export function createTypeAnnouncementHandoff(announce: AnnounceFn) {
 			if (!live || enabled !== true) return;
 			const batches = queue.splice(0);
 			activations = [];
-			for (const batch of batches) announce(batch.message);
+			// Ownership survives transfer: OFF invalidates even shared-queue work,
+			// and a later ON cannot revive a previous generation.
+			const transferredGeneration = generation;
+			const isEligible = () => live && enabled === true && generation === transferredGeneration;
+			for (const batch of batches) announce(batch.message, isEligible);
 		}, allowance);
 	}
 	return {

@@ -1,11 +1,20 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+	act,
+	cleanup,
+	cleanupAsync,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react-native";
 import { AccessibilityInfo, Platform, View } from "react-native";
 
-import { announcementGapFor } from "../../src/log/announcement-serializer.ts";
+import * as announcementSerializer from "../../src/log/announcement-serializer.ts";
 import { createTypeAnnouncementHandoff } from "../../src/log/type-announcement-handoff.ts";
 import { strings } from "../../src/strings/en.ts";
 import LogNew from "./new.tsx";
+
+const { announcementGapFor } = announcementSerializer;
 
 // Replace only the Android event transport. Caller scheduling, serializer,
 // committed UI and reset decisions execute. This does not emulate native TTS.
@@ -138,6 +147,94 @@ describe("A3.1 native Type feedback boundary", () => {
 		expect(announce).toHaveBeenCalledTimes(1);
 	});
 
+	test("OFF then ON invalidates transferred Type work behind cask speech without cancelling other owners", async () => {
+		const flush = ownFrames();
+		const subscribe = jest.spyOn(readerApi, "addEventListener").mockClear();
+		const announce = record();
+		const createSerializer = announcementSerializer.createAnnouncementSerializer;
+		const errors = jest.spyOn(console, "error");
+		let serializer!: ReturnType<typeof createSerializer>;
+		jest
+			.spyOn(announcementSerializer, "createAnnouncementSerializer")
+			.mockImplementation((deps) => {
+				serializer = createSerializer(deps);
+				return serializer;
+			});
+		const view = await mount();
+		try {
+			// This spy calls the REAL shared serializer; no fake handoff/queue.
+			const submitted = jest.spyOn(serializer, "announce");
+			const listener = subscribe.mock.calls.find(([name]) => name === "screenReaderChanged")?.[1];
+			if (!listener) throw new Error("Missing reader subscription");
+			const caskA = strings.flavorCaskLensAnnouncementTemplate
+				.replace("{cask}", () => strings.flavorCaskCabSauvignon)
+				.replace("{flavors}", () => "Red Berries, Grapes, Spice");
+			const caskB = strings.flavorCaskLensAnnouncementTemplate
+				.replace("{cask}", () => strings.flavorCaskPort)
+				.replace("{flavors}", () => "Chocolate, Berries, Plums");
+			const oldType = `${strings.logOriginRekeyAnnouncement} ${strings.logTypeDependentResetAnnouncement}`;
+			prepare();
+			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskCabSauvignon }));
+			flush();
+			fireEvent.press(screen.getByLabelText(strings.logTypeBourbon));
+			feedback(strings.logTypeBourbon);
+			settle(strings.logTypeBourbon);
+			// The Type batch has LEFT the handoff while cask A still owns the gap.
+			expect(submitted.mock.calls.map(([copy]) => copy)).toEqual([caskA, oldType]);
+			expect(announce.mock.calls.map(([copy]) => copy)).toEqual([caskA]);
+			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskPort }));
+			flush();
+			expect(submitted.mock.calls.map(([copy]) => copy)).toEqual([caskA, oldType, caskB]);
+			act(() => listener(false));
+			act(() => listener(true));
+			const remaining = announcementGapFor(caskA) - announcementGapFor(strings.logTypeBourbon);
+			expect(remaining).toBeGreaterThan(0);
+			act(() => jest.advanceTimersByTime(remaining - 1));
+			expect(announce.mock.calls.map(([copy]) => copy)).toEqual([caskA]);
+			act(() => jest.advanceTimersByTime(1));
+			expect(announce.mock.calls.map(([copy]) => copy)).toEqual([caskA, caskB]);
+			act(() => jest.advanceTimersByTime(announcementGapFor(caskB)));
+			expect(announce.mock.calls.map(([copy]) => copy)).toEqual([caskA, caskB]);
+			// A genuine new committed Type transition in the new session delivers.
+			fireEvent.press(screen.getByLabelText(strings.logTypeRum));
+			feedback(strings.logTypeRum);
+			settle(strings.logTypeRum);
+			act(() =>
+				jest.advanceTimersByTime(announcementGapFor(strings.logTypeDependentResetAnnouncement)),
+			);
+			expect(announce.mock.calls.map(([copy]) => copy)).toEqual([
+				caskA,
+				caskB,
+				strings.logTypeDependentResetAnnouncement,
+			]);
+			// Real page teardown still owns permanent cancellation of all queued work.
+			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskCabSauvignon }));
+			flush();
+			fireEvent.press(screen.getByLabelText(strings.logTypeScotch));
+			feedback(strings.logTypeScotch);
+			settle(strings.logTypeScotch);
+			expect(submitted.mock.calls.at(-1)?.[0]).toBe(strings.logTypeDependentResetAnnouncement);
+			await view.unmountAsync();
+			expect(announce.mock.calls.map(([copy]) => copy)).toEqual([
+				caskA,
+				caskB,
+				strings.logTypeDependentResetAnnouncement,
+				caskA,
+			]);
+		} finally {
+			try {
+				await view.unmountAsync();
+			} finally {
+				await cleanupAsync();
+				// React's awaited act still schedules a diagnostic microtask. This
+				// drains jobs only; it cannot fire or discard a product timeout.
+				jest.runAllTicks();
+				expect(jest.getTimerCount()).toBe(0);
+				expect(errors).not.toHaveBeenCalled();
+			}
+		}
+	});
+
 	test("feedback before the commit effect is retained; abandoned intent and teardown cannot add speech", () => {
 		const announce = jest.fn<(copy: string) => void>();
 		const owner = createTypeAnnouncementHandoff(announce);
@@ -154,7 +251,10 @@ describe("A3.1 native Type feedback boundary", () => {
 			]);
 			settle(strings.logTypeBourbon);
 			expect(announce.mock.calls).toEqual([
-				[`${strings.logOriginRekeyAnnouncement} ${strings.logTypeDependentResetAnnouncement}`],
+				[
+					`${strings.logOriginRekeyAnnouncement} ${strings.logTypeDependentResetAnnouncement}`,
+					expect.any(Function),
+				],
 			]);
 		} finally {
 			owner.cancel();

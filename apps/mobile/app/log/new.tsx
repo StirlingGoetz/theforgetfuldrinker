@@ -238,7 +238,9 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	);
 	useEffect(() => {
 		if (Platform.OS !== "android") return;
-		const owner = createTypeAnnouncementHandoff((message) => announcer.announce(message));
+		const owner = createTypeAnnouncementHandoff((message, isEligible) =>
+			announcer.announce(message, isEligible),
+		);
 		typeAnnouncementHandoff.current = owner;
 		let live = true;
 		let revision = 0;
