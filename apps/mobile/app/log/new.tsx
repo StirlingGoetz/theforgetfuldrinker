@@ -222,6 +222,39 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	useEffect(() => {
 		return () => announcer.cancel();
 	}, [announcer]);
+	// Type-reset speech must follow its selected/dependent React commit. Android
+	// then yields one owned frame before entering the existing page serializer;
+	// this is ordering, not an acknowledgment of native delivery or speech.
+	const [typeAnnouncementBatch, setTypeAnnouncementBatch] = useState<string[] | null>(null);
+	const typeAnnouncementHandoff = useRef<{
+		live: boolean;
+		frame: number | null;
+		queue: string[];
+	} | null>(null);
+	useEffect(() => {
+		const owner = { live: true, frame: null as number | null, queue: [] as string[] };
+		typeAnnouncementHandoff.current = owner;
+		return () => {
+			owner.live = false;
+			if (owner.frame !== null) cancelAnimationFrame(owner.frame);
+			owner.queue.length = 0;
+		};
+	}, []);
+	useEffect(() => {
+		if (Platform.OS !== "android" || typeAnnouncementBatch === null) return;
+		const owner = typeAnnouncementHandoff.current;
+		if (!owner) return;
+		// Preserve every independently committed transition while a frame waits.
+		owner.queue.push(...typeAnnouncementBatch);
+		if (owner.frame !== null) return;
+		owner.frame = requestAnimationFrame(() => {
+			owner.frame = null;
+			for (const message of owner.queue.splice(0)) {
+				if (!owner.live) break;
+				announcer.announce(message);
+			}
+		});
+	}, [typeAnnouncementBatch, announcer]);
 	// Cask-complete flavors (2026-10-31): the ONE composed SR announcement per
 	// cask-lens activation commit — null→cask AND cask→cask alike (the
 	// 2026-11-01 audit: a lens switch must announce the newly shown lens too).
@@ -769,10 +802,9 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		if (preselectedOrigin !== null) markTouched("origin");
 		setSelectedOrigin(preselectedOrigin === null ? [] : [originIdFromLabel(preselectedOrigin)]);
 		setDistilleryFilterKey(nextType);
-		// Announce fire ORDER preserved (re-key copy before the reset enumeration);
-		// the serializer captures both into one articulated sequence (ADV-3.4-02).
+		const announcements: string[] = [];
 		if (clearedSelectedOrigin) {
-			announcer.announce(strings.logOriginRekeyAnnouncement);
+			announcements.push(strings.logOriginRekeyAnnouncement);
 		}
 		if (resetDependencies) {
 			resetDistilleryPicker();
@@ -787,7 +819,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		if (nextType === "other") setTypesExpanded(true);
 		if (nextType === null) setTypesExpanded(false);
 		if (resetDependencies) {
-			announcer.announce(strings.logTypeDependentResetAnnouncement);
+			announcements.push(strings.logTypeDependentResetAnnouncement);
 		}
 		// Advisory remediation ADV-3.4-03 (A11Y-3.4-02): a seeded preselection on
 		// the otherwise-SILENT path (e.g. first-ever null→irish) names itself
@@ -797,7 +829,11 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		// reset enumeration) the seed is SUPPRESSED — the paired copy already
 		// covers origin context; never triple-announce.
 		if (preselectedOrigin !== null && typeChanged && !clearedSelectedOrigin && !resetDependencies) {
-			announcer.announce(`${strings.logOriginLabel}: ${preselectedOrigin}`);
+			announcements.push(`${strings.logOriginLabel}: ${preselectedOrigin}`);
+		}
+		if (announcements.length > 0) {
+			if (Platform.OS === "android") setTypeAnnouncementBatch(announcements);
+			else for (const message of announcements) announcer.announce(message);
 		}
 	};
 
