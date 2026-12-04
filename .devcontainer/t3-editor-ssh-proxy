@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Bridge OpenSSH proxy stdio to the container's loopback SSH server."""
+
+from contextlib import suppress
+import os
+import socket
+import sys
+import threading
+
+
+def forward_input(connection):
+    try:
+        while chunk := os.read(sys.stdin.fileno(), 65536):
+            connection.sendall(chunk)
+        connection.shutdown(socket.SHUT_WR)
+    except OSError:
+        with suppress(OSError):
+            connection.shutdown(socket.SHUT_RDWR)
+
+
+with socket.create_connection(("127.0.0.1", 22), timeout=5) as connection:
+    connection.settimeout(None)
+    threading.Thread(target=forward_input, args=(connection,), daemon=True).start()
+    while chunk := connection.recv(65536):
+        sys.stdout.buffer.write(chunk)
+        sys.stdout.buffer.flush()
