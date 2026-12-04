@@ -1160,6 +1160,19 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 					) : null}
 				</View>
 
+				{/* Story 3.3 own-catalog autocomplete row: mounted ONLY when narrowed
+			suggestions exist and the distillery sheet is closed (hidden-when-empty is
+			an unmount — zero dead UI). Normal-flow sibling directly ABOVE the pinned
+			verdict bar (2026-11-28 build-23 overlap fix: it used to be an absolute
+			bottom overlay that painted over the save controls in both keyboard
+			states), so it can never collide with the bar. */}
+				{suggestionsVisible ? (
+					<ExpressionAutocompleteRow
+						suggestions={expressionSuggestions}
+						onSelect={handleExpressionSuggestionSelect}
+					/>
+				) : null}
+
 				{/* Story 3.9: the pinned verdict bar — chrome flush below the scroll
 				(hairline separator). No Save button, no confirmation, no summary: the
 				tapped verdict IS the whole save (FR-8). The inline Quiet Error is the
@@ -1189,16 +1202,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 						testID="log-flow-verdict-selector"
 					/>
 				</View>
-
-				{/* Story 3.3 own-catalog autocomplete row: mounted ONLY when narrowed
-			suggestions exist and the distillery sheet is closed (hidden-when-empty is
-			an unmount — zero dead UI). */}
-				{suggestionsVisible ? (
-					<ExpressionAutocompleteRow
-						suggestions={expressionSuggestions}
-						onSelect={handleExpressionSuggestionSelect}
-					/>
-				) : null}
 			</KeyboardAvoidingView>
 		</View>
 	);

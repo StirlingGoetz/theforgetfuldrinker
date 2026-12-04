@@ -98,6 +98,57 @@ async function flushSeamRead(): Promise<void> {
 	await act(async () => {});
 }
 
+// Serialized-tree helpers for the in-flow placement regression (3.3-DEV-002).
+// RNTL has no native layout: this proves SOURCE structure only — the suggestion
+// row is a normal-flow sibling above the pinned verdict bar, never an
+// absolutely-positioned bottom overlay. Native geometry/AT stay device evidence.
+interface SerializedNode {
+	readonly type?: string;
+	readonly props: {
+		readonly testID?: string;
+		readonly style?: unknown;
+		readonly [key: string]: unknown;
+	};
+	readonly children?: ReadonlyArray<SerializedNode | string> | null;
+}
+
+function isSerializedNode(value: unknown): value is SerializedNode {
+	return typeof value === "object" && value !== null && "props" in value;
+}
+
+function findSerializedNode(value: unknown, testID: string): SerializedNode | null {
+	if (Array.isArray(value)) {
+		for (const child of value) {
+			const found = findSerializedNode(child, testID);
+			if (found) return found;
+		}
+		return null;
+	}
+	if (!isSerializedNode(value)) return null;
+	if (value.props.testID === testID) return value;
+	return findSerializedNode(value.children, testID);
+}
+
+function findSerializedParent(value: unknown, target: SerializedNode): SerializedNode | null {
+	if (Array.isArray(value)) {
+		for (const child of value) {
+			const found = findSerializedParent(child, target);
+			if (found) return found;
+		}
+		return null;
+	}
+	if (!isSerializedNode(value)) return null;
+	if (Array.isArray(value.children) && value.children.includes(target)) return value;
+	return findSerializedParent(value.children, target);
+}
+
+/** Index of the direct child subtree containing `testID`, or -1. */
+function directChildIndexFor(node: SerializedNode | null, testID: string): number {
+	const children = node?.children ?? [];
+	if (!Array.isArray(children)) return -1;
+	return children.findIndex((child) => findSerializedNode(child, testID) !== null);
+}
+
 function resetFocusedCapture(): void {
 	__control.reset();
 	__control.focus("root");
@@ -299,6 +350,56 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 			}
 		},
 	);
+
+	test("3.3-DEV-002 [P0] suggestion row flows directly above the pinned verdict bar and never overlays it (2026-11-28 build-23 overlap fix)", async () => {
+		// Regression: the row used to be `position:"absolute", bottom:0`, painting
+		// OVER the pinned verdict bar (device build 23: keyboard-open suggestion band
+		// y1567-1711 vs verdict y1462-1650; keyboard-closed y2836-2980 vs
+		// y2731-2919). The row must be a normal-flow sibling ordered body →
+		// suggestions → verdict bar so neither keyboard state can overlap the save
+		// controls. Source-structure proof only; native geometry stays device evidence.
+		render(<LogNew />);
+		const input = screen.getByTestId("log-flow-expression-input");
+		const user = userEvent.setup();
+		await flushSeamRead();
+		await user.clear(input);
+		await user.type(input, "1");
+		await screen.findByTestId("log-flow-expression-suggestions");
+		const tree = screen.toJSON() as unknown;
+		const viewport = findSerializedNode(tree, "log-flow-keyboard-viewport");
+		const suggestions = findSerializedNode(tree, "log-flow-expression-suggestions");
+		const verdictBar = findSerializedNode(tree, "log-flow-verdict-bar");
+		expect(viewport).not.toBeNull();
+		expect(suggestions).not.toBeNull();
+		expect(verdictBar).not.toBeNull();
+		const row = findSerializedParent(tree, suggestions as SerializedNode);
+		expect(row).not.toBeNull();
+		if (!row || !viewport || !verdictBar || !suggestions) {
+			throw new Error("in-flow placement census could not resolve the capture layout");
+		}
+		// The row participates in layout: no absolute pin and no bottom offset.
+		const rowStyle = (StyleSheet.flatten(row.props.style as never) ?? {}) as {
+			position?: string;
+			bottom?: number;
+		};
+		expect(rowStyle.position).toBeUndefined();
+		expect(rowStyle.bottom).toBeUndefined();
+		// It is a direct normal-flow child of the single keyboard viewport, and the
+		// pinned verdict bar remains its sibling (never a descendant of the row).
+		expect(findSerializedParent(tree, row)).toBe(viewport);
+		expect(findSerializedParent(tree, verdictBar)).toBe(viewport);
+		// Sibling order is body → suggestions → verdict bar: the row sits ABOVE the
+		// bar, so it can never paint over the save gesture.
+		const suggestionIndex = directChildIndexFor(viewport, "log-flow-expression-suggestions");
+		const verdictIndex = directChildIndexFor(viewport, "log-flow-verdict-bar");
+		expect(suggestionIndex).toBeGreaterThanOrEqual(0);
+		expect(verdictIndex).toBeGreaterThanOrEqual(0);
+		expect(suggestionIndex).toBeLessThan(verdictIndex);
+		// Horizontal scrolling + tap persistence remain on the row's ScrollView.
+		const scroll = screen.getByTestId("log-flow-expression-suggestions");
+		expect(scroll.props.horizontal).toBe(true);
+		expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
+	});
 
 	test("3.3-A11Y-001 [P0] first type selection PRESERVES a typed expression and stays silent; an empty-form first selection stays silent (2026-11-04 defect report re-pin)", async () => {
 		// 2026-11-04 founder defect report: the null→first-type arm used to

@@ -109,3 +109,13 @@ cell stays byte-pinned as a never-render/never-announce tombstone. Affected old 
 render and copy-consumption expectations follow this explicit amendment.
 Root DOX owns these paths; its two affected contracts are reconciled, with no child
 boundary/index change. Story acceptance, native speech and candidate checks stay open.
+
+The 2026-11-28 build-23 bottling-suggestion/pinned-verdict-bar overlap repair is a
+separate bounded fix: `expression-autocomplete.tsx`'s row was `position:"absolute",
+bottom:0` and painted over the verdict bar in both keyboard states. The row is now
+normal-flow chrome directly above the bar (page order body → suggestions → verdictBar),
+the redundant nested KeyboardAvoidingView was removed, and the 44pt/48dp floors,
+horizontal scrolling, persist-taps and sheet-versus-bar isolation are unchanged.
+`expression-autocomplete.render.test.tsx` 3.3-DEV-002 is the focused regression: RED on
+the old absolute style (`Received: "absolute"`), GREEN after the fix. Native candidate
+geometry/tap acceptance remains pending; none is claimed here.
