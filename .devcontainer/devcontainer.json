@@ -38,6 +38,7 @@
     "source=forgetfuldrinker-opencode-config,target=/home/node/.config/opencode,type=volume",
     "source=forgetfuldrinker-opencode-data,target=/home/node/.local/share/opencode,type=volume",
     "source=forgetfuldrinker-t3-state,target=/home/node/.t3,type=volume",
+    "source=015-t3-editor-ssh,target=/var/lib/t3-editor-ssh,type=volume,readonly",
     "source=fd-github-creds,target=/home/node/.credentials,type=volume",
     "source=015-pnpm-store,target=/home/node/.local/share/pnpm/store,type=volume",
     "source=015-vscode-extensions,target=/home/node/.vscode-server/extensions,type=volume",

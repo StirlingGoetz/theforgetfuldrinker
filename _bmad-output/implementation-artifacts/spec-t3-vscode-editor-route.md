@@ -28,6 +28,8 @@ The installed T3 Code build discovers the loopback port 22 listener and advertis
 
 ## Restart and replacement
 
+The durable image and restart procedure are described in [the persistence spec](spec-t3-editor-ssh-persistence.md). The original pilot procedure follows.
+
 The current container stores its SSH package, service config, and keys in its writable layer. The lifecycle starts T3 only. To reactivate SSH after a stop and start of the same container, select its verified Docker ID and run this once when the listener is absent:
 
 ```powershell

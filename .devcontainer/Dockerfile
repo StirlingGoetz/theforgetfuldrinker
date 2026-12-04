@@ -264,6 +264,86 @@ RUN printf '%s\n' \
     && chmod 700 /home/node/.t3 \
     && chmod -R a+rX "${COREPACK_HOME}"
 
+# Install from the existing Debian snapshot. Discard package-generated host
+# identities in the same layer. The runtime receives its identity read-only.
+RUN apt-get -o Acquire::Check-Valid-Until=false update \
+    && apt-get install -y --no-install-recommends openssh-server \
+    && rm -f /etc/ssh/ssh_host_* \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --chmod=0644 <<'SSH_CONFIG' /etc/ssh/sshd_config
+AddressFamily inet
+Port 22
+ListenAddress 127.0.0.1
+PidFile /run/t3-vscode-sshd.pid
+HostKey /var/lib/t3-editor-ssh/ssh_host_ed25519_key
+AuthorizedKeysFile /var/lib/t3-editor-ssh/authorized_keys
+AllowUsers node@127.0.0.1
+PermitRootLogin no
+UsePAM yes
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowAgentForwarding no
+AllowStreamLocalForwarding no
+AllowTcpForwarding local
+PermitOpen 127.0.0.1:* localhost:* [::1]:*
+GatewayPorts no
+X11Forwarding no
+PermitTunnel no
+Subsystem sftp internal-sftp
+SSH_CONFIG
+COPY --chmod=0555 <<'SSH_PROXY' /usr/local/bin/t3-editor-ssh-proxy
+#!/usr/bin/env python3
+"""Bridge OpenSSH proxy stdio to the container's loopback SSH server."""
+
+import contextlib
+import os
+import socket
+import sys
+import threading
+
+
+def forward_input(connection):
+    try:
+        while chunk := os.read(sys.stdin.fileno(), 65536):
+            connection.sendall(chunk)
+        connection.shutdown(socket.SHUT_WR)
+    except OSError:
+        with contextlib.suppress(OSError):
+            connection.shutdown(socket.SHUT_RDWR)
+
+
+with socket.create_connection(("127.0.0.1", 22), timeout=5) as connection:
+    connection.settimeout(None)
+    threading.Thread(target=forward_input, args=(connection,), daemon=True).start()
+    while chunk := connection.recv(65536):
+        sys.stdout.buffer.write(chunk)
+        sys.stdout.buffer.flush()
+SSH_PROXY
+COPY --chmod=0555 <<'EDITOR_ENTRYPOINT' /usr/local/bin/t3-editor-entrypoint
+#!/usr/bin/bash
+set -euo pipefail
+
+if [[ "$#" == 3 && "$1" == /usr/bin/bash &&
+      "$2" == /workspace/.devcontainer/post-start.sh && "$3" == --foreground ]]; then
+  state=/var/lib/t3-editor-ssh
+  if [[ ! -s "$state/authorized_keys" || ! -r "$state/authorized_keys" ]] ||
+      ! /usr/bin/sudo -n /usr/bin/test -s "$state/ssh_host_ed25519_key"; then
+    printf '%s\n' 'T3 editor SSH: identity is not provisioned; starting T3 without SSH.' >&2
+  elif ! /usr/bin/sudo -n /usr/bin/install -d -m 0755 /run/sshd ||
+      ! /usr/bin/sudo -n /usr/sbin/sshd -t ||
+      ! /usr/bin/sudo -n /usr/sbin/sshd; then
+    printf '%s\n' 'T3 editor SSH: service did not start; continuing with T3.' >&2
+  fi
+fi
+
+exec /usr/local/bin/docker-entrypoint.sh "$@"
+EDITOR_ENTRYPOINT
+RUN bash -n /usr/local/bin/t3-editor-entrypoint \
+    && python3 -c 'from pathlib import Path; p = Path("/usr/local/bin/t3-editor-ssh-proxy"); compile(p.read_text(), str(p), "exec")'
+
 LABEL org.opencontainers.image.title="forgetfuldrinker-dev-container" \
       org.opencontainers.image.description="Reproducible forgetfuldrinker TypeScript development environment" \
       devcontainer.workspace="015"
@@ -283,4 +363,5 @@ RUN --network=none \
     bash -lc 'set -euo pipefail; node /usr/local/share/codex-install-review/verify-codex-install.mjs "${CODEX_VERSION}" "$(command -v codex)"; observed="$(codex --version)"; test "$observed" = "codex-cli ${CODEX_VERSION}"'
 
 # Docker owns headless initialization and the T3 lifecycle.
+ENTRYPOINT ["/usr/local/bin/t3-editor-entrypoint"]
 CMD ["/usr/bin/bash", "/workspace/.devcontainer/post-start.sh", "--foreground"]
