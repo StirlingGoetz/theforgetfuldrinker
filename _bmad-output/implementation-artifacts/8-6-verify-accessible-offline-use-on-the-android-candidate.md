@@ -1,6 +1,6 @@
 # Story 8.6: Verify accessible, offline use on the Android candidate
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -119,3 +119,123 @@ horizontal scrolling, persist-taps and sheet-versus-bar isolation are unchanged.
 `expression-autocomplete.render.test.tsx` 3.3-DEV-002 is the focused regression: RED on
 the old absolute style (`Received: "absolute"`), GREEN after the fix. Native candidate
 geometry/tap acceptance remains pending; none is claimed here.
+
+### Build-24 native verification outcome (2026-12-05)
+
+Candidate: source `a5e0aa5d` (repair `2d3567f2` + versionCode 24; rebased to `d0b73775`
+on `origin/main` `f6e4d1ab`, story diff byte-identical), APK `6f54cdb2…`, AAB
+`f859ea70…`, certificate `710e7bd4…`, Hermes `60cce4eb…`. The container-side focused
+render and adjacent render receipts (26/26, 81/81), mobile typecheck and Biome results
+are source-structure proof only; they do not establish native geometry, speech or
+activation. Authoritative machine packet and reading index:
+`.git/private-beta-build-host/story86-native-20261128/continue-r400.RLTdvgq1/`
+`build24-acceptance-evidence.json` (sha256 `db995772…`) and `.md` (`e1559b29…`).
+
+Windows-host package `version24/native-win-20261204` (49/49 sums OK) and the supplemental
+`version24/c4-windows-visible-20261204` (5/5 sums OK) were reviewed by five fresh
+read-only leaves plus the BMAD equivalence decision and one fresh C4 reviewer:
+
+- **C1 — PASS** (4 verdict targets `111.33×62.67 dp`; suggestion parents `48.00 dp` high;
+  post-save XMLs match Disliked/Liked/Loved; bookkeeping findings only).
+- **C2 — PASS under the bounded alternative** (Back dismissal 16.239 s; opener ring
+  16.865–31.611 s / 14.746 s / 356 frames; Close 17.893–47.639 s / 29.746 s / 717
+  frames). The 0.542 s ringless + one ~41.5 ms Discard-entry transient is a recorded
+  non-blocking observation; the stricter reading would need a fresh Back acquisition.
+- **C3 — audible labels PASS** (audible “Discard changes” / “Keep editing” / repeat;
+  the discard-outcome sentence is unsupported and not credited).
+- **C4 — PASS** (supplemental continuous host capture; fresh independent BMAD reviewer,
+  not the prior C4/equivalence reviewer). Launcher→Capture: pointer over the focused
+  predicted-app icon from 11.1 s, launcher zoom/fade 16.879 s, Capture stable 17.061 s.
+  Opener→DistilleryPicker: pointer from 24.0 s, sheet fully open 27.424 s, scrim focus
+  27.39–35.88 s. Accessible Close: pointer inside the focused scrim from ~31.0 s, sheet
+  gone 35.939 s, opener ring restored 36.000 s and held to 67.5 s, same Capture screen
+  and no selection. Single take: 3339 frames / 105.000 s, monotonic PTS, max gap 90.9 ms,
+  no cut/splice. `c4-before` (17f2b70a…) is the launcher; `c4-after` (63d10bd3…) is
+  Capture with the opener and no sheet/picker nodes; the after dump is byte-identical to
+  the earlier C2 finals, so it is state-consistent but not independent C4 evidence, and
+  no open-picker hierarchy exists. The click train is not pixel-resolvable (no per-tap
+  pulse; constant blue halo); double-click input rests on the `run.json` attestation, not
+  an input/accessibility event log. Undocumented late event: accessibility highlight
+  disappears ~68.1–68.5 s and the Accessibility-Suite notification dialog returns at
+  70.545 s and is still open on the final frame, outside the activation window.
+- **C5 — PASS within the synthetic-prefix/handwriting-unmeasured limit** (docked layout,
+  full suggestion band and all four verdict targets visible; verdict tap behaves as that
+  verdict).
+
+**Overlay-removal residual (not a waiver, not a removal claim).** The Windows pointer +
+persistent blue halo is visible in every sampled frame of the final segment
+(104.5–104.969697 s) and in the exact final frame, over the Accessibility-Suite
+Allow/Don’t allow area; no overlay-free or raw frame exists. `cleanup.json`’s process
+assertions are not visual proof and its `overlayVisualConfirmationPending:true` is
+accurate. The scratch AVD/emulator/recorders/Computer Use were released, shared ADB and
+baselines were untouched and physical commands are zero. Because the pointer/halo is a
+host capture artifact, not founder data, an app permission or retained device/test
+state, it is recorded as a named non-blocking AC4 cleanup-visual residual that the
+release judgment must weigh explicitly.
+
+AC disposition: **AC1 PENDING (native)** — no offline claim for code 24; the repair is
+layout-only and earlier evidence keeps its original attribution. **AC2 PARTIAL (native)**
+— C1/C2/C3/C4/C5 accepted within reviewed scope; full settings/recovery/announcement
+coverage and the release-judgment roll-up remain. **AC3 PENDING (native)** — container
+suites/typecheck only; background/resume and the full keyboard/navigation matrix remain
+host work (C5 covers the floating→docked layout/save arm). **AC4 PARTIAL (host)** — C4
+activation accepted; scratch resources destroyed; overlay-removal visual is not
+confirmed. Release, uploads, invitations and all native/provider/AT/spoken/ARM claims
+remain held; no release qualification is asserted.
+
+### File list
+
+- `AGENTS.md`
+- `_bmad-output/implementation-artifacts/8-6-readiness-map.json`
+- `_bmad-output/implementation-artifacts/8-6-verify-accessible-offline-use-on-the-android-candidate.md`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/test-artifacts/story-8-6-blocked-native-verification.md`
+- `_bmad-output/test-artifacts/test-design-progress-story-8-6.md`
+- `_bmad-output/test-artifacts/test-design/story-8-6-accessibility-oracles.md`
+- `_bmad-output/test-artifacts/test-design/story-8-6-fixture.json`
+- `_bmad-output/test-artifacts/test-design/story-8-6-host-request.md`
+- `_bmad-output/test-artifacts/test-design/story-8-6-native-carryovers.md`
+- `_bmad-output/test-artifacts/test-design/story-8-6-offline-oracles.md`
+- `_bmad-output/test-artifacts/test-design/story-8-6-spoken-inventory.md`
+- `_bmad-output/test-artifacts/test-design/story-8-6-transitions.md`
+- `_bmad-output/test-artifacts/test-design/test-design-story-8-6.md`
+- `apps/mobile/app.json`
+- `apps/mobile/app/(tabs)/catalog.tsx`
+- `apps/mobile/app/entry/[id]/edit-part2.render.test.tsx`
+- `apps/mobile/app/log/distillery-picker.render.test.tsx`
+- `apps/mobile/app/log/expression-autocomplete.render.test.tsx`
+- `apps/mobile/app/log/flavor-tagging.render.test.tsx`
+- `apps/mobile/app/log/new.tsx`
+- `apps/mobile/app/log/type-reset-order.render.test.tsx`
+- `apps/mobile/app/log/verdict-save.render.test.tsx`
+- `apps/mobile/app/settings-export-truth.render.test.tsx`
+- `apps/mobile/app/settings-matrices-part15.render.test.tsx`
+- `apps/mobile/app/settings-matrices-part3.render.test.tsx`
+- `apps/mobile/app/settings-matrices-part4.render.test.tsx`
+- `apps/mobile/app/settings.tsx`
+- `apps/mobile/modules/project015-accessibility-focus/AGENTS.md`
+- `apps/mobile/modules/project015-accessibility-focus/android/build.gradle`
+- `apps/mobile/modules/project015-accessibility-focus/android/src/main/AndroidManifest.xml`
+- `apps/mobile/modules/project015-accessibility-focus/android/src/main/java/expo/modules/project015accessibilityfocus/Project015AccessibilityFocusModule.kt`
+- `apps/mobile/modules/project015-accessibility-focus/expo-module.config.json`
+- `apps/mobile/modules/project015-accessibility-focus/index.ts`
+- `apps/mobile/modules/project015-accessibility-focus/package.json`
+- `apps/mobile/modules/project015-type-feedback/AGENTS.md`
+- `apps/mobile/modules/project015-type-feedback/android/build.gradle`
+- `apps/mobile/modules/project015-type-feedback/android/src/main/AndroidManifest.xml`
+- `apps/mobile/modules/project015-type-feedback/android/src/main/java/expo/modules/project015typefeedback/Project015TypeFeedbackModule.kt`
+- `apps/mobile/modules/project015-type-feedback/expo-module.config.json`
+- `apps/mobile/modules/project015-type-feedback/index.tsx`
+- `apps/mobile/modules/project015-type-feedback/package.json`
+- `apps/mobile/src/log/announcement-serializer.ts`
+- `apps/mobile/src/log/distillery-picker.tsx`
+- `apps/mobile/src/log/expression-autocomplete.tsx`
+- `apps/mobile/src/log/flavor-picker.render.test.tsx`
+- `apps/mobile/src/log/flavor-picker.tsx`
+- `apps/mobile/src/log/type-announcement-handoff.ts`
+- `apps/mobile/src/strings/content-cpins.part2.test.ts`
+- `apps/mobile/src/strings/en.ts`
+- `packages/ui-native/src/components/chip-group.atdd.render.test.tsx`
+- `packages/ui-native/src/components/chip-group.tsx`
+- `packages/ui-native/src/components/verdict-selector.render.test.tsx`
+- `packages/ui-native/src/components/verdict-selector.tsx`
