@@ -1,6 +1,6 @@
 # Story 8.6: Verify accessible, offline use on the Android candidate
 
-Status: review
+Status: done
 
 ## Story
 
@@ -129,7 +129,7 @@ render and adjacent render receipts (26/26, 81/81), mobile typecheck and Biome r
 are source-structure proof only; they do not establish native geometry, speech or
 activation. Authoritative machine packet and reading index:
 `.git/private-beta-build-host/story86-native-20261128/continue-r400.RLTdvgq1/`
-`build24-acceptance-evidence.json` (sha256 `db995772…`) and `.md` (`e1559b29…`).
+`build24-acceptance-evidence.json` (sha256 `7b5b27d0…`, amended superset of the originally-reviewed `db995772…`) and `.md` (`d3472701…`, superset of `e1559b29…`); the immutable C4 recording-tail answer is `c4-tail-overlay-answer.json` (`ade2d807…`) / `.md` (`bc5076d1…`).
 
 Windows-host package `version24/native-win-20261204` (49/49 sums OK) and the supplemental
 `version24/c4-windows-visible-20261204` (5/5 sums OK) were reviewed by five fresh
