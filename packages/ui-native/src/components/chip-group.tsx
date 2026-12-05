@@ -167,6 +167,9 @@ export function ChipGroup({
 				{recordedOptions.map((option) => (
 					<View
 						accessible={false}
+						importantForAccessibility={
+							Platform.OS === "android" ? "no-hide-descendants" : undefined
+						}
 						key={option.id}
 						testID={`chip-read-${option.id}`}
 						style={[styles.chip, styles.readChip]}

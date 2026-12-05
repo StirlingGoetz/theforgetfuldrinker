@@ -1,0 +1,43 @@
+{
+  "format": "forgetfuldrinker-backup",
+  "version": 1,
+  "exportedAt": "2026-11-20T10:00:00.000Z",
+  "entryCount": 2,
+  "entries": [
+    {
+      "id": "86000000-0000-4000-8000-000000000002",
+      "type": "other",
+      "distillery": "Example House",
+      "expression": "Example Lantern",
+      "name_override": null,
+      "origin": null,
+      "flavor_tags": ["flavor-honey"],
+      "slider_sweet_dry": 0.5,
+      "slider_light_full": 0,
+      "slider_smooth_punchy": null,
+      "verdict": "Liked",
+      "notes": "Example beta 100%_proof",
+      "price_paid": null,
+      "logged_at": "2026-11-20T09:00:00.000Z",
+      "activity_at": "2026-11-20T09:00:00.000Z"
+    },
+    {
+      "id": "86000000-0000-4000-8000-000000000001",
+      "type": "other",
+      "distillery": "Example Distillery",
+      "expression": "Example Amber",
+      "name_override": null,
+      "origin": null,
+      "flavor_tags": ["flavor-honey", "Example orchard", "flavor-retired-story86"],
+      "slider_sweet_dry": 0,
+      "slider_light_full": null,
+      "slider_smooth_punchy": 1,
+      "verdict": "Loved",
+      "notes": "Example alpha\nSecond example line",
+      "price_paid": "12.50",
+      "logged_at": "2026-11-20T08:00:00.000Z",
+      "activity_at": "2026-11-20T08:00:00.000Z"
+    }
+  ],
+  "meta": {"milestone_backup_suggestion_dismissed": "1"}
+}

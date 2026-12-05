@@ -10,29 +10,24 @@
 // I/O, no spinner or loading state; narrowing is synchronous per keystroke
 // (R-3.3-04/R-3.3-09 — no deferral primitive in the visible path). The row is
 // entirely UNMOUNTED when the catalog is empty or nothing matches (zero dead
-// UI), and renders above the keyboard through the 3.2 sheet ergonomics
-// pattern. Return/keyboard dismiss never clear the controlled value (no
-// clear-on-blur). Tap targets honor the 44pt platform floor; labels carry
+// UI), and sits in NORMAL FLOW directly above the pinned verdict bar inside the
+// page's single keyboard viewport (2026-11-28 build-23 overlap fix: the row was
+// previously `position:"absolute", bottom:0`, which painted it over the save
+// controls in both keyboard states). It is never an absolute/bottom overlay.
+// Return/keyboard dismiss never clear the controlled value (no
+// clear-on-blur). Tap targets honor the 44pt/48dp platform floor; labels carry
 // state — color is never the sole signal (NFR-12); internal IDs never appear
 // in rendered text or accessibility labels (F-7-5/F-7-9).
-import { colors, spacing } from "@forgetfuldrinker/design-tokens";
-import {
-	KeyboardAvoidingView,
-	Platform,
-	Pressable,
-	ScrollView,
-	StyleSheet,
-	Text,
-	TextInput,
-} from "react-native";
+import { colors, platformConstants, spacing } from "@forgetfuldrinker/design-tokens";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { strings } from "../strings/en.ts";
 
 /** Ratified consistency convention: expression free text caps at 80 chars at the input boundary. */
 export const EXPRESSION_TEXT_MAX = 80;
 
-/** Platform tap-target floor (44pt/48dp). */
-const MIN_TAP_TARGET = 44;
+/** Existing text-input floor; suggestion buttons use their platform minimum. */
+const INPUT_MIN_HEIGHT = 44;
 
 /**
  * Live narrowing is token-prefix-per-keystroke, synchronous, over the
@@ -113,16 +108,20 @@ export interface ExpressionAutocompleteRowProps {
 	readonly onSelect: (value: string) => void;
 }
 
-/** The own-catalog autocomplete row rendered above the keyboard per the authoritative page spec. */
+/** The own-catalog autocomplete row: normal-flow chrome directly above the pinned verdict bar. */
 export function ExpressionAutocompleteRow({
 	suggestions,
 	onSelect,
 }: ExpressionAutocompleteRowProps) {
+	const minimum =
+		Platform.OS === "android"
+			? platformConstants.tapTarget.minDp
+			: platformConstants.tapTarget.minPt;
+	// No nested KeyboardAvoidingView: the page's outer viewport owns avoidance,
+	// and a nested iOS `padding` KAV inside it would double-apply keyboard insets
+	// to this in-flow row (2026-11-28 build-23 overlap fix).
 	return (
-		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : undefined}
-			style={styles.row}
-		>
+		<View style={styles.row}>
 			<ScrollView
 				testID="log-flow-expression-suggestions"
 				horizontal
@@ -134,20 +133,20 @@ export function ExpressionAutocompleteRow({
 						accessibilityRole="button"
 						accessible
 						accessibilityLabel={name}
-						style={styles.suggestion}
+						style={[styles.suggestion, { minWidth: minimum, minHeight: minimum }]}
 						onPress={() => onSelect(name)}
 					>
 						<Text style={styles.suggestionText}>{name}</Text>
 					</Pressable>
 				))}
 			</ScrollView>
-		</KeyboardAvoidingView>
+		</View>
 	);
 }
 
 const styles = StyleSheet.create({
 	input: {
-		minHeight: MIN_TAP_TARGET,
+		minHeight: INPUT_MIN_HEIGHT,
 		paddingHorizontal: spacing["space-sm"],
 		backgroundColor: colors.bgSurface,
 		borderColor: colors.borderHairline,
@@ -160,14 +159,8 @@ const styles = StyleSheet.create({
 		borderColor: colors.borderHairline,
 		borderTopWidth: 1,
 		paddingVertical: spacing["space-2xs"],
-		position: "absolute",
-		left: 0,
-		right: 0,
-		bottom: 0,
 	},
 	suggestion: {
-		minWidth: MIN_TAP_TARGET, // remediation wave 1 (A11Y-3.3-04): 44pt floor on BOTH axes
-		minHeight: MIN_TAP_TARGET,
 		justifyContent: "center",
 		paddingHorizontal: spacing["space-sm"],
 	},

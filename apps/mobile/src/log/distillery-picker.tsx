@@ -10,7 +10,7 @@
 // second use exists) and never deep-importing shared internals. Fully offline by
 // construction: the corpus arrives as props from the validated bundled adapter +
 // own-record read seam — no network primitive, no runtime I/O, no spinner or
-// loading state. Tap targets honor the 44pt platform floor; color is never the
+// loading state. Tap targets honor the 44pt/48dp platform floor; color is never the
 // sole state signal (labels carry state). Sheet ergonomics (CR-3.2-02): rows
 // scroll and the sheet keyboard-avoids on iOS. Modal semantics (A11Y-3.2-04):
 // `accessibilityViewIsModal` pins the static arm; physical-assistive-tech focus
@@ -26,7 +26,8 @@
 // above the rows, so it is reachable the moment the Other path activates. The
 // sheet's own height stays bounded; the page renders it above the verdict bar so
 // the save gesture is never occluded.
-import { colors, spacing } from "@forgetfuldrinker/design-tokens";
+import { colors, platformConstants, spacing } from "@forgetfuldrinker/design-tokens";
+import type { Ref } from "react";
 import {
 	KeyboardAvoidingView,
 	Platform,
@@ -43,16 +44,9 @@ import { strings } from "../strings/en.ts";
 /** Ratified consistency convention: distillery free text caps at 80 chars at the input boundary. */
 export const DISTILLERY_FREE_TEXT_MAX = 80;
 
-/** Platform tap-target floor (44pt/48dp). */
-const MIN_TAP_TARGET = 44;
-
-/**
- * Bounded row-list height (six 44pt rows visible) so the ScrollView genuinely
- * scrolls when the merged pin+corpus overflow (CR-3.2-02).
- */
-const SHEET_ROWS_MAX_HEIGHT = MIN_TAP_TARGET * 6;
-
 export interface DistilleryPickerProps {
+	/** Capture retains the real native overlay identity through dismissal. */
+	readonly overlayRef?: Ref<View>;
 	/** Validated, type-filtered bundled corpus in artifact order (empty before any type selection). */
 	readonly bundledNames: readonly string[];
 	/** Own-record distillery names in seam first-seen order; pinned above the corpus, deduped. */
@@ -122,6 +116,7 @@ export function narrowDistilleryRows(
 }
 
 export function DistilleryPicker({
+	overlayRef,
 	bundledNames,
 	ownNames,
 	filterText,
@@ -139,12 +134,22 @@ export function DistilleryPicker({
 	// could not tell which box was the name). While Other is active the filter is
 	// hidden AND its stale text stops narrowing the rows, so the full list stays
 	// reachable; the page clears the text on activation.
+	const minTapTarget =
+		Platform.OS === "android"
+			? platformConstants.tapTarget.minDp
+			: platformConstants.tapTarget.minPt;
+	const targetStyle = { minHeight: minTapTarget, minWidth: minTapTarget };
 	const rows = narrowDistilleryRows(
 		mergeDistilleryRows(ownNames, bundledNames),
 		otherActive ? "" : filterText,
 	);
 	return (
-		<View testID="log-flow-distillery-overlay" style={styles.overlay}>
+		<View
+			ref={overlayRef}
+			collapsable={false}
+			testID="log-flow-distillery-overlay"
+			style={styles.overlay}
+		>
 			{/* The scrim is the sheet's dismissal surface: a full-area press target
 			    behind the panel, outside the modal semantics of the sheet itself.
 			    It is a REAL pointer target (never pointer-events:none) so a
@@ -166,7 +171,7 @@ export function DistilleryPicker({
 					<TextInput
 						testID="log-flow-distillery-filter"
 						accessibilityLabel={strings.logDistilleryFilterLabel}
-						style={styles.filterInput}
+						style={[styles.filterInput, targetStyle]}
 						value={filterText}
 						onChangeText={onFilterChange}
 						autoCorrect={false}
@@ -181,7 +186,7 @@ export function DistilleryPicker({
 					<TextInput
 						testID="log-flow-distillery-other-input"
 						accessibilityLabel={strings.logDistilleryOtherInputLabel}
-						style={styles.filterInput}
+						style={[styles.filterInput, targetStyle]}
 						value={otherText}
 						onChangeText={(next) => onOtherChange(next.slice(0, DISTILLERY_FREE_TEXT_MAX))}
 						maxLength={DISTILLERY_FREE_TEXT_MAX}
@@ -191,7 +196,7 @@ export function DistilleryPicker({
 				) : null}
 				<ScrollView
 					testID="log-flow-distillery-rows"
-					style={styles.rowsList}
+					style={{ maxHeight: minTapTarget * 6 }}
 					keyboardShouldPersistTaps="handled"
 				>
 					{rows.map((name) => (
@@ -201,7 +206,7 @@ export function DistilleryPicker({
 							accessible
 							accessibilityLabel={name}
 							accessibilityState={{ selected: name === selectedName }}
-							style={styles.row}
+							style={[styles.row, targetStyle]}
 							onPress={() => onSelect(name)}
 						>
 							<Text style={styles.rowText}>{name}</Text>
@@ -212,7 +217,7 @@ export function DistilleryPicker({
 						accessible
 						accessibilityLabel={strings.logDistilleryOtherOption}
 						accessibilityState={{ selected: otherActive }}
-						style={styles.row}
+						style={[styles.row, targetStyle]}
 						onPress={onOtherActivate}
 					>
 						<Text style={styles.rowText}>{strings.logDistilleryOtherOption}</Text>
@@ -247,11 +252,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: spacing["space-md"],
 		gap: spacing["space-2xs"],
 	},
-	rowsList: {
-		maxHeight: SHEET_ROWS_MAX_HEIGHT,
-	},
 	filterInput: {
-		minHeight: MIN_TAP_TARGET,
 		paddingHorizontal: spacing["space-sm"],
 		backgroundColor: colors.bgSurface,
 		borderColor: colors.borderHairline,
@@ -260,7 +261,6 @@ const styles = StyleSheet.create({
 		color: colors.textPrimary,
 	},
 	row: {
-		minHeight: MIN_TAP_TARGET,
 		justifyContent: "center",
 		paddingHorizontal: spacing["space-sm"],
 	},

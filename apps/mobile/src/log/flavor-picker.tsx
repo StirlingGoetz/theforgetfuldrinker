@@ -47,7 +47,7 @@
 // (the glyph is decorative). Design tokens only; amber stays commitment-only.
 import { colors, platformConstants, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { SectionLabel } from "@forgetfuldrinker/ui-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { CASK_LENS } from "../data/flavor-casks.ts";
@@ -80,7 +80,7 @@ export interface FlavorPickerProps {
 	/** The caller-owned flavor-ID selection (held unknown/retired ids ride verbatim). */
 	readonly selectedValues: readonly string[];
 	readonly onSelectionChange: (values: string[]) => void;
-	/** Fires on EVERY cask-lens state change: the cask id on activation, null on clear. */
+	/** Reports lens changes; Android registers committed changes for owned FIFO delivery. */
 	readonly onCaskLensChange?: (caskId: string | null) => void;
 	testID?: string;
 }
@@ -143,6 +143,42 @@ export function FlavorPicker({
 	const tapTargetMin = resolveFlavorTapTarget(Platform.OS === "ios" ? "ios" : "android");
 	const [query, setQuery] = useState("");
 	const [activeCaskId, setActiveCaskId] = useState<string | null>(null);
+	const committedCask = useRef<string | null>(null);
+	const handoff = useRef<{
+		live: boolean;
+		frame: number | null;
+		queue: Array<() => void>;
+	} | null>(null);
+
+	useEffect(() => {
+		const owner = { live: true, frame: null as number | null, queue: [] as Array<() => void> };
+		handoff.current = owner;
+		return () => {
+			owner.live = false;
+			if (owner.frame !== null) cancelAnimationFrame(owner.frame);
+			owner.queue.length = 0;
+		};
+	}, []);
+
+	useEffect(() => {
+		if (Platform.OS !== "android" || committedCask.current === activeCaskId) return;
+		committedCask.current = activeCaskId;
+		const owner = handoff.current;
+		if (!owner || !onCaskLensChange) return;
+		// Register only committed selected/grid transitions. Capture each one,
+		// including silent clears, so later commits cannot replace its payload.
+		owner.queue.push(() => onCaskLensChange(activeCaskId));
+		if (owner.frame !== null) return;
+		// This yields beyond the React commit; it does not acknowledge native
+		// mount/event delivery or TalkBack speech completion.
+		owner.frame = requestAnimationFrame(() => {
+			owner.frame = null;
+			for (const deliver of owner.queue.splice(0)) {
+				if (!owner.live) break;
+				deliver();
+			}
+		});
+	}, [activeCaskId, onCaskLensChange]);
 
 	const labelById = useMemo(
 		() => new Map(flavorOptions.options.map((option) => [option.id, option.label])),
@@ -231,9 +267,9 @@ export function FlavorPicker({
 	const toggleCask = (caskId: string) => {
 		const next = activeCaskId === caskId ? null : caskId;
 		setActiveCaskId(next);
-		// The transition is REPORTED here; the announcement itself is the page's
-		// (composed once per false→true commit through its serializer).
-		onCaskLensChange?.(next);
+		// Android reports from the committed transition above. Preserve the
+		// existing input-time callback on iOS; both pages retain their serializer.
+		if (Platform.OS !== "android") onCaskLensChange?.(next);
 	};
 
 	const toggleFlavor = (id: string) => {

@@ -458,7 +458,7 @@ export default function CatalogScreen() {
 			{...({ corpusCount: performanceReady ? rows.length : undefined } as object)}
 		>
 			<View accessible={false} style={styles.searchUnit}>
-				<Text accessible={false} style={styles.searchIcon}>
+				<Text accessible={false} importantForAccessibility="no" style={styles.searchIcon}>
 					{strings.catalogSearchGlyph}
 				</Text>
 				<TextInput

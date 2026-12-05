@@ -1,0 +1,38 @@
+# Story 8.6 native carryover trace
+
+Planning reconciliation, AC3/E8-R06,R09. Every current native test **NOT RUN**.
+`verified` below qualifies record/dependency facts only; `pending` means required
+native observation is absent; `not applicable` names a specific excluded/retired
+obligation with its reason. Completion of an antecedent never grants native credit.
+Sources are selected `e01ce562c67c9b314415bd1b78f64f9edefe70e8` unless stated.
+Owning story records live in `_bmad-output/implementation-artifacts/`; use exact
+numbered story titles in readiness map and the source names below. Root contracts
+supersede obsolete historical UI inventory; no earlier receipt is rewritten.
+
+| Carryover / targeted source | Disposition and retained evidence limit | Fresh proving cases / remaining boundary |
+|---|---|---|
+| 3.1 shell/type cascade; 3.2 distillery picker; 3.3 expression autocomplete; 3.4 adaptive origin | pending. Done statuses verified from first12 lines of each selected record; root current picker/identity fixes preserve first-type identity and sheet keyboard dismissal. Prior native modal focus-return/speech gaps remain | A1–A5,A3.1–2,T1/T4: modal order/confinement/return, selected controls, first-choice vs destructive re-key, expression suggestion speech, every close path IME dismissal |
+| 3.5 closed-lexicon flavor tagging | pending for current search/cask/custom/selection speech and target geometry. Root flavor contract supersedes old expander behavior | A3.3,A4/A5,T1: user cask once, search/custom silence, keyboard tile activation. Old M9 expander requirement not applicable: permanently retired UI, no expander-native pass claimed |
+| 3.6 unset-by-default intensity sliders, AC2/5; root Intensity | pending. Render/real-store null/zero/midpoint does not prove native drag/scroll/actions/speech | A2/A4/A5,T1/T6: unset vs0 vs0.5, independent accessible increment/decrement, vertical scrolling, plain-language capture/edit and nonadjustable detail; no percentages |
+| 3.8 draft continuity/discard; root Draft | pending. Historical E3-A2 restart and discard observations retain original debug-source attribution only | T2–T4: values-only draft boundary/relaunch, silent restore, newer input retained, picker Back priority, root-context exit, discard suppression/rearm; complete form manifest |
+| 3.9 verdict-as-save/write failure | pending. Old save/TTS and component evidence do not prove code11 spoken confirmation or reduced-motion timing | O2,A3.4,A6,T1/T4: verdict labels4, reachable inset-safe bar, actual saved speech→navigation; native save failure/retry unavailable until safe real trigger exists, never injected |
+| E3-A3 native AT; `verification-epic3-at-pass.md`; sprint comments481–501 | pending. Historical matrix9/13 captured included visual/tree-only rows, cold-TTS race, elevated M7 and missing modal focus return; none is current-candidate spoken credit | A1–A3: new actual audio/traversal, origin-clearing re-key. M9 not applicable as retired; original elevated record remains unchanged. M13 VoiceOver not applicable to Android-only8.6 |
+| E3-A6 announcement inventory; sprint action and consolidation534–541 | pending. Inventory definition is antecedent, not an executed native pass | Entire A3 inventory and recovery rows; do not close E3-A3/E3-A6 ledger items in this leaf |
+| 4.2 live local search; 4.3 verdict filter; 4.4 query continuity/states; root Catalog | pending. Component query/filter/return tests are not native IME/All bounds or session-state proof | O3,A2/A4/A5,T1/T7: search with keyboard, filter states, **All width AND height**, no-results recovery, context/scroll return and fresh-launch reset; unsafe read failure individually unavailable |
+| 4.5 complete detail fresh read; 4.6 detail actions/missing; root Detail and later Delete | pending. Done records leave native AT/notes-copy gaps; historical two-action inventory superseded by shipped Delete-last root contract | A2/A4/A5,T7/T9: merged verdict/action semantics, read-only grouped flavors/sliders, notes copy, full identity scaling, fresh return, root/history Back and missing-entry recovery |
+| 4.7 full editability/type re-key; 4.8 save/cancel/interruption | pending. 4.8 table/COMP/SQLite prove lower-layer behavior only | T1/T2/T5/T6,A2–A5,O4: exact fields/caret/pinned Save, no-op/Keep/Discard/real-save, background and relevant nav/layout; native held-save-error speech individually unavailable without safe trigger |
+| 5.2 thresholds/states; 5.3 evidence-honesty claims; 5.4 claim→Catalog; root Palate | pending for native labels/targets/claim return. Lower-layer derivation is antecedent, not actual spoken/geometry proof | O5,T7,A2/A4/A5: near-empty2→Emerging3→near-empty2→restore3, exact fractions, claim filter All/supporting set. Full10+ state native coverage pending outside this bounded fixture, no borrowed qualification |
+| 7.1 setup; 7.2 auto snapshot; 7.3 change-folder; root Backup/R1 | pending. Historical adapter/local provider evidence does not qualify current SAF durability or spoken status | O6,T8,A3.5,A4/A5: actual local establishment, full bytes, one committed status, change/cancel retains prior state, silent auto/remount, old folder preserved. No crash/fsync/cloud/global provider guarantee |
+| 7.4 manual export; root R4/existing sheet caveat | pending. Sheet-level resolution is not saved-file proof; recipient delayed read/cache lifetime remains native boundary | O6,A3.6,A4/A5,T8: actual local complete file vs transient speech/cancel, raw bytes. No external share/mail target or recipient-retained-copy guarantee |
+| 7.5 validate/confirm/restore; root R2/R3/R4 | pending. Safe invalid/version/cancel/success are planned; composed tests do not prove native recovery speech | O6,A3.7–9,T8: full replace/reassurance/gate/success utterance, local picker. Unknown/unverified/transaction-fault panels individually unavailable natively absent safe trigger; retain lower-layer source proof separately |
+| 7.6 exhaustive Settings; E7-A1 action at sprint538–541 | pending. Done assembly/literal-truth tests do not close consolidated native AT inventory | A2–A5,T8: one status row utterance, restore gate/success/invalid plus native failure gaps named; About/privacy local, external mail distinctly out of offline claim. No E7-A1 ledger write |
+| 8.3 signed build; 8.5 actual data/update/encryption | verified dependency completion and root-bound equivalence, via readiness-map receipt hashes and done records; no8.5 fixes. Prior full-record native data results retain original source/command attribution | Candidate binding G1; ALL8.6 speech/geometry/offline/continuity results pending. No borrowed candidate-native AT, provider-wide, performance or release credit |
+| 8.4; E7-A4/E2-A1/E3-A1; RQ-4.1 | not applicable to new performance execution in8.6. Retained measured Pixel first-display/scroll results immutable; candidate equivalence UNKNOWN, interactive UNMEASURED, RQ-4.1 OPEN | Preserve explicit boundaries; x86_64 native functional observations never supply ARM interactive, store delivery or publish approval |
+
+When HOST returns, parent attaches case-specific evidence to each pending row and
+records verified/pending/not applicable with reasons. Unsafe fault panels remain
+named unavailable, not skipped-green. Independent sufficiency/evidence review owns
+whether a gap blocks acceptance. This trace creates no new waiver or gate.
+**HOST refinement within existing user scope**: product findings hold acceptance/
+rollout while safe independent valid AC paths continue; exact attempt/observer
+bounds and original/later receipt separation are in the draft HOST request.

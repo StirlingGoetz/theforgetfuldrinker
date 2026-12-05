@@ -841,7 +841,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		}
 	});
 
-	test("7.6-COMP-001 W46-10 [P0] ✓-never-alone: the word 'Backed up' carries the meaning in the announcement (the ✓ is decorative-adjacent — the utterance STARTS with the word-only title); the export transient's 'Copy saved ✓' and the State-C '✓ Record restored' cells ride the words (7.4/7.5 byte-green reruns; never a bare ✓ anywhere) — RED: the announcement still opens with the ✓ glyph", async () => {
+	test("7.6-COMP-001 W46-10 [P0] ✓-never-alone: the word 'Backed up' carries the meaning in the announcement (the ✓ is decorative-adjacent — the utterance STARTS with the word-only title); export stays silent without a destination receipt and State-C '✓ Record restored' rides the words (7.4/7.5 byte-green reruns; never a bare ✓ anywhere) — RED: the announcement still opens with the ✓ glyph", async () => {
 		mountRuntime(makeFakeMeta());
 		armHappyPathDoubles();
 		const announceSpy = jest
@@ -857,8 +857,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			expect(utterance.startsWith("Backed up")).toBe(true);
 			view.unmount();
 			runtimeAccess.setStoreRuntime(null);
-			// The export transient rerun (byte-green): "Copy saved ✓" rides the
-			// words — never a bare ✓ Text node anywhere on the page.
+			// Story 8.6: export settlement supplies no destination-save proof.
 			announceSpy.mockClear();
 			mountRuntime(makeFakeMeta());
 			armExporterDouble(["show-transient"]);
@@ -866,7 +865,8 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 			await act(async () => {});
 			await user().press(screen.getByRole("button", { name: EXPORT_CTA_LABEL }));
 			await act(async () => {});
-			expect(screen.queryByText(EXPORT_SAVED_LABEL)).not.toBeNull();
+			expect(screen.queryByText(EXPORT_SAVED_LABEL)).toBeNull();
+			expect(announceSpy).not.toHaveBeenCalled();
 			expect(screen.queryByText("✓")).toBeNull();
 			exportView.unmount();
 			runtimeAccess.setStoreRuntime(null);

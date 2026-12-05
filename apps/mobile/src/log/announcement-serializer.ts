@@ -34,8 +34,8 @@ export interface AnnouncementSerializerDeps {
 }
 
 export interface AnnouncementSerializer {
-	/** Lone/first announcement fires synchronously; bursts queue and serialize. */
-	announce(message: string): void;
+	/** Optional caller ownership is checked again at actual queued dispatch. */
+	announce(message: string, isEligible?: () => boolean): void;
 	/** Unmount cleanup: clears the pending timer and drops every queued message. */
 	cancel(): void;
 }
@@ -56,16 +56,18 @@ export function createAnnouncementSerializer(
 		deps.setTimer ?? ((callback, delayMs) => setTimeout(callback, delayMs));
 	const clearTimer: ClearTimerFn = deps.clearTimer ?? ((timer) => clearTimeout(timer));
 
-	const queue: string[] = [];
+	const queue: { message: string; isEligible: (() => boolean) | undefined }[] = [];
 	let pendingTimer: ReturnType<typeof setTimeout> | null = null;
 	let cancelled = false;
 
 	function flushNext() {
 		pendingTimer = null;
-		const next = queue.shift();
-		if (next === undefined) return;
-		announce(next);
-		arm(next);
+		for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+			if (next.isEligible && !next.isEligible()) continue;
+			announce(next.message);
+			arm(next.message);
+			return;
+		}
 	}
 
 	function arm(justAnnounced: string) {
@@ -73,10 +75,10 @@ export function createAnnouncementSerializer(
 	}
 
 	return {
-		announce(message: string) {
-			if (cancelled) return;
+		announce(message: string, isEligible?: () => boolean) {
+			if (cancelled || (isEligible && !isEligible())) return;
 			if (pendingTimer !== null) {
-				queue.push(message);
+				queue.push({ message, isEligible });
 				return;
 			}
 			announce(message);

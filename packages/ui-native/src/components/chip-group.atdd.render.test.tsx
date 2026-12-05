@@ -191,6 +191,98 @@ describe("Story 3.1 ChipGroup ATDD mode matrix", () => {
 		expect(screen.queryAllByTestId(/chip-checkmark-/)).toHaveLength(0);
 	});
 
+	test.each([
+		{ platform: "android", selectedValues: [SPIRIT.scotch.id], labels: ["Scotch"] },
+		{
+			platform: "android",
+			selectedValues: [SPIRIT.rum.id, SPIRIT.scotch.id],
+			labels: ["Scotch", "Rum"],
+		},
+		{ platform: "ios", selectedValues: [SPIRIT.scotch.id], labels: ["Scotch"] },
+		{
+			platform: "ios",
+			selectedValues: [SPIRIT.rum.id, SPIRIT.scotch.id],
+			labels: ["Scotch", "Rum"],
+		},
+	] as const)(
+		"8.6 read group on $platform retains $labels with decorative descendants",
+		({ platform, selectedValues, labels }) => {
+			const platformProperty = jest.replaceProperty(Platform, "OS", platform);
+			try {
+				const ChipGroup = chipGroup();
+				render(
+					<ChipGroup
+						mode="read"
+						options={OPTIONS}
+						selectedValues={selectedValues}
+						accessibilityLabel={LOCALIZED_GROUPED_LIST_LABEL}
+					/>,
+				);
+				const group = screen.getByRole("list");
+				expect(group.props).toMatchObject({
+					accessible: true,
+					accessibilityLabel: `${LOCALIZED_GROUPED_LIST_LABEL}: ${labels.join(", ")}`,
+				});
+				expect(group.props.importantForAccessibility).toBeUndefined();
+				const values = screen.getAllByTestId(/^chip-read-/, { includeHiddenElements: true });
+				expect(values).toHaveLength(labels.length);
+				values.forEach((value, index) => {
+					const label = labels[index];
+					if (label === undefined) throw new Error("Unexpected decorative value");
+					expect(value.props.accessible).toBe(false);
+					expect(value.props.importantForAccessibility).toBe(
+						platform === "android" ? "no-hide-descendants" : undefined,
+					);
+					expect(value).toHaveTextContent(label);
+					// Accessibility exclusion must retain the rendered text and its visual styles.
+					const text = within(value).getByText(label, { includeHiddenElements: true });
+					for (const node of [group, value, text]) {
+						const style = StyleSheet.flatten(node.props.style);
+						expect(style?.display).not.toBe("none");
+						expect(style?.opacity).not.toBe(0);
+					}
+				});
+				expect(screen.queryAllByRole("button", { includeHiddenElements: true })).toHaveLength(0);
+				expect(
+					screen.queryAllByTestId(/chip-checkmark-/, { includeHiddenElements: true }),
+				).toHaveLength(0);
+			} finally {
+				platformProperty.restore();
+			}
+		},
+	);
+
+	test.each(["single-select", "adaptive-single-select", "multi-select", "edit"] as const)(
+		"8.6 Android %s chips remain independently accessible and operable",
+		async (mode) => {
+			const platformProperty = jest.replaceProperty(Platform, "OS", "android");
+			try {
+				const ChipGroup = chipGroup();
+				const onChange = jest.fn();
+				const user = userEvent.setup();
+				render(
+					<ChipGroup
+						mode={mode}
+						options={OPTIONS}
+						selectedValues={[SPIRIT.scotch.id]}
+						onSelectionChange={onChange}
+					/>,
+				);
+				expect(screen.getAllByRole("button")).toHaveLength(OPTIONS.length);
+				const scotch = screen.getByRole("button", { name: "Scotch" });
+				expect(scotch).toHaveAccessibilityState({ selected: true, disabled: false });
+				expect(scotch.props.importantForAccessibility).toBeUndefined();
+				await user.press(screen.getByRole("button", { name: "Rum" }));
+				expect(onChange).toHaveBeenCalledTimes(1);
+				expect(onChange).toHaveBeenCalledWith(
+					mode === "multi-select" ? [SPIRIT.scotch.id, SPIRIT.rum.id] : [SPIRIT.rum.id],
+				);
+			} finally {
+				platformProperty.restore();
+			}
+		},
+	);
+
 	test("3.1-COMP-006 [P1] edit mode starts preselected and adaptive re-key clears visibly and announces", () => {
 		const ChipGroup = chipGroup();
 		expect(() => render(<ChipGroup {...ADAPTIVE_EDIT_WITHOUT_KEY} />)).toThrow(/adaptiveKey/);

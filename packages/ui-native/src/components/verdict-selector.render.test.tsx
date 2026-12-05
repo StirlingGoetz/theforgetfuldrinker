@@ -1,11 +1,23 @@
+import { afterEach, describe, expect, jest, test } from "@jest/globals";
+
+declare const verdictTestImportBoundary: unique symbol;
+
 import { colors } from "@forgetfuldrinker/design-tokens";
 import {
 	VerdictSelector,
 	type VerdictSelectorOption,
 	type VerdictSelectorProps,
 } from "@forgetfuldrinker/ui-native";
-import { describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+	act,
+	cleanupAsync,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	within,
+} from "@testing-library/react-native";
+import { StrictMode, useLayoutEffect } from "react";
 import { Platform, StyleSheet } from "react-native";
 
 // Story 3.9 ATDD freeze — the shared VerdictSelector four-mode matrix (C05).
@@ -207,6 +219,138 @@ describe("Story 3.9 VerdictSelector mode matrix (C05)", () => {
 			filter.unmount();
 		} finally {
 			jest.useRealTimers();
+		}
+	});
+});
+
+function savedSelector(value: string | null, onSettled: () => void) {
+	return (
+		<VerdictSelector
+			mode="capture"
+			options={options}
+			savedValue={value}
+			savedLabel="Saved"
+			savedAnimated={false}
+			onSavedMorphSettled={onSettled}
+		/>
+	);
+}
+
+function ownedFrameClock() {
+	const queued: Parameters<typeof requestAnimationFrame>[0][] = [];
+	const request = jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
+		queued.push(callback);
+		return queued.length;
+	});
+	const cancel = jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+	const fire = async (index: number) => {
+		const callback = queued[index];
+		if (!callback) throw new Error(`Missing owned frame ${index}`);
+		await act(async () => callback(0));
+	};
+	return { queued, request, cancel, fire };
+}
+
+afterEach(async () => {
+	await cleanupAsync();
+	jest.restoreAllMocks();
+});
+
+describe("8.6-A6 owned reduced-motion settlement", () => {
+	test("8.6-A6 ownership latest callback rerender retains one pending handoff and settles once", async () => {
+		const clock = ownedFrameClock();
+		const first = jest.fn<() => void>();
+		const latest = jest.fn<() => void>();
+		const view = render(savedSelector("Liked", first));
+		try {
+			expect(screen.getByText("Saved")).toBeTruthy();
+			expect(first).not.toHaveBeenCalled();
+			expect(clock.request).toHaveBeenCalledTimes(1);
+			await view.rerenderAsync(savedSelector("Liked", latest));
+			expect(clock.request).toHaveBeenCalledTimes(1);
+			expect(clock.cancel).not.toHaveBeenCalled();
+			await clock.fire(0);
+			await clock.fire(0);
+			expect(first).not.toHaveBeenCalled();
+			expect(latest).toHaveBeenCalledTimes(1);
+			await view.rerenderAsync(savedSelector("Liked", latest));
+			expect(clock.request).toHaveBeenCalledTimes(1);
+		} finally {
+			await view.unmountAsync();
+		}
+	});
+
+	test("8.6-A6 ownership reset and replacement invalidate stale callbacks and permit a fresh save", async () => {
+		const clock = ownedFrameClock();
+		const settled = jest.fn<() => void>();
+		const view = render(savedSelector("Liked", settled));
+		try {
+			expect(settled).not.toHaveBeenCalled();
+			await view.rerenderAsync(savedSelector("Loved", settled));
+			expect(clock.cancel).toHaveBeenCalledWith(1);
+			await clock.fire(0);
+			expect(settled).not.toHaveBeenCalled();
+			await view.rerenderAsync(savedSelector(null, settled));
+			expect(clock.cancel).toHaveBeenCalledWith(2);
+			await clock.fire(1);
+			expect(settled).not.toHaveBeenCalled();
+			await view.rerenderAsync(savedSelector("Liked", settled));
+			expect(clock.request).toHaveBeenCalledTimes(3);
+			await clock.fire(2);
+			await clock.fire(2);
+			expect(settled).toHaveBeenCalledTimes(1);
+		} finally {
+			await view.unmountAsync();
+		}
+	});
+
+	test("8.6-A6 ownership reset commit invalidates a queued callback before passive cleanup", async () => {
+		const clock = ownedFrameClock();
+		const settled = jest.fn<() => void>();
+		function CommitBoundary({ value }: { value: string | null }) {
+			useLayoutEffect(() => {
+				if (value === null) clock.queued[0]?.(0);
+			}, [value]);
+			return savedSelector(value, settled);
+		}
+		const view = render(<CommitBoundary value="Liked" />);
+		try {
+			expect(clock.request).toHaveBeenCalledTimes(1);
+			expect(settled).not.toHaveBeenCalled();
+			await view.rerenderAsync(<CommitBoundary value={null} />);
+			expect(settled).not.toHaveBeenCalled();
+			expect(clock.cancel).toHaveBeenCalledWith(1);
+		} finally {
+			await view.unmountAsync();
+		}
+	});
+
+	test("8.6-A6 ownership unmount cancels pending work and an already-queued callback stays inert", async () => {
+		const clock = ownedFrameClock();
+		const settled = jest.fn<() => void>();
+		const view = render(savedSelector("Liked", settled));
+		expect(settled).not.toHaveBeenCalled();
+		await view.unmountAsync();
+		expect(clock.cancel).toHaveBeenCalledWith(1);
+		await clock.fire(0);
+		expect(settled).not.toHaveBeenCalled();
+	});
+
+	test("8.6-A6 ownership effect replay replaces cancelled pending work without stranding or duplicate settlement", async () => {
+		const clock = ownedFrameClock();
+		const settled = jest.fn<() => void>();
+		const view = render(<StrictMode>{savedSelector("Liked", settled)}</StrictMode>);
+		try {
+			expect(settled).not.toHaveBeenCalled();
+			expect(clock.request).toHaveBeenCalledTimes(2);
+			expect(clock.cancel).toHaveBeenCalledWith(1);
+			await clock.fire(0);
+			expect(settled).not.toHaveBeenCalled();
+			await clock.fire(1);
+			await clock.fire(1);
+			expect(settled).toHaveBeenCalledTimes(1);
+		} finally {
+			await view.unmountAsync();
 		}
 	});
 });

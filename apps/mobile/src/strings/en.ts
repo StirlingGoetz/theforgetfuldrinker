@@ -518,6 +518,7 @@ export const strings = {
 	// ERR code exists for the export path.
 	settingsExportSectionLabel: "EXPORT / RESTORE",
 	settingsExportCtaLabel: "Export a copy now",
+	// Story 8.6 TOMBSTONE: never render or announce without a destination-save receipt.
 	settingsExportSavedLabel: "Copy saved ✓",
 
 	// Story 7.5 (FR-47/FR-48; page-spec 5.1 copy table OBJ-5.1-09/12/13/14/15 +

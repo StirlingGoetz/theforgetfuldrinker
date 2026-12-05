@@ -78,7 +78,7 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 		console.log("[strings] 7.4 pins: 3/3 verbatim export cells present");
 	});
 
-	test("Story 7.4 CPIN-7.4b: the settings page consumes the export cells; the ownership-split header and the 7.1/7.3 cell continuity hold (no duplicate cell, never re-added) — RED: the page arm does not exist yet", () => {
+	test("Story 7.4 CPIN-7.4b / Story 8.6 amendment: the two active export cells are consumed; the saved-copy cell stays a tombstone; ownership and earlier copy stay unchanged", () => {
 		const enSource = readFileSync(join(import.meta.dirname, "en.ts"), "utf8");
 		const settingsPage = readFileSync(join(import.meta.dirname, "../../app/settings.tsx"), "utf8");
 		// Continuity (byte-green): the ownership-split header still maps the locked
@@ -87,18 +87,14 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 			enSource.includes("ERR_BACKUP_FAILED → settingsBackupFailureReason"),
 			"the ownership-split header mapping stays byte-green",
 		);
-		// RED: the page consumes the THREE export cells (the BYTES bind via
-		// CPIN-7.4a) — the section-3 export surface is the DEV leaf's page arm.
-		for (const key of [
-			"settingsExportSectionLabel",
-			"settingsExportCtaLabel",
-			"settingsExportSavedLabel",
-		]) {
-			assert.ok(
-				settingsPage.includes(key),
-				`the settings page must consume "${key}" (expected the section-3 export arm, received none)`,
-			);
+		// Story 8.6 amendment: keep the original bytes, retire only the unproved save claim.
+		for (const key of ["settingsExportSectionLabel", "settingsExportCtaLabel"]) {
+			assert.ok(settingsPage.includes(key), `settings consumes "${key}"`);
 		}
+		assert.ok(
+			!settingsPage.includes("settingsExportSavedLabel"),
+			"saved-copy tombstone has no page consumer",
+		);
 		// Continuity (byte-green): the FR-45 statement stays the ONE seeded
 		// occurrence in the table — the export flow adds NO duplicate cell.
 		const fr45Sentence =

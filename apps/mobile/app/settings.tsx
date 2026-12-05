@@ -89,10 +89,8 @@ import { strings } from "../src/strings/en.ts";
 // section 3's EXPORT portion: the `EXPORT / RESTORE` section label renders for
 // the FIRST time below section 2 (the set-v-separator-2xl major boundary), with
 // the page-local export control (the DS cta-button page-action SECONDARY —
-// identical in State A AND State B, never disabled, FR-46) and the transient
-// success confirmation ("Copy saved ✓" — shown on the sheet-level shared
-// resolution ONLY, ONE polite announcement composing the frozen transient cell,
-// auto-reverting after the DEV-pinned constant with no announcement on revert).
+// identical in State A AND State B, never disabled, FR-46). Story 8.6 removes
+// saved-copy feedback: expo-sharing settlement supplies no destination receipt.
 // Export works IDENTICALLY with no folder configured and independent of
 // automatic backup health: it reads NO backup state whatsoever (no meta
 // eligibility read, no folder reference, no writer runtime — it never enqueues
@@ -106,11 +104,10 @@ import { strings } from "../src/strings/en.ts";
 // (UX-DR8; the OS owns the export outcome; NO ERR code exists for the export
 // path). A tap during a setup/change State E run is a SILENT no-op (the
 // single-operation rule); a repeat tap while an export is in flight is a silent
-// no-op (the re-entry guard; the control stays visible + live); a re-tap during
-// the transient starts a FRESH export (newest explicit action wins). Leaving the
-// page never cancels an in-flight export (fire-and-forget; display commits ride
-// the epoch/`cancelled` suppression). Zero telemetry; the control is
-// user-initiated — never registered with the zero-nag gate. Restore (OBJ-5.1-09)
+// no-op (the re-entry guard; the control stays visible + live). Settled runs
+// allow a fresh export. Leaving the page never cancels the in-flight work.
+// No export outcome changes display or announces success. Zero telemetry; the
+// control is user-initiated, never registered with the zero-nag gate. Restore
 // is 7.5's and does NOT render; section 4 (About) stays 7.6's never-rendering.
 //
 // Remediation wave 1 (setup-retry-second-writer-path / f1 / queue-singleton +
@@ -246,18 +243,10 @@ export default function SettingsScreen() {
 	// the flow owns the generalized re-entry guard; the page's shared guard below
 	// keeps a repeat press a SILENT no-op (no second pipeline, no re-application).
 	const changeFlowRef = useRef<ChangeFolderFlow | null>(null);
-	// Story 7.4: the export state machine — page-local, dies with the mount. The
-	// exporter instance is built lazily on the FIRST tap (never on render — the
-	// C01-7 no-construction-on-render census), ONE per mount over the
-	// boot-scoped singletons; the transient is display-only local state; the
-	// re-entry guard keeps a repeat tap a silent no-op; every display commit
-	// rides the export epoch (newest explicit action wins; a superseded epoch's
-	// late sheet resolution changes nothing visible — X8).
-	const [exportTransient, setExportTransient] = useState(false);
+	// One lazy exporter per mount; repeat taps are inert until actual settlement.
+	// The OS sheet provides no local-destination receipt, so exports have no UI outcome.
 	const exporterRef = useRef<ManualExporter | null>(null);
 	const exportInFlightRef = useRef(false);
-	const exportEpochRef = useRef(0);
-	const exportRevertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	// Story 7.5: the restore state machine — page-local, dies with the mount.
 	// The flow instance is built lazily on the FIRST tap (never on render — the
 	// C01-7 no-construction-on-render census), ONE per mount over the
@@ -403,15 +392,6 @@ export default function SettingsScreen() {
 			pageAliveRef.current = false;
 			announcerRef.current?.cancel();
 			announcerRef.current = null;
-			// Story 7.4: leaving the page never cancels an IN-FLIGHT export
-			// (fire-and-forget), but its late outcome commits nothing visible and
-			// announces nothing (X8): the epoch bump supersedes every pending
-			// resolution and the pending revert timer is dropped.
-			exportEpochRef.current += 1;
-			if (exportRevertTimerRef.current !== null) {
-				clearTimeout(exportRevertTimerRef.current);
-				exportRevertTimerRef.current = null;
-			}
 			// Story 7.5: leaving the page never cancels an in-flight restore (the
 			// process-level writer/runtime instances coalesce, never race) — the
 			// epoch bump supersedes every late commit (nothing surfaces).
@@ -762,10 +742,7 @@ export default function SettingsScreen() {
 
 	// ─── Story 7.4: the manual export trigger (section 3, both State A and
 	// State B — one mechanism over the consumed seams; the page owns ONLY the
-	// trigger, the transient display arms, and the export epoch suppression). ───
-
-	/** The DEV-pinned auto-revert delay (the story's suggested ≈2500 ms). */
-	const EXPORT_REVERT_DELAY_MS = 2500;
+	// trigger and the export re-entry guard). ───
 
 	// ─── Story 7.6 DEV Task 2 — the DEV-pinned page-local constants (the 7.4
 	// auto-revert-constant precedent; release/store-CONFIG data and composed
@@ -847,34 +824,6 @@ export default function SettingsScreen() {
 		return exporterRef.current;
 	};
 
-	const armExportRevert = (): void => {
-		if (exportRevertTimerRef.current !== null) clearTimeout(exportRevertTimerRef.current);
-		exportRevertTimerRef.current = setTimeout(() => {
-			exportRevertTimerRef.current = null;
-			// Auto-revert is automatic: no user action, NO announcement on revert.
-			setExportTransient(false);
-		}, EXPORT_REVERT_DELAY_MS);
-	};
-
-	const commitExportOutcome = (epoch: number, outcome: "show-transient" | "stay-calm"): void => {
-		// The export epoch: a superseded epoch's late sheet resolution changes
-		// nothing visible (X8 — reachable across unmount or a newer tap).
-		if (exportEpochRef.current !== epoch) return;
-		if (outcome === "show-transient") {
-			// The ONLY success signal: the visible transient row + ONE polite
-			// announcement composing the frozen transient cell (✓ never carries
-			// meaning alone — the composed cell bytes ride the words).
-			setExportTransient(true);
-			getAnnouncer().announce(strings.settingsExportSavedLabel);
-			armExportRevert();
-			return;
-		}
-		// The calm silent arm (X5): zero error surface, zero announcement. A
-		// previously visible transient is superseded by the fresh outcome
-		// (silence) so the ✓ never outlives the run it referred to.
-		setExportTransient(false);
-	};
-
 	const beginExport = (): void => {
 		// The single-operation rule: a tap while ANY write is in flight (State E
 		// or a restore write) is a SILENT no-op — no composition, no sheet call
@@ -893,21 +842,14 @@ export default function SettingsScreen() {
 			return;
 		}
 		exportInFlightRef.current = true;
-		const epoch = ++exportEpochRef.current;
 		// Fire-and-forget: the save path never awaits or fails because of export
 		// work, and leaving the page does not cancel the run.
-		void exporter
-			.exportNow()
-			.then((outcome) => {
-				commitExportOutcome(epoch, outcome);
-			})
-			.finally(() => {
-				// The re-entry guard releases on EVERY settle path (success,
-				// dismissal, rejection, composition failure) — a re-tap during the
-				// transient starts a fresh export (X7; manual retries unbounded).
-				exportInFlightRef.current = false;
-				requestReconciliationRef.current();
-			});
+		void exporter.exportNow().finally(() => {
+			// The re-entry guard releases on EVERY settle path (success,
+			// dismissal, rejection, composition failure); manual retries stay live.
+			exportInFlightRef.current = false;
+			requestReconciliationRef.current();
+		});
 	};
 
 	// ─── Story 7.5: the restore trigger (section 3, every state — one
@@ -1357,7 +1299,7 @@ export default function SettingsScreen() {
 						{/* Story 7.4 — section 3 (EXPORT portion): the set-v-separator-2xl
 				    major boundary above, then the section label, the export control
 				    (page-action SECONDARY, identical in State A and State B, never
-				    disabled) and the transient success row. Section 4 (About) stays
+				    disabled). Section 4 (About) stays
 				    7.6's never-rendering. */}
 						<View style={styles.sectionSeparator} />
 						<Text accessibilityRole="header" style={[styles.sectionLabel, styles.textPrimary]}>
@@ -1370,16 +1312,6 @@ export default function SettingsScreen() {
 							onPress={beginExport}
 							testID="settings-export-button"
 						/>
-						{exportTransient && (
-							// The ONLY success signal: the visible transient row (auto-reverts
-							// after the DEV-pinned constant, no announcement on revert).
-							<Text
-								testID="settings-export-transient"
-								style={[styles.exportTransient, styles.textPrimary]}
-							>
-								{strings.settingsExportSavedLabel}
-							</Text>
-						)}
 					</>
 				) : restorePanel.kind === "gate" ? (
 					// Story 7.5 — the confirmation gate (R4): the ONLY
@@ -1638,13 +1570,6 @@ const styles = StyleSheet.create({
 		marginBottom: spacing["space-md"],
 		borderTopWidth: StyleSheet.hairlineWidth,
 		borderColor: colors.borderHairline,
-	},
-	// The transient success row below the export control (spec: the transient is
-	// the control's feedback; space-sm gap, text-sm/500 quiet affordance weight).
-	exportTransient: {
-		fontSize: typeScale["text-sm"],
-		fontWeight: "500",
-		marginTop: spacing["space-sm"],
 	},
 	// Story 7.5 — the restore control's FIXED section-3 slot (`space-sm` below
 	// export, peer actions, one cluster; spec 5.1 L117 "Always").

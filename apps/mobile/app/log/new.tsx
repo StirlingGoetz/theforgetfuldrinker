@@ -1,4 +1,4 @@
-import { colors, spacing } from "@forgetfuldrinker/design-tokens";
+import { colors, platformConstants, spacing } from "@forgetfuldrinker/design-tokens";
 import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
 import {
 	BipolarSlider,
@@ -15,7 +15,10 @@ import {
 	Alert,
 	AppState,
 	BackHandler,
+	findNodeHandle,
 	Keyboard,
+	KeyboardAvoidingView,
+	Platform,
 	Pressable,
 	ScrollView,
 	StyleSheet,
@@ -25,6 +28,11 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import {
+	cancelAccessibilityFocus,
+	requestAccessibilityFocus,
+} from "../../modules/project015-accessibility-focus/index.ts";
+import { TypeFeedbackBoundary } from "../../modules/project015-type-feedback/index.tsx";
 import { createBackupSnapshotReader } from "../../src/data/backup-read.ts";
 import type { DraftRuntime } from "../../src/data/connection.ts";
 import { getDistilleriesForType } from "../../src/data/distillery-options.ts";
@@ -59,6 +67,10 @@ import {
 } from "../../src/log/expression-autocomplete.tsx";
 import { composeCaskLensAnnouncement, FlavorPicker } from "../../src/log/flavor-picker.tsx";
 import { createIntensityState, projectIntensity } from "../../src/log/intensity-state.ts";
+import {
+	createTypeAnnouncementHandoff,
+	type TypeAnnouncementActivation,
+} from "../../src/log/type-announcement-handoff.ts";
 import { decideExitAction } from "../../src/navigation/exit-destination.ts";
 import {
 	createAutoSnapshotEnqueuer,
@@ -122,6 +134,9 @@ interface LogNewScreenProps {
 	onDependencyStateChange?: (state: LogFlowDependencyState) => void;
 }
 
+// Shared across capture mounts for this JS runtime/native-module lifetime.
+let nextOpenerFocusRequestId = 0;
+
 export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenProps = {}) {
 	const [selectedType, setSelectedType] = useState<string | null>(null);
 	const [selectedOrigin, setSelectedOrigin] = useState<string[]>([]);
@@ -134,6 +149,69 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// the seam is retained unchanged as the Story 3.1 dependency-observer surface).
 	const [ownDistilleries, setOwnDistilleries] = useState<readonly string[]>([]);
 	const [pickerOpen, setPickerOpen] = useState(false);
+	const distilleryOpenerRef = useRef<View | null>(null);
+	const distilleryOverlayRef = useRef<View | null>(null);
+	const dismissedPickerTagRef = useRef<number | null>(null);
+	// The Back handler is registered once (no re-subscription per picker state);
+	// it reads the CURRENT sheet state through this ref.
+	const pickerOpenRef = useRef(pickerOpen);
+	pickerOpenRef.current = pickerOpen;
+	const previouslyPickerOpenRef = useRef(false);
+	const focusScreenActiveRef = useRef(false);
+	const pendingOpenerFocusRef = useRef<number | null>(null);
+	const cancelPendingOpenerFocus = useCallback(() => {
+		const requestId = pendingOpenerFocusRef.current;
+		pendingOpenerFocusRef.current = null;
+		if (requestId !== null) {
+			void cancelAccessibilityFocus(requestId).catch(() => undefined);
+		}
+	}, []);
+	useEffect(() => {
+		const closed = previouslyPickerOpenRef.current && !pickerOpen;
+		previouslyPickerOpenRef.current = pickerOpen;
+		const opener = distilleryOpenerRef.current;
+		if (
+			Platform.OS !== "android" ||
+			!closed ||
+			!focusScreenActiveRef.current ||
+			pickerOpenRef.current ||
+			opener === null ||
+			distilleryOpenerRef.current !== opener
+		) {
+			return;
+		}
+		const pickerTag = dismissedPickerTagRef.current;
+		dismissedPickerTagRef.current = null;
+		if (pickerTag === null) return;
+		const tag = findNodeHandle(opener);
+		if (tag === null || !Number.isInteger(tag) || tag <= 0) return;
+		// React closure is only dispatch permission. Native removal/layout and all
+		// original eligibility guards must precede the sole focus action.
+		const requestId = ++nextOpenerFocusRequestId;
+		pendingOpenerFocusRef.current = requestId;
+		void requestAccessibilityFocus(tag, requestId, pickerTag)
+			.catch(() => "native-error" as const)
+			.then((outcome) => {
+				if (pendingOpenerFocusRef.current !== requestId) return;
+				switch (outcome) {
+					case "action-accepted":
+					case "already-focused":
+					case "cancelled":
+					case "superseded":
+						pendingOpenerFocusRef.current = null;
+						break;
+					case "accessibility-inactive":
+					case "target-missing":
+					case "target-not-ready":
+					case "action-rejected":
+					case "native-unavailable":
+					case "native-error":
+						// Terminal failure closes native ownership; never retry or speak.
+						cancelPendingOpenerFocus();
+				}
+			});
+		return cancelPendingOpenerFocus;
+	}, [pickerOpen, cancelPendingOpenerFocus]);
 	const [selectedDistillery, setSelectedDistillery] = useState<string | null>(null);
 	const [distilleryFilterText, setDistilleryFilterText] = useState("");
 	const [otherActive, setOtherActive] = useState(false);
@@ -170,6 +248,52 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	useEffect(() => {
 		return () => announcer.cancel();
 	}, [announcer]);
+	// Type copy waits for committed state AND the activated control's native
+	// selected/click forwarding boundary. The local reservation is not TTS ack.
+	const [typeAnnouncementBatch, setTypeAnnouncementBatch] = useState<{
+		activation: TypeAnnouncementActivation | null;
+		messages: string[];
+	} | null>(null);
+	const typeAnnouncementHandoff = useRef<ReturnType<typeof createTypeAnnouncementHandoff> | null>(
+		null,
+	);
+	useEffect(() => {
+		if (Platform.OS !== "android") return;
+		const owner = createTypeAnnouncementHandoff((message, isEligible) =>
+			announcer.announce(message, isEligible),
+		);
+		typeAnnouncementHandoff.current = owner;
+		let live = true;
+		let revision = 0;
+		const subscription = AccessibilityInfo.addEventListener("screenReaderChanged", (enabled) => {
+			revision += 1;
+			owner.setEnabled(enabled);
+		});
+		const initialRevision = revision;
+		void AccessibilityInfo.isScreenReaderEnabled()
+			.then((enabled) => {
+				if (live && revision === initialRevision) owner.setEnabled(enabled);
+			})
+			.catch(() => {
+				// Unknown initial status cannot authorize retained speech. A later
+				// real reader-state event can enable future intents; no time fallback.
+				if (live && revision === initialRevision) owner.setEnabled(false);
+			});
+		return () => {
+			live = false;
+			owner.cancel();
+			subscription?.remove();
+			if (typeAnnouncementHandoff.current === owner) typeAnnouncementHandoff.current = null;
+		};
+	}, [announcer]);
+	useEffect(() => {
+		if (Platform.OS === "android" && typeAnnouncementBatch !== null) {
+			typeAnnouncementHandoff.current?.commit(
+				typeAnnouncementBatch.activation,
+				typeAnnouncementBatch.messages,
+			);
+		}
+	}, [typeAnnouncementBatch]);
 	// Cask-complete flavors (2026-10-31): the ONE composed SR announcement per
 	// cask-lens activation commit — null→cask AND cask→cask alike (the
 	// 2026-11-01 audit: a lens switch must announce the newly shown lens too).
@@ -210,6 +334,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// established empty/settled behavior; no form or draft state is touched.
 	useFocusEffect(
 		useCallback(() => {
+			focusScreenActiveRef.current = true;
 			let cancelled = false;
 			const epoch = ++ownCensusEpochRef.current;
 			const isCurrent = () => !cancelled && ownCensusEpochRef.current === epoch;
@@ -234,8 +359,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			);
 			return () => {
 				cancelled = true;
+				focusScreenActiveRef.current = false;
+				cancelPendingOpenerFocus();
 			};
-		}, []),
+		}, [cancelPendingOpenerFocus]),
 	);
 
 	// Type cascade owns the picker reset (re-key AND deselect, visible and immediate):
@@ -247,7 +374,15 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// with no focused target, covering the form and the pinned verdict bar — a tap on the
 	// save gesture typed into the keyboard instead (reproduced on the owned AVD).
 	const closeDistilleryPicker = useCallback(() => {
+		const overlay = distilleryOverlayRef.current;
+		const pickerTag =
+			Platform.OS === "android" && focusScreenActiveRef.current && overlay !== null
+				? findNodeHandle(overlay)
+				: null;
+		dismissedPickerTagRef.current =
+			pickerTag !== null && Number.isInteger(pickerTag) && pickerTag > 0 ? pickerTag : null;
 		Keyboard.dismiss();
+		pickerOpenRef.current = false;
 		setPickerOpen(false);
 	}, []);
 
@@ -332,10 +467,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const draftRuntimeRef = useRef<DraftRuntime | null>(null);
 	const discardRequestedRef = useRef(false);
 	const backHandlerActiveRef = useRef(true);
-	// The Back handler is registered once (no re-subscription per picker state);
-	// it reads the CURRENT sheet state through this ref.
-	const pickerOpenRef = useRef(pickerOpen);
-	pickerOpenRef.current = pickerOpen;
 	// The verdict bar is pinned page chrome (outside any ActionBar), so it owns its
 	// own bottom safe-area inset: without it the verdict words sat under the
 	// gesture pill on the device (visually clipped, and a system-swipe hot zone).
@@ -612,8 +743,8 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 
 	// Pinned sequence (AGENTS.md 3.9): morph(4) → navigate(5). Navigation gates
 	// on the tapped button's morph settle (the spring completion callback);
-	// under prefers-reduced-motion the swap is instant, so the settle callback
-	// fires immediately — same gate, no wait. An explicit Discard always wins
+	// under prefers-reduced-motion the swap is instant and settlement follows
+	// one owned frame opportunity, not a native paint acknowledgement. Discard wins
 	// (remediation OB-6): the completion path never fires post-discard, and no
 	// morph settle navigates after it either.
 	const handleMorphSettled = () => {
@@ -717,10 +848,9 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		if (preselectedOrigin !== null) markTouched("origin");
 		setSelectedOrigin(preselectedOrigin === null ? [] : [originIdFromLabel(preselectedOrigin)]);
 		setDistilleryFilterKey(nextType);
-		// Announce fire ORDER preserved (re-key copy before the reset enumeration);
-		// the serializer captures both into one articulated sequence (ADV-3.4-02).
+		const announcements: string[] = [];
 		if (clearedSelectedOrigin) {
-			announcer.announce(strings.logOriginRekeyAnnouncement);
+			announcements.push(strings.logOriginRekeyAnnouncement);
 		}
 		if (resetDependencies) {
 			resetDistilleryPicker();
@@ -735,7 +865,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		if (nextType === "other") setTypesExpanded(true);
 		if (nextType === null) setTypesExpanded(false);
 		if (resetDependencies) {
-			announcer.announce(strings.logTypeDependentResetAnnouncement);
+			announcements.push(strings.logTypeDependentResetAnnouncement);
 		}
 		// Advisory remediation ADV-3.4-03 (A11Y-3.4-02): a seeded preselection on
 		// the otherwise-SILENT path (e.g. first-ever null→irish) names itself
@@ -745,10 +875,30 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		// reset enumeration) the seed is SUPPRESSED — the paired copy already
 		// covers origin context; never triple-announce.
 		if (preselectedOrigin !== null && typeChanged && !clearedSelectedOrigin && !resetDependencies) {
-			announcer.announce(`${strings.logOriginLabel}: ${preselectedOrigin}`);
+			announcements.push(`${strings.logOriginLabel}: ${preselectedOrigin}`);
+		}
+		if (announcements.length > 0) {
+			if (Platform.OS === "android") {
+				const activatedLabel = [...PRIMARY_TYPES, ...EXPANDED_TYPES].find(
+					(option) => option.id === (nextType ?? selectedType),
+				)?.label;
+				if (activatedLabel !== undefined)
+					setTypeAnnouncementBatch({
+						activation: typeAnnouncementHandoff.current?.begin(activatedLabel) ?? null,
+						messages: announcements,
+					});
+			} else for (const message of announcements) announcer.announce(message);
 		}
 	};
 
+	const distilleryTapTarget =
+		Platform.OS === "android"
+			? platformConstants.tapTarget.minDp
+			: platformConstants.tapTarget.minPt;
+	// accessibilityViewIsModal is iOS-only. Android must exclude ALL background
+	// subtrees, leaving the picker outside each exclusion boundary.
+	const backgroundAccessibility =
+		Platform.OS === "android" && pickerOpen ? "no-hide-descendants" : undefined;
 	const distilleryFieldText = distilleryValue;
 	// Remediation wave 1 (A11Y-3.2-01/CR-3.2-03): the field's SR label conveys the
 	// CURRENT selection through the 3.1 chip-group read-mode <base>: <value> concat
@@ -758,14 +908,18 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	);
 	// Remediation wave 1 (A11Y-3.2-04 static arm): opening the sheet announces its
 	// presence through the house announcement channel (same pattern as the 3.1
-	// type-dependent reset); the re-rendered field stays the focus-return target
-	// after one-tap dismiss (physical assistive-tech focus retention is the
-	// device-verified remainder of the Story-owned debug-APK a11y pass).
+	// type-dependent reset). Android focus returns to the field after closing;
+	// actual TalkBack traversal and speech still require candidate verification.
 	const toggleDistilleryPicker = () => {
-		if (!pickerOpen) {
-			announcer.announce(strings.logDistillerySheetOpenedAnnouncement);
+		if (pickerOpen) {
+			closeDistilleryPicker();
+			return;
 		}
-		setPickerOpen((open) => !open);
+		cancelPendingOpenerFocus();
+		dismissedPickerTagRef.current = null;
+		pickerOpenRef.current = true;
+		announcer.announce(strings.logDistillerySheetOpenedAnnouncement);
+		setPickerOpen(true);
 	};
 	const handleDistillerySelect = (name: string) => {
 		markTouched("distillery");
@@ -782,245 +936,273 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			discard confirmation — the screen disables the pop gesture; the ✕ and the
 			Android hardware back are the gated exits. */}
 			<Stack.Screen options={{ gestureEnabled: false }} />
-			<DrillInHeader
-				exit={{
-					kind: "cancel",
-					accessibilityLabel: strings.logDiscardEntryActionLabel,
-					onPress: requestExit,
-				}}
-				title={strings.logActionLabel}
-			/>
-			{/* The capture body scrolls inside its own region so the distillery sheet
-			    can overlay ONLY this region: the pinned verdict bar below stays
-			    tappable in every picker state (device defect: the sheet used to
-			    paint over the bar, so a verdict tap landed on a sheet row). */}
-			<View style={styles.body}>
-				<ScrollView
-					testID="log-flow-scroll"
-					style={styles.scroll}
-					contentContainerStyle={styles.content}
-					// 2026-11-01 party finding (UX review): a tile tap while the
-					// flavor search keyboard is open was SWALLOWED by the RN
-					// default (`never`) — the tap only dismissed the keyboard and
-					// the user had to tap twice. `handled` lands the tap on the
-					// pressed control immediately (the picker's cask strip
-					// already rode this seam; the distillery-sheet precedent).
-					keyboardShouldPersistTaps="handled"
-				>
-					<View style={styles.section}>
-						<SectionLabel label={strings.logTypeLabel} testID="log-flow-type-label" />
-						<ChipGroup
-							mode="single-select"
-							options={
-								typesExpanded ? [...primaryTypeOptions, ...EXPANDED_TYPES] : primaryTypeOptions
-							}
-							selectedValues={selectedType ? [selectedType] : []}
-							onSelectionChange={updateType}
-							accessibilityLabel={strings.logTypeLabel}
-							testID="log-flow-type-chips"
-						/>
-					</View>
-
-					<View testID="log-flow-distillery-section" style={styles.section}>
-						<SectionLabel label={strings.logDistilleryLabel} testID="log-flow-distillery-label" />
-						<Pressable
-							testID="log-flow-distillery-field"
-							accessibilityRole="button"
-							accessible
-							accessibilityLabel={distilleryFieldLabel}
-							accessibilityState={{ expanded: pickerOpen }}
-							style={styles.field}
-							onPress={toggleDistilleryPicker}
-						>
-							<Text
-								style={distilleryFieldText === "" ? styles.fieldPlaceholder : styles.fieldValue}
-							>
-								{distilleryFieldText === ""
-									? strings.logDistilleryPlaceholder
-									: distilleryFieldText}
-							</Text>
-						</Pressable>
-					</View>
-
-					<View testID="log-flow-expression-section" style={styles.section}>
-						<ExpressionInput value={expressionText} onValueChange={handleExpressionChange} />
-					</View>
-
-					<View
-						testID="log-flow-origin-section"
-						style={[styles.section, selectedType === null && styles.disabledSection]}
-					>
-						<SectionLabel label={strings.logOriginLabel} testID="log-flow-origin-label" />
-						<ChipGroup
-							mode="adaptive-single-select"
-							options={originOptions}
-							selectedValues={selectedOrigin}
-							onSelectionChange={(nextValues) => {
-								markTouched("origin");
-								setSelectedOrigin(nextValues);
-							}}
-							disabled={selectedType === null}
-							accessibilityLabel={strings.logOriginLabel}
-							testID="log-flow-origin-chips"
-						/>
-					</View>
-
-					<View testID="log-flow-flavors" style={styles.section}>
-						<SectionLabel label={strings.logFlavorsLabel} />
-						{/* Cask-complete flavors (2026-10-31): the always-open visual
-					picker — search field, cask lens strip, seven glyph-headed
-					family groups of 2-col tiles. The starter-only view and its
-					"(+ more)" expander are retired; the `log-flow-flavor-chips`
-					testID rides the picker root so the frozen census sites hold. */}
-						<FlavorPicker
-							testID="log-flow-flavor-chips"
-							selectedValues={selectedFlavors}
-							onSelectionChange={(nextValues) => {
-								markTouched("flavors");
-								setSelectedFlavors(nextValues);
-							}}
-							onCaskLensChange={handleCaskLensChange}
-						/>
-					</View>
-					<View testID="log-flow-intensity" style={styles.intensitySection}>
-						<SectionLabel label={strings.logIntensityLabel} />
-						{(
-							[
-								[
-									"sweetDry",
-									"sliderSweetDry",
-									"sweet-dry",
-									strings.logIntensitySweet,
-									strings.logIntensityDry,
-								],
-								[
-									"lightFull",
-									"sliderLightFull",
-									"light-full",
-									strings.logIntensityLight,
-									strings.logIntensityFull,
-								],
-								[
-									"smoothPunchy",
-									"sliderSmoothPunchy",
-									"smooth-punchy",
-									strings.logIntensitySmooth,
-									strings.logIntensityPunchy,
-								],
-							] as const
-						).map(([axis, field, id, left, right]) => (
-							<BipolarSlider
-								key={axis}
-								mode="capture"
-								value={intensityFields[field]}
-								leftLabel={left}
-								rightLabel={right}
-								accessibilityLabel={strings.logIntensityAxis
-									.replace("{left}", left)
-									.replace("{right}", right)}
-								getValueText={(value) =>
-									value === null
-										? strings.logIntensityUnanswered
-										: value === 0
-											? left
-											: value === 1
-												? right
-												: value === 0.5
-													? strings.logIntensityMidway
-															.replace("{left}", left)
-															.replace("{right}", right)
-													: strings.logIntensityCloser.replace("{pole}", value < 0.5 ? left : right)
-								}
-								onValueChange={(value) => {
-									markTouched("intensity");
-									setIntensity((previous) => ({ ...previous, [axis]: value }));
-								}}
-								testID={`log-flow-slider-${id}`}
-							/>
-						))}
-					</View>
-				</ScrollView>
-
-				{pickerOpen ? (
-					<DistilleryPicker
-						bundledNames={selectedType ? getDistilleriesForType(selectedType) : []}
-						ownNames={ownDistilleries}
-						filterText={distilleryFilterText}
-						onFilterChange={setDistilleryFilterText}
-						onSelect={handleDistillerySelect}
-						onDismiss={dismissDistilleryPicker}
-						selectedName={otherActive ? null : selectedDistillery}
-						otherActive={otherActive}
-						otherText={otherText}
-						onOtherActivate={() => {
-							markTouched("distillery");
-							// The Other row is a toggle (its selected state already
-							// conveys mode): a re-tap leaves the custom path and brings
-							// the filter field back, so a mis-tap never traps the sheet
-							// without search (2026-11-04 defect fix). The typed text is
-							// retained and returns on the next activation.
-							if (otherActive) {
-								Keyboard.dismiss();
-								setOtherActive(false);
-								return;
-							}
-							setOtherActive(true);
-							// Exactly one free-form field: the custom-maker input
-							// replaces the filter, so stale narrowing text must not
-							// survive with no visible control.
-							setDistilleryFilterText("");
-							// Seed from the current value so a resumed custom maker
-							// (draft restore) is editable instead of blanked.
-							setOtherText((current) =>
-								current.trim() === "" ? (selectedDistillery ?? "").trim() : current,
-							);
-						}}
-						onOtherChange={(text) => {
-							markTouched("distillery");
-							setOtherText(text);
-						}}
-					/>
-				) : null}
+			<View importantForAccessibility={backgroundAccessibility}>
+				<DrillInHeader
+					exit={{
+						kind: "cancel",
+						accessibilityLabel: strings.logDiscardEntryActionLabel,
+						onPress: requestExit,
+					}}
+					title={strings.logActionLabel}
+				/>
 			</View>
-
-			{/* Story 3.9: the pinned verdict bar — chrome flush below the scroll
-			(hairline separator). No Save button, no confirmation, no summary: the
-			tapped verdict IS the whole save (FR-8). The inline Quiet Error is the
-			page's ONLY error arm (FR-12); the 3.8 discard arms stay available. */}
-			<View
-				testID="log-flow-verdict-bar"
-				style={[styles.verdictBar, { paddingBottom: insets.bottom }]}
+			<KeyboardAvoidingView
+				testID="log-flow-keyboard-viewport"
+				behavior={Platform.OS === "ios" ? "padding" : "height"}
+				style={styles.keyboardViewport}
 			>
-				{saveFailed ? (
-					<QuietError
-						variant="inline"
-						message={strings.errorEntryWriteLog}
-						action={{ label: strings.logEntryWriteRetryAction, onPress: retryHeldSave }}
-						testID="log-flow-write-failure"
+				{/* The capture body scrolls inside its own region so the distillery sheet
+				    can overlay ONLY this region: the pinned verdict bar below stays
+				    tappable in every picker state (device defect: the sheet used to
+				    paint over the bar, so a verdict tap landed on a sheet row). */}
+				<View style={styles.body}>
+					<ScrollView
+						testID="log-flow-scroll"
+						importantForAccessibility={backgroundAccessibility}
+						style={styles.scroll}
+						contentContainerStyle={styles.content}
+						// 2026-11-01 party finding (UX review): a tile tap while the
+						// flavor search keyboard is open was SWALLOWED by the RN
+						// default (`never`) — the tap only dismissed the keyboard and
+						// the user had to tap twice. `handled` lands the tap on the
+						// pressed control immediately (the picker's cask strip
+						// already rode this seam; the distillery-sheet precedent).
+						keyboardShouldPersistTaps="handled"
+					>
+						<View style={styles.section}>
+							<SectionLabel label={strings.logTypeLabel} testID="log-flow-type-label" />
+							<TypeFeedbackBoundary
+								testID="log-flow-type-feedback"
+								onFeedback={({ nativeEvent }) =>
+									typeAnnouncementHandoff.current?.feedback(nativeEvent)
+								}
+							>
+								<ChipGroup
+									mode="single-select"
+									options={
+										typesExpanded ? [...primaryTypeOptions, ...EXPANDED_TYPES] : primaryTypeOptions
+									}
+									selectedValues={selectedType ? [selectedType] : []}
+									onSelectionChange={updateType}
+									accessibilityLabel={strings.logTypeLabel}
+									testID="log-flow-type-chips"
+								/>
+							</TypeFeedbackBoundary>
+						</View>
+
+						<View testID="log-flow-distillery-section" style={styles.section}>
+							<SectionLabel label={strings.logDistilleryLabel} testID="log-flow-distillery-label" />
+							<Pressable
+								testID="log-flow-distillery-field"
+								ref={distilleryOpenerRef}
+								accessibilityRole="button"
+								accessible
+								accessibilityLabel={distilleryFieldLabel}
+								accessibilityState={{ expanded: pickerOpen }}
+								style={[
+									styles.field,
+									{ minHeight: distilleryTapTarget, minWidth: distilleryTapTarget },
+								]}
+								onPress={toggleDistilleryPicker}
+							>
+								<Text
+									style={distilleryFieldText === "" ? styles.fieldPlaceholder : styles.fieldValue}
+								>
+									{distilleryFieldText === ""
+										? strings.logDistilleryPlaceholder
+										: distilleryFieldText}
+								</Text>
+							</Pressable>
+						</View>
+
+						<View testID="log-flow-expression-section" style={styles.section}>
+							<ExpressionInput value={expressionText} onValueChange={handleExpressionChange} />
+						</View>
+
+						<View
+							testID="log-flow-origin-section"
+							style={[styles.section, selectedType === null && styles.disabledSection]}
+						>
+							<SectionLabel label={strings.logOriginLabel} testID="log-flow-origin-label" />
+							<ChipGroup
+								mode="adaptive-single-select"
+								options={originOptions}
+								selectedValues={selectedOrigin}
+								onSelectionChange={(nextValues) => {
+									markTouched("origin");
+									setSelectedOrigin(nextValues);
+								}}
+								disabled={selectedType === null}
+								accessibilityLabel={strings.logOriginLabel}
+								testID="log-flow-origin-chips"
+							/>
+						</View>
+
+						<View testID="log-flow-flavors" style={styles.section}>
+							<SectionLabel label={strings.logFlavorsLabel} />
+							{/* Cask-complete flavors (2026-10-31): the always-open visual
+						picker — search field, cask lens strip, seven glyph-headed
+						family groups of 2-col tiles. The starter-only view and its
+						"(+ more)" expander are retired; the `log-flow-flavor-chips`
+						testID rides the picker root so the frozen census sites hold. */}
+							<FlavorPicker
+								testID="log-flow-flavor-chips"
+								selectedValues={selectedFlavors}
+								onSelectionChange={(nextValues) => {
+									markTouched("flavors");
+									setSelectedFlavors(nextValues);
+								}}
+								onCaskLensChange={handleCaskLensChange}
+							/>
+						</View>
+						<View testID="log-flow-intensity" style={styles.intensitySection}>
+							<SectionLabel label={strings.logIntensityLabel} />
+							{(
+								[
+									[
+										"sweetDry",
+										"sliderSweetDry",
+										"sweet-dry",
+										strings.logIntensitySweet,
+										strings.logIntensityDry,
+									],
+									[
+										"lightFull",
+										"sliderLightFull",
+										"light-full",
+										strings.logIntensityLight,
+										strings.logIntensityFull,
+									],
+									[
+										"smoothPunchy",
+										"sliderSmoothPunchy",
+										"smooth-punchy",
+										strings.logIntensitySmooth,
+										strings.logIntensityPunchy,
+									],
+								] as const
+							).map(([axis, field, id, left, right]) => (
+								<BipolarSlider
+									key={axis}
+									mode="capture"
+									value={intensityFields[field]}
+									leftLabel={left}
+									rightLabel={right}
+									accessibilityLabel={strings.logIntensityAxis
+										.replace("{left}", left)
+										.replace("{right}", right)}
+									getValueText={(value) =>
+										value === null
+											? strings.logIntensityUnanswered
+											: value === 0
+												? left
+												: value === 1
+													? right
+													: value === 0.5
+														? strings.logIntensityMidway
+																.replace("{left}", left)
+																.replace("{right}", right)
+														: strings.logIntensityCloser.replace(
+																"{pole}",
+																value < 0.5 ? left : right,
+															)
+									}
+									onValueChange={(value) => {
+										markTouched("intensity");
+										setIntensity((previous) => ({ ...previous, [axis]: value }));
+									}}
+									testID={`log-flow-slider-${id}`}
+								/>
+							))}
+						</View>
+					</ScrollView>
+
+					{pickerOpen ? (
+						<DistilleryPicker
+							overlayRef={distilleryOverlayRef}
+							bundledNames={selectedType ? getDistilleriesForType(selectedType) : []}
+							ownNames={ownDistilleries}
+							filterText={distilleryFilterText}
+							onFilterChange={setDistilleryFilterText}
+							onSelect={handleDistillerySelect}
+							onDismiss={dismissDistilleryPicker}
+							selectedName={otherActive ? null : selectedDistillery}
+							otherActive={otherActive}
+							otherText={otherText}
+							onOtherActivate={() => {
+								markTouched("distillery");
+								// The Other row is a toggle (its selected state already
+								// conveys mode): a re-tap leaves the custom path and brings
+								// the filter field back, so a mis-tap never traps the sheet
+								// without search (2026-11-04 defect fix). The typed text is
+								// retained and returns on the next activation.
+								if (otherActive) {
+									Keyboard.dismiss();
+									setOtherActive(false);
+									return;
+								}
+								setOtherActive(true);
+								// Exactly one free-form field: the custom-maker input
+								// replaces the filter, so stale narrowing text must not
+								// survive with no visible control.
+								setDistilleryFilterText("");
+								// Seed from the current value so a resumed custom maker
+								// (draft restore) is editable instead of blanked.
+								setOtherText((current) =>
+									current.trim() === "" ? (selectedDistillery ?? "").trim() : current,
+								);
+							}}
+							onOtherChange={(text) => {
+								markTouched("distillery");
+								setOtherText(text);
+							}}
+						/>
+					) : null}
+				</View>
+
+				{/* Story 3.3 own-catalog autocomplete row: mounted ONLY when narrowed
+			suggestions exist and the distillery sheet is closed (hidden-when-empty is
+			an unmount — zero dead UI). Normal-flow sibling directly ABOVE the pinned
+			verdict bar (2026-11-28 build-23 overlap fix: it used to be an absolute
+			bottom overlay that painted over the save controls in both keyboard
+			states), so it can never collide with the bar. */}
+				{suggestionsVisible ? (
+					<ExpressionAutocompleteRow
+						suggestions={expressionSuggestions}
+						onSelect={handleExpressionSuggestionSelect}
 					/>
 				) : null}
-				<VerdictSelector
-					mode="capture"
-					options={VERDICT_SELECTOR_OPTIONS}
-					value={null}
-					onSelect={handleVerdictSelect}
-					savedValue={savedVerdict}
-					savedLabel={strings.logVerdictSavedMorph}
-					savedAnimated={!reduceMotion}
-					onSavedMorphSettled={handleMorphSettled}
-					testID="log-flow-verdict-selector"
-				/>
-			</View>
 
-			{/* Story 3.3 own-catalog autocomplete row: mounted ONLY when narrowed
-		suggestions exist and the distillery sheet is closed (hidden-when-empty is
-		an unmount — zero dead UI). */}
-			{suggestionsVisible ? (
-				<ExpressionAutocompleteRow
-					suggestions={expressionSuggestions}
-					onSelect={handleExpressionSuggestionSelect}
-				/>
-			) : null}
+				{/* Story 3.9: the pinned verdict bar — chrome flush below the scroll
+				(hairline separator). No Save button, no confirmation, no summary: the
+				tapped verdict IS the whole save (FR-8). The inline Quiet Error is the
+				page's ONLY error arm (FR-12); the 3.8 discard arms stay available. */}
+				<View
+					testID="log-flow-verdict-bar"
+					importantForAccessibility={backgroundAccessibility}
+					style={[styles.verdictBar, { paddingBottom: insets.bottom }]}
+				>
+					{saveFailed ? (
+						<QuietError
+							variant="inline"
+							message={strings.errorEntryWriteLog}
+							action={{ label: strings.logEntryWriteRetryAction, onPress: retryHeldSave }}
+							testID="log-flow-write-failure"
+						/>
+					) : null}
+					<VerdictSelector
+						mode="capture"
+						options={VERDICT_SELECTOR_OPTIONS}
+						value={null}
+						onSelect={handleVerdictSelect}
+						savedValue={savedVerdict}
+						savedLabel={strings.logVerdictSavedMorph}
+						savedAnimated={!reduceMotion}
+						onSavedMorphSettled={handleMorphSettled}
+						testID="log-flow-verdict-selector"
+					/>
+				</View>
+			</KeyboardAvoidingView>
 		</View>
 	);
 }
@@ -1032,6 +1214,9 @@ const styles = StyleSheet.create({
 	// The capture body owns the flexible region; the pinned verdict bar sits
 	// below it, so the distillery sheet can overlay this region only and never
 	// the save gesture.
+	keyboardViewport: {
+		flex: 1,
+	},
 	body: {
 		flex: 1,
 	},
@@ -1047,7 +1232,6 @@ const styles = StyleSheet.create({
 		gap: spacing["space-sm"],
 	},
 	field: {
-		minHeight: 44, // 44pt/48dp platform tap-target floor
 		justifyContent: "center",
 		paddingHorizontal: spacing["space-sm"],
 		backgroundColor: colors.bgSurface,

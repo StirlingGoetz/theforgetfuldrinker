@@ -1,0 +1,7 @@
+{
+	"platforms": ["android"],
+	"android": {
+		"name": "project015-accessibility-focus",
+		"modules": ["expo.modules.project015accessibilityfocus.Project015AccessibilityFocusModule"]
+	}
+}

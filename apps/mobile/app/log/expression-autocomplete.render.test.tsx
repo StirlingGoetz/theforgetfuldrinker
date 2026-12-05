@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Alert, Keyboard, StyleSheet } from "react-native";
+import {
+	act,
+	cleanupAsync,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	within,
+} from "@testing-library/react-native";
+import { AccessibilityInfo, Alert, Keyboard, Platform, StyleSheet } from "react-native";
 
 import { __control } from "../../src/__mocks__/expo-router.ts";
 import distilleriesArtifact from "../../src/assets/data/distilleries.json";
@@ -90,6 +98,57 @@ async function flushSeamRead(): Promise<void> {
 	await act(async () => {});
 }
 
+// Serialized-tree helpers for the in-flow placement regression (3.3-DEV-002).
+// RNTL has no native layout: this proves SOURCE structure only — the suggestion
+// row is a normal-flow sibling above the pinned verdict bar, never an
+// absolutely-positioned bottom overlay. Native geometry/AT stay device evidence.
+interface SerializedNode {
+	readonly type?: string;
+	readonly props: {
+		readonly testID?: string;
+		readonly style?: unknown;
+		readonly [key: string]: unknown;
+	};
+	readonly children?: ReadonlyArray<SerializedNode | string> | null;
+}
+
+function isSerializedNode(value: unknown): value is SerializedNode {
+	return typeof value === "object" && value !== null && "props" in value;
+}
+
+function findSerializedNode(value: unknown, testID: string): SerializedNode | null {
+	if (Array.isArray(value)) {
+		for (const child of value) {
+			const found = findSerializedNode(child, testID);
+			if (found) return found;
+		}
+		return null;
+	}
+	if (!isSerializedNode(value)) return null;
+	if (value.props.testID === testID) return value;
+	return findSerializedNode(value.children, testID);
+}
+
+function findSerializedParent(value: unknown, target: SerializedNode): SerializedNode | null {
+	if (Array.isArray(value)) {
+		for (const child of value) {
+			const found = findSerializedParent(child, target);
+			if (found) return found;
+		}
+		return null;
+	}
+	if (!isSerializedNode(value)) return null;
+	if (Array.isArray(value.children) && value.children.includes(target)) return value;
+	return findSerializedParent(value.children, target);
+}
+
+/** Index of the direct child subtree containing `testID`, or -1. */
+function directChildIndexFor(node: SerializedNode | null, testID: string): number {
+	const children = node?.children ?? [];
+	if (!Array.isArray(children)) return -1;
+	return children.findIndex((child) => findSerializedNode(child, testID) !== null);
+}
+
 function resetFocusedCapture(): void {
 	__control.reset();
 	__control.focus("root");
@@ -97,7 +156,8 @@ function resetFocusedCapture(): void {
 
 beforeEach(resetFocusedCapture);
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanupAsync();
 	mockOwnExpressions = [...OWN_EXPRESSIONS];
 	jest.restoreAllMocks();
 });
@@ -257,27 +317,88 @@ describe("Story 3.3 /log/new expression autocomplete ATDD", () => {
 		expect(input.props.value).toBe("zzz no bottling");
 	});
 
-	test("3.3-COMP-007 [P1] the input and suggestion rows expose role/label, 44pt targets, and no internal IDs", async () => {
-		expect(typeof copy.logExpressionInputLabel).toBe("string");
-		expect(copy.logExpressionInputLabel).toBeTruthy();
-		expect(copy.logExpressionInputLabel).not.toBe(copy.logExpressionPlaceholder);
+	test.each([
+		{ os: "android", minimum: 48 },
+		{ os: "ios", minimum: 44 },
+	] as const)(
+		"3.3-COMP-007 [P1] $os input labels and suggestion buttons honor $minimum minimum axes",
+		async ({ os, minimum }) => {
+			jest.replaceProperty(Platform, "OS", os);
+			mockOwnExpressions = ["1", "12 Year Old"];
+			expect(typeof copy.logExpressionInputLabel).toBe("string");
+			expect(copy.logExpressionInputLabel).toBeTruthy();
+			expect(copy.logExpressionInputLabel).not.toBe(copy.logExpressionPlaceholder);
+			render(<LogNew />);
+			const input = screen.getByTestId("log-flow-expression-input");
+			const user = userEvent.setup();
+			expect(input.props.accessibilityLabel).toBe(copy.logExpressionInputLabel);
+			await flushSeamRead();
+			await user.clear(input);
+			await user.type(input, "1");
+			const row = await screen.findByTestId("log-flow-expression-suggestions");
+			expect(
+				within(row)
+					.getAllByRole("button")
+					.map((node) => node.props.accessibilityLabel),
+			).toEqual(["1", "12 Year Old"]);
+			for (const suggestion of within(row).getAllByRole("button")) {
+				expect(suggestion.props.accessibilityLabel).toBeTruthy();
+				expect(INTERNAL_TYPE_KEYS).not.toContain(suggestion.props.accessibilityLabel);
+				const style = StyleSheet.flatten(suggestion.props.style);
+				expect(Math.max(style?.minHeight ?? 0, style?.height ?? 0)).toBeGreaterThanOrEqual(minimum);
+				expect(Math.max(style?.minWidth ?? 0, style?.width ?? 0)).toBeGreaterThanOrEqual(minimum);
+			}
+		},
+	);
+
+	test("3.3-DEV-002 [P0] suggestion row flows directly above the pinned verdict bar and never overlays it (2026-11-28 build-23 overlap fix)", async () => {
+		// Regression: the row used to be `position:"absolute", bottom:0`, painting
+		// OVER the pinned verdict bar (device build 23: keyboard-open suggestion band
+		// y1567-1711 vs verdict y1462-1650; keyboard-closed y2836-2980 vs
+		// y2731-2919). The row must be a normal-flow sibling ordered body →
+		// suggestions → verdict bar so neither keyboard state can overlap the save
+		// controls. Source-structure proof only; native geometry stays device evidence.
 		render(<LogNew />);
 		const input = screen.getByTestId("log-flow-expression-input");
 		const user = userEvent.setup();
-		expect(input.props.accessibilityLabel).toBe(copy.logExpressionInputLabel);
 		await flushSeamRead();
 		await user.clear(input);
 		await user.type(input, "1");
-		const row = await screen.findByTestId("log-flow-expression-suggestions");
-		for (const suggestion of within(row).getAllByRole("button")) {
-			expect(suggestion.props.accessibilityLabel).toBeTruthy();
-			expect(INTERNAL_TYPE_KEYS).not.toContain(suggestion.props.accessibilityLabel);
-			const style = StyleSheet.flatten(suggestion.props.style);
-			expect(Math.max(style?.minHeight ?? 0, style?.height ?? 0)).toBeGreaterThanOrEqual(44);
-			// Remediation wave 1 (A11Y-3.3-04): the 44pt tap floor binds BOTH axes —
-			// 1–2 char own expressions render far narrower than 44pt without minWidth.
-			expect(Math.max(style?.minWidth ?? 0, style?.width ?? 0)).toBeGreaterThanOrEqual(44);
+		await screen.findByTestId("log-flow-expression-suggestions");
+		const tree = screen.toJSON() as unknown;
+		const viewport = findSerializedNode(tree, "log-flow-keyboard-viewport");
+		const suggestions = findSerializedNode(tree, "log-flow-expression-suggestions");
+		const verdictBar = findSerializedNode(tree, "log-flow-verdict-bar");
+		expect(viewport).not.toBeNull();
+		expect(suggestions).not.toBeNull();
+		expect(verdictBar).not.toBeNull();
+		const row = findSerializedParent(tree, suggestions as SerializedNode);
+		expect(row).not.toBeNull();
+		if (!row || !viewport || !verdictBar || !suggestions) {
+			throw new Error("in-flow placement census could not resolve the capture layout");
 		}
+		// The row participates in layout: no absolute pin and no bottom offset.
+		const rowStyle = (StyleSheet.flatten(row.props.style as never) ?? {}) as {
+			position?: string;
+			bottom?: number;
+		};
+		expect(rowStyle.position).toBeUndefined();
+		expect(rowStyle.bottom).toBeUndefined();
+		// It is a direct normal-flow child of the single keyboard viewport, and the
+		// pinned verdict bar remains its sibling (never a descendant of the row).
+		expect(findSerializedParent(tree, row)).toBe(viewport);
+		expect(findSerializedParent(tree, verdictBar)).toBe(viewport);
+		// Sibling order is body → suggestions → verdict bar: the row sits ABOVE the
+		// bar, so it can never paint over the save gesture.
+		const suggestionIndex = directChildIndexFor(viewport, "log-flow-expression-suggestions");
+		const verdictIndex = directChildIndexFor(viewport, "log-flow-verdict-bar");
+		expect(suggestionIndex).toBeGreaterThanOrEqual(0);
+		expect(verdictIndex).toBeGreaterThanOrEqual(0);
+		expect(suggestionIndex).toBeLessThan(verdictIndex);
+		// Horizontal scrolling + tap persistence remain on the row's ScrollView.
+		const scroll = screen.getByTestId("log-flow-expression-suggestions");
+		expect(scroll.props.horizontal).toBe(true);
+		expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
 	});
 
 	test("3.3-A11Y-001 [P0] first type selection PRESERVES a typed expression and stays silent; an empty-form first selection stays silent (2026-11-04 defect report re-pin)", async () => {

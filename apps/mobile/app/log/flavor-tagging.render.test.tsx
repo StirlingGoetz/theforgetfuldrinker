@@ -5,7 +5,15 @@ import {
 	FlavorLexiconSchema,
 } from "@forgetfuldrinker/validation";
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+	act,
+	cleanupAsync,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	within,
+} from "@testing-library/react-native";
 import {
 	AccessibilityInfo,
 	ActivityIndicator,
@@ -111,7 +119,8 @@ function expectOpenInventory(expected: typeof active) {
 	}
 }
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanupAsync();
 	jest.restoreAllMocks();
 	__control.reset();
 });
@@ -366,6 +375,84 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 			expect(announce).toHaveBeenCalledTimes(2);
 			expect(announce).toHaveBeenNthCalledWith(2, cabMessage);
 		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("Android C09 committed casks: all six exact phrases FIFO, silent clear/repeat bookkeeping and true page teardown", async () => {
+		jest.replaceProperty(Platform, "OS", "android");
+		jest.useFakeTimers();
+		let frame: ((time: number) => void) | undefined;
+		jest.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
+			frame = callback;
+			return 1;
+		});
+		jest.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {
+			frame = undefined;
+		});
+		const flushFrame = () =>
+			act(() => {
+				const callback = frame;
+				frame = undefined;
+				callback?.(0);
+			});
+		const announce = jest
+			.spyOn(AccessibilityInfo, "announceForAccessibility")
+			.mockImplementation(() => {});
+		announce.mockClear();
+		try {
+			const view = render(<LogNew />);
+			const signatures = [
+				[copy.flavorCaskExBourbon, "Vanilla, Honey, Caramel"],
+				[copy.flavorCaskSherry, "Dried Fruit, Walnut, Raisin"],
+				[copy.flavorCaskMadeira, "Dried Fruit, Ginger, Spice"],
+				[copy.flavorCaskRum, "Dried Fruit, Raisin, Molasses"],
+				[copy.flavorCaskPort, "Chocolate, Berries, Plums"],
+				[copy.flavorCaskCabSauvignon, "Red Berries, Grapes, Spice"],
+			] as const;
+			const messages = signatures.map(([label, signature]) =>
+				copy.flavorCaskLensAnnouncementTemplate
+					.replace("{cask}", () => label)
+					.replace("{flavors}", () => signature),
+			);
+			expect(announce).not.toHaveBeenCalled();
+			for (const [label] of signatures) {
+				fireEvent.press(screen.getByRole("button", { name: label }));
+				expect(screen.getByRole("button", { name: label })).toHaveAccessibilityState({
+					selected: true,
+				});
+				expect(announce).not.toHaveBeenCalled();
+			}
+			// Clear then reactivate before the handoff: clear adds no speech and
+			// must reset page bookkeeping so the repeated Cabernet activation survives.
+			fireEvent.press(screen.getByRole("button", { name: copy.flavorCaskCabSauvignon }));
+			fireEvent.press(screen.getByRole("button", { name: copy.flavorCaskCabSauvignon }));
+			view.rerender(<LogNew />);
+			flushFrame();
+			const repeatedMessage = messages[5];
+			if (repeatedMessage === undefined) {
+				throw new Error("Missing Cabernet announcement fixture");
+			}
+			const expected = [...messages, repeatedMessage];
+			act(() =>
+				jest.advanceTimersByTime(
+					expected.reduce((sum, message) => sum + announcementGapFor(message), 0),
+				),
+			);
+			expect(announce.mock.calls).toEqual(expected.map((message) => [message]));
+			// A message queued in the page serializer is canceled on departure.
+			fireEvent.press(screen.getByRole("button", { name: copy.flavorCaskPort }));
+			flushFrame();
+			fireEvent.press(screen.getByRole("button", { name: copy.flavorCaskSherry }));
+			flushFrame();
+			const delivered = announce.mock.calls.map(([message]) => message);
+			view.unmount();
+			act(() => jest.runAllTimers());
+			expect(announce.mock.calls.map(([message]) => message)).toEqual(delivered);
+		} finally {
+			await cleanupAsync();
+			frame = undefined;
+			jest.clearAllTimers();
 			jest.useRealTimers();
 		}
 	});
