@@ -632,7 +632,7 @@ export const strings = {
 	// R5: complete bundled offline policy; hosting content has identical ordered bytes.
 	privacyPolicyTitle: "Privacy policy",
 	privacyPolicyIntro:
-		"The Forgetful Drinker is an offline tasting journal. This policy describes the Android app. There is no account system, advertising, analytics, tracking or telemetry. You can use the journal and read this policy offline.",
+		"The Forgetful Drinker is an offline tasting journal. This policy describes the mobile app. There is no account system, advertising, analytics, tracking or telemetry. You can use the journal and read this policy offline.",
 	privacyLocalHeading: "Your local record",
 	privacyLocalBody:
 		"Your entries, unfinished draft and app settings are stored in an encrypted database on your device. A randomly generated key is kept separately in the device's secure storage. The app does not put that key into journal backups or exports. If the local database or key becomes unavailable, you need a usable journal backup to restore your record.",
@@ -652,7 +652,7 @@ export const strings = {
 	privacyRetentionBody:
 		"Entries stay in your local record until you delete that pour, replace the record by restoring a backup or remove app-local data. A confirmed restore replaces all current entries and discards the unfinished draft. Restoring an older backup can bring back entries that are no longer in your current record. Backup files, exports and copies held by other people or providers remain separate; manage those copies yourself.",
 	privacyRemovalBody:
-		"Use Android's app-storage controls or uninstall the app to remove app-local data. Delete on an entry's detail screen removes that pour from your local record. This does not remove backup files, exports, shared messages, emails or copies held by other people or providers. Local deletion is not a guarantee of forensic erasure. The app has no account or remote deletion service.",
+		"Use your device's app-storage controls or uninstall the app to remove app-local data. Delete on an entry's detail screen removes that pour from your local record. This does not remove backup files, exports, shared messages, emails or copies held by other people or providers. Local deletion is not a guarantee of forensic erasure. The app has no account or remote deletion service.",
 	privacyFeedbackHeading: "Feedback and contact",
 	privacyFeedbackBody:
 		"Feedback is optional. Send feedback opens your mail app with only the recipient filled in. The app does not attach your record or draft, prefill message text or send mail automatically. If you send a message, your mail service and the recipient receive its content and information your mail service supplies, such as your sender address. If no composer opens, use your own mail app to write to the address below. Include only what you choose to share.",

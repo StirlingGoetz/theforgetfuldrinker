@@ -92,7 +92,7 @@ git commit -q -m "positive control: noreply address" \
   || fail "noreply address incorrectly blocked (false positive)"
 git reset -q --hard "$HEAD_BEFORE" >/dev/null
 
-# Final R5 CONTACT-1 matrix independently requires all four approved paths.
+# Final R5 CONTACT-1 matrix independently requires all five approved paths.
 # The original fixture-only RED receipt remains immutable stage history.
 # No planted value or hook output containing it is ever printed.
 R5_FIXTURE="$REPO_ROOT/apps/mobile/src/strings/privacy-contact.fixture.json"
@@ -110,12 +110,12 @@ config = tomllib.load(open(sys.argv[2], 'rb'))
 rule = next(r for r in config['rules'] if r['id'] == 'pii-personal-email')
 rows = [a for a in rule['allowlists'] if a.get('condition') == 'AND' and a.get('regexTarget') == 'match' and a.get('regexes') == ['^' + re.escape(contact) + '$']]
 assert len(rows) == 1, 'R5-CONTACT-1-exact-AND-rule-missing'
-known = ['apps/mobile/src/strings/privacy-contact.fixture.json', 'apps/mobile/app/settings.tsx', 'apps/mobile/src/strings/en.ts', 'docs/privacy-policy.md']
+known = ['apps/mobile/src/strings/privacy-contact.fixture.json', 'apps/mobile/app/settings.tsx', 'apps/mobile/src/strings/en.ts', 'docs/privacy-policy.md', 'website/privacy/index.html']
 paths = rows[0]['paths']
 required = ['^' + p.replace('.', r'\.') + '$' for p in known]
 missing = [p for p, pattern in zip(known, required) if pattern not in paths]
 unexpected = [pattern for pattern in paths if pattern not in required]
-assert not missing and not unexpected and len(paths) == 4, 'R5-CONTACT-1-final-path-set-mismatch: missing=' + ','.join(missing) + '; unexpected-count=' + str(len(unexpected))
+assert not missing and not unexpected and len(paths) == 5, 'R5-CONTACT-1-final-path-set-mismatch: missing=' + ','.join(missing) + '; unexpected-count=' + str(len(unexpected))
 assert paths and len(set(paths)) == len(paths), 'R5-CONTACT-1-duplicate-or-empty-paths'
 for pattern in paths:
     matches = [p for p in known if pattern == '^' + p.replace('.', r'\.') + '$']
@@ -126,7 +126,7 @@ PY
 }
 # Omission counterfactuals mutate only owned scratch copies, never candidate config.
 R5_COMPLETENESS=0
-for R5_OMITTED in apps/mobile/app/settings.tsx apps/mobile/src/strings/en.ts docs/privacy-policy.md; do
+for R5_OMITTED in apps/mobile/app/settings.tsx apps/mobile/src/strings/en.ts docs/privacy-policy.md website/privacy/index.html; do
   python3 - "$R5_OMITTED" "$SCRATCH/omitted.toml" <<'PY'
 import pathlib, sys
 pattern = '^' + sys.argv[1].replace('.', r'\.') + '$'
@@ -143,8 +143,8 @@ PY
     || fail "R5 omission not rejected by name: $R5_OMITTED (payload withheld)"
   R5_COMPLETENESS=$((R5_COMPLETENESS + 1))
 done
-[ "$R5_COMPLETENESS" -eq 3 ] || fail "R5 completeness fault-plant count mismatch"
-echo "PASS [R5 CONTACT-1 completeness counterfactuals]: plants=3 named-rejections=3 (separate from real-hook 4/21)"
+[ "$R5_COMPLETENESS" -eq 4 ] || fail "R5 completeness fault-plant count mismatch"
+echo "PASS [R5 CONTACT-1 completeness counterfactuals]: plants=4 named-rejections=4 (separate from real-hook 5/26)"
 validate_contact_paths .gitleaks.toml > "$SCRATCH/allowed-paths.txt"
 mapfile -t R5_ALLOWED_PATHS < "$SCRATCH/allowed-paths.txt"
 R5_POSITIVE=0
@@ -194,8 +194,8 @@ for R5_PATH in "${R5_ALLOWED_PATHS[@]}"; do
 done
 [ "$(git rev-parse HEAD)" = "$HEAD_BEFORE" ] || fail "R5 matrix did not restore scratch HEAD"
 [ -z "$(git diff --cached --name-only)" ] || fail "R5 matrix left staged state"
-[ "$R5_POSITIVE" -eq 4 ] || fail "R5 final real-hook positives must be exactly 4"
-[ "$R5_NEGATIVE" -eq 21 ] || fail "R5 final real-hook named negatives must be exactly 21"
+[ "$R5_POSITIVE" -eq 5 ] || fail "R5 final real-hook positives must be exactly 5"
+[ "$R5_NEGATIVE" -eq 26 ] || fail "R5 final real-hook named negatives must be exactly 26"
 unset R5_CONTACT R5_OUT
 echo "PASS [R5 CONTACT-1 real-hook matrix]: positives=$R5_POSITIVE negatives=$R5_NEGATIVE; named pii-personal-email; HEAD restored"
 

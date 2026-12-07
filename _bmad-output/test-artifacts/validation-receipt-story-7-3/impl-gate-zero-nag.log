@@ -1,2 +1,0 @@
-scanned 82 source files, 168 copy-table cells, 2 JSX text nodes, 0 named prop literals, 0 brace literals; registry 3 entries (sanctioned prompts 1, declared non-prompts 2, honored hits 2, unexplained hits 0)
-PASS: zero-nag-prompts: exactly one sanctioned proactive prompt (the milestone suggestion); the two discard confirms are declared NON-PROMPTS; zero unexplained prompt-shaped surfaces

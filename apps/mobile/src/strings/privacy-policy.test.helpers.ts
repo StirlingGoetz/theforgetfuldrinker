@@ -1,6 +1,6 @@
-// Independent literal oracle: INF01/R5 source-required correction after review A.
-// Frozen 6.4 C01-6 sends the previous finished text while editing remains open;
-// only privacySharesBody changes. The other 17 cells and CONTACT-1 stay frozen.
+// Independent literal oracle: complete 18-cell policy. The 2026-12-06 owner-requested
+// platform-neutral amendment changes only privacyPolicyIntro/privacyRemovalBody;
+// the prior shares/deletion amendments and CONTACT-1 remain intact.
 // Never derive expected prose from production cells or hosting output. CONTACT-1 diagnostics stay symbolic.
 import fixture from "./privacy-contact.fixture.json" with { type: "json" };
 
@@ -12,7 +12,7 @@ export const POLICY = [
 	["privacyPolicyTitle", "Privacy policy"],
 	[
 		"privacyPolicyIntro",
-		"The Forgetful Drinker is an offline tasting journal. This policy describes the Android app. There is no account system, advertising, analytics, tracking or telemetry. You can use the journal and read this policy offline.",
+		"The Forgetful Drinker is an offline tasting journal. This policy describes the mobile app. There is no account system, advertising, analytics, tracking or telemetry. You can use the journal and read this policy offline.",
 	],
 	["privacyLocalHeading", "Your local record"],
 	[
@@ -46,7 +46,7 @@ export const POLICY = [
 	],
 	[
 		"privacyRemovalBody",
-		"Use Android's app-storage controls or uninstall the app to remove app-local data. Delete on an entry's detail screen removes that pour from your local record. This does not remove backup files, exports, shared messages, emails or copies held by other people or providers. Local deletion is not a guarantee of forensic erasure. The app has no account or remote deletion service.",
+		"Use your device's app-storage controls or uninstall the app to remove app-local data. Delete on an entry's detail screen removes that pour from your local record. This does not remove backup files, exports, shared messages, emails or copies held by other people or providers. Local deletion is not a guarantee of forensic erasure. The app has no account or remote deletion service.",
 	],
 	["privacyFeedbackHeading", "Feedback and contact"],
 	[

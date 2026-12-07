@@ -14,9 +14,13 @@ title = "theforgetfuldrinker gitleaks config (secrets + PII)"
 # Allowlist policy (all paths root-anchored — a nested lookalike directory never inherits
 # an exemption):
 #   - lockfiles: generated artifacts embedding third-party maintainer emails (PII rule only)
-#   - scripts/tests/: planted ATDD fixtures — fictional secrets/PII by design
+#   - the EXACT planted-fixture/test-script paths listed per rule below — the former broad
+#     `scripts/tests/` directory exemption is deliberately gone, so any new file under that
+#     tree is scanned normally
 #   - two exact deleted WDS paths: generated installer fixtures with synthetic role emails
 #   - _bmad/_config/files-manifest.csv: installer-generated hash manifest (hex false-positives)
+#   - CONTACT-1: five exact authorized paths, including the prepared website privacy page;
+#     both the exact root path and the entire match are required
 # Residual documented evasion: a determined author with local control can always bypass
 # client-side gates (--no-verify, hand-forged files); the compensating control is the
 # CI full-history scan + PR review gate (see docs/repo-setup.md §3).
@@ -37,7 +41,10 @@ keywords = ["AKIA", "ASIA", "A3T", "AGPA", "AIDA", "AROA", "AIPA", "ANPA", "ANVA
     '''AKIAIOSFODNN7EXAMPLE''',   # canonical AWS docs example pair — explicitly non-sensitive
     '''ASIAIOSFODNN7EXAMPLE''',
   ]
-  paths = ['''^scripts/tests/''']
+  paths = [
+    '''^scripts/tests/test-no-secret-sweep\.sh$''',        # planted sweep fixture values
+    '''^scripts/tests/test-precommit-secret-gate\.sh$''',  # planted pre-commit fixture values
+  ]
 
 # --- Personal email (PII), ASCII + common unicode-separator evasions ---
 [[rules]]
@@ -56,20 +63,38 @@ regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]+\.[a-zA-Z]{1,}'''
     '''^pnpm-lock\.yaml$''',      # generated lockfile: embeds third-party maintainer emails
     '''^package-lock\.json$''',
     '''^yarn\.lock$''',
-    '''^scripts/tests/''',        # planted ATDD fixtures (fictional addresses, by design)
+    # Exact generated legal-notice path only: required upstream license texts may
+    # include public maintainer contacts; project/user contacts remain prohibited.
+    '''^apps/mobile/THIRD_PARTY_NOTICES\.md$''',
+    # Exact planted-fixture/test-script paths only (no broad scripts/tests/ exemption).
+    '''^scripts/tests/fixtures/secrets-gitconfig$''',
+    '''^scripts/tests/fixtures/secrets-gitconfig-evil$''',
+    '''^scripts/tests/fixtures/secrets-repo-bad/maintainer\.txt$''',
+    '''^scripts/tests/implementation-loop-limits\.test\.mjs$''',
+    '''^scripts/tests/implementation-loop-serial-review\.test\.mjs$''',
+    '''^scripts/tests/implementation-loop-supersede\.test\.mjs$''',
+    '''^scripts/tests/implementation-loop\.test\.mjs$''',
+    '''^scripts/tests/test-credential-channel\.sh$''',
+    '''^scripts/tests/test-devcontainer-qualification\.sh$''',
+    '''^scripts/tests/test-history-hygiene\.sh$''',
+    '''^scripts/tests/test-merge-cherrypick-gates\.sh$''',
+    '''^scripts/tests/test-no-secret-sweep\.sh$''',
+    '''^scripts/tests/test-precommit-pii-gate\.sh$''',
     '''^_bmad/wds/data/agent-guides/saga/seo-strategy-guide\.md$''', # generated WDS fixture; synthetic role email
     '''^_bmad/wds/skills/shared/git\.md$''',                         # generated WDS fixture; synthetic example email
   ]
 
 
-  # CONTACT-1: public authorized fixture only; both exact root path and entire match required.
+  # CONTACT-1: public authorized fixture and the four approved product/site surfaces.
+  # Both the exact root path and the entire match are required.
   [[rules.allowlists]]
   condition = "AND"
   regexTarget = "match"
   paths = ['''^apps/mobile/src/strings/privacy-contact\.fixture\.json$''',
       '''^apps/mobile/app/settings\.tsx$''',
       '''^apps/mobile/src/strings/en\.ts$''',
-      '''^docs/privacy-policy\.md$''']
+      '''^docs/privacy-policy\.md$''',
+      '''^website/privacy/index\.html$''']
   regexes = ['''^stirling\.dev@outlook\.com$''']
 
 # --- Homoglyph-domain evasion: any non-ASCII byte inside the domain side of an
@@ -84,15 +109,19 @@ regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]*[^\x00-\x7F\s][^\s]
     '''[a-zA-Z0-9._%+-]+@users\.noreply\.github\.com$''',
     '''[a-zA-Z0-9._%+-]+@example\.(com|org|net)$''',
   ]
-  paths = ['''^scripts/tests/''']
 
-# Scoped suppression of a DEFAULT rule inside planted-fixture territory only.
+# Scoped suppression of a DEFAULT rule for the exact planted fixture/test scripts only.
 # Same-id definition merges an allowlist into the default rule (verified on 8.30.1):
-# detection everywhere else is preserved; fixtures under scripts/tests/ don't self-trigger.
+# detection everywhere else is preserved, including any newly added scripts/tests file.
 [[rules]]
 id = "generic-api-key"
   [[rules.allowlists]]
-  paths = ['''^scripts/tests/''']
+  paths = [
+    '''^scripts/tests/fixtures/secrets-gitconfig-evil$''',
+    '''^scripts/tests/fixtures/secrets-repo-bad/hooks/post-create-poisoned\.sh$''',
+    '''^scripts/tests/test-no-secret-sweep\.sh$''',
+    '''^scripts/tests/test-precommit-secret-gate\.sh$''',
+  ]
 
   # Official public npm ECDSA verification material in the immutable Codex review.
   # Both exact path and exact public key must match; credential detection stays active.
