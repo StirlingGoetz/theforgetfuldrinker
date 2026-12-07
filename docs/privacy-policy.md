@@ -1,6 +1,6 @@
 # Privacy policy
 
-The Forgetful Drinker is an offline tasting journal. This policy describes the Android app. There is no account system, advertising, analytics, tracking or telemetry. You can use the journal and read this policy offline.
+The Forgetful Drinker is an offline tasting journal. This policy describes the mobile app. There is no account system, advertising, analytics, tracking or telemetry. You can use the journal and read this policy offline.
 
 ## Your local record
 
@@ -26,7 +26,7 @@ Restoring uses an app-cache copy of the file you select. The app attempts to del
 
 Entries stay in your local record until you delete that pour, replace the record by restoring a backup or remove app-local data. A confirmed restore replaces all current entries and discards the unfinished draft. Restoring an older backup can bring back entries that are no longer in your current record. Backup files, exports and copies held by other people or providers remain separate; manage those copies yourself.
 
-Use Android's app-storage controls or uninstall the app to remove app-local data. Delete on an entry's detail screen removes that pour from your local record. This does not remove backup files, exports, shared messages, emails or copies held by other people or providers. Local deletion is not a guarantee of forensic erasure. The app has no account or remote deletion service.
+Use your device's app-storage controls or uninstall the app to remove app-local data. Delete on an entry's detail screen removes that pour from your local record. This does not remove backup files, exports, shared messages, emails or copies held by other people or providers. Local deletion is not a guarantee of forensic erasure. The app has no account or remote deletion service.
 
 ## Feedback and contact
 

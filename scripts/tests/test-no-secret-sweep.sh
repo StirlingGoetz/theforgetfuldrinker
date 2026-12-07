@@ -196,6 +196,31 @@ if [ -x "$GATE" ]; then
     FAILURES+=("internal snapshots: non-publishable snapshot refs changed sweep verdict (NS-RUNTIME-1): $(printf '%s' "$out" | head -3)")
   fi
 
+  # --- Narrowed fixture exemptions: only enumerated exact paths are exempt ------
+  # Replacing the former broad `scripts/tests/` allowance must not reopen the
+  # directory. A new file at that tree and a filename-suffix lookalike of an
+  # exact fixture path must both fail with the named PII rule.
+  mkdir -p "$scratch/exemption-scope/scripts/tests/fixtures"
+  ( cd "$scratch/exemption-scope" && git init -q -b main \
+      && git config user.email tfd@users.noreply.github.com && git config user.name tfd \
+      && echo benign > README.md && git add . && git commit -qm init )
+  printf 'contact: fixture.person@mail.invalid\n' \
+    > "$scratch/exemption-scope/scripts/tests/fixtures/not-an-exempt-fixture.txt"
+  printf 'contact: fixture.person@mail.invalid\n' \
+    > "$scratch/exemption-scope/scripts/tests/fixtures/secrets-gitconfig.extra"
+  if out="$(bash "$GATE" "$scratch/exemption-scope" 2>&1)"; then
+    FAILURES+=("narrowed exemptions: gate passed with new/lookalike scripts/tests PII plants")
+  else
+    for finding_path in \
+      scripts/tests/fixtures/not-an-exempt-fixture.txt \
+      scripts/tests/fixtures/secrets-gitconfig.extra; do
+      printf '%s' "$out" | grep -qF "pii-personal-email in $finding_path" \
+        || FAILURES+=("narrowed exemptions: finding missing for $finding_path")
+    done
+    printf '%s' "$out" | grep -qF "fixture.person@mail.invalid" \
+      && FAILURES+=("narrowed exemptions: finding output exposed the planted PII value")
+  fi
+
   # SEC-PII-HIST-1: deleted generated WDS fixtures may contain synthetic role
   # emails. Only the two exact root paths are exempt; nested lookalikes stay red.
   mkdir -p "$scratch/wds-history/_bmad/wds/data/agent-guides/saga"
@@ -252,6 +277,46 @@ if [ -x "$GATE" ]; then
       printf '%s' "$out" | grep -qF "pii-personal-email in $finding_path" \
         || FAILURES+=("generated WDS history: lookalike finding did not name its PII rule and path: $finding_path")
     done
+  fi
+
+  # Legal-notice allowance: the one generated app-notice path may reproduce public
+  # upstream license contacts. Nested/suffix paths and other secret rules stay red.
+  mkdir -p "$scratch/notice-scope/apps/mobile"
+  ( cd "$scratch/notice-scope" && git init -q -b main \
+      && git config user.email tfd@users.noreply.github.com && git config user.name tfd \
+      && printf 'Upstream license contact: notice.author@mail.invalid\n' > apps/mobile/THIRD_PARTY_NOTICES.md \
+      && git add . && git commit -qm notices ) \
+    || FAILURES+=("legal-notice scope: exact-path scratch setup failed")
+  if out="$(bash "$GATE" "$scratch/notice-scope" 2>&1)"; then :; else
+    FAILURES+=("legal-notice scope: exact generated app-notice path was not exempt")
+  fi
+  printf 'access_key = AKIA1111222233334444\n' >> "$scratch/notice-scope/apps/mobile/THIRD_PARTY_NOTICES.md"
+  if out="$(bash "$GATE" "$scratch/notice-scope" 2>&1)"; then
+    FAILURES+=("legal-notice scope: PII exception suppressed another secret rule")
+  else
+    printf '%s' "$out" | grep -qF "aws-access-key-id in apps/mobile/THIRD_PARTY_NOTICES.md" \
+      || FAILURES+=("legal-notice scope: same-file secret did not name its rule and path")
+  fi
+
+  mkdir -p "$scratch/notice-lookalike/apps/mobile/nested"
+  ( cd "$scratch/notice-lookalike" && git init -q -b main \
+      && git config user.email tfd@users.noreply.github.com && git config user.name tfd \
+      && printf 'contact: notice.author@mail.invalid\n' > apps/mobile/THIRD_PARTY_NOTICES.md \
+      && printf 'contact: notice.author@mail.invalid\n' > apps/mobile/THIRD_PARTY_NOTICES.md.suffix \
+      && printf 'contact: notice.author@mail.invalid\n' > apps/mobile/nested/THIRD_PARTY_NOTICES.md \
+      && git add . && git commit -qm lookalikes ) \
+    || FAILURES+=("legal-notice scope: lookalike scratch setup failed")
+  if out="$(bash "$GATE" "$scratch/notice-lookalike" 2>&1)"; then
+    FAILURES+=("legal-notice scope: nested/suffix lookalikes inherited the exact-path exemption")
+  else
+    for finding_path in \
+      apps/mobile/THIRD_PARTY_NOTICES.md.suffix \
+      apps/mobile/nested/THIRD_PARTY_NOTICES.md; do
+      printf '%s' "$out" | grep -qF "pii-personal-email in $finding_path" \
+        || FAILURES+=("legal-notice scope: lookalike finding missing for $finding_path")
+    done
+    printf '%s' "$out" | grep -qF "notice.author@mail.invalid" \
+      && FAILURES+=("legal-notice scope: gate output exposed the planted contact value")
   fi
 
   # EC-4: tracked symlinks are never dereferenced (target content is NOT
