@@ -32,6 +32,7 @@ apps/mobile/ios/
 *.p8
 *.p12
 *.mobileprovision
+*.orig
 *.orig.*
 .metro-health-check*
 
@@ -48,6 +49,7 @@ Thumbs.db
 *.swp
 
 # --- Secret patterns (defense in depth; hook is the enforcement layer) ---
+/.aws/
 *.pem
 *.key
 *.keystore

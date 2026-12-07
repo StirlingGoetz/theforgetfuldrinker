@@ -1,6 +1,10 @@
 # Third-party notices
 
+The original application code, documentation and website content are Copyright © 2026 Stirling Goetz. All rights reserved. No open-source license is granted for original project material; the default-copyright decision recorded in [docs/repo-setup.md](docs/repo-setup.md) remains in force. The notices below apply only to the identified third-party material and do not grant rights in original project material.
+
 The following notices apply to the specified third-party material in the current tree and in repository history. The seccomp profile has its own [license](.devcontainer/seccomp-bwrap.LICENSE).
+
+The app-distribution notice source is [apps/mobile/THIRD_PARTY_NOTICES.md](apps/mobile/THIRD_PARTY_NOTICES.md). It inventories all 725 installed name/version identities reported by the declared mobile production graph, retains supplied license and NOTICE texts, explicitly identifies packages lacking standalone license files, and includes the verified SQLite/SQLCipher/OpenSSL and React Native native-family notices. The [third-party license review](docs/third-party-license-review.md) assesses proprietary-distribution compatibility, special license choices and bundled-data obligations. Neither this tooling-focused file nor the app notice proves that a final signed bundle is complete; reconcile the release artifacts before distribution.
 
 ## Core and Method and Builder
 
