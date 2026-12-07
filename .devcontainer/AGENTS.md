@@ -14,6 +14,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - Docker runs `post-start.sh --foreground`, which serializes initialization through `post-create.sh` and then executes `t3-server.sh serve`. Retain `overrideCommand: false`, init handling and `unless-stopped`; complete initialization and service output must reach Docker logs. The ordinary post-start hook remains idempotent.
 - `post-start.sh` runs the read-only `scripts/implementation-loop-preflight.mjs --executor post-rebuild --json` from `/workspace` before T3 startup. A failed loop check reports the gap without suppressing T3 startup; it never repairs ownership, changes Git trust, installs tools, reads credentials, or starts model work. Static readiness is not native hierarchy qualification.
 - `verify-host-t3-boundary.ps1` fail-closes initialization unless the exact VPN-only firewall policy exists and TCP 3775 is free or belongs to the existing project 015 container.
+- `host-t3-vpn-policy.ps1` reads the operator's private canonical RFC 1918 /24 and computes the exact complement excluding loopback. Both the installer and verifier depend on this policy. The installer's `-Preview` path performs no firewall changes. Run `scripts/tests/test-host-t3-vpn-policy.ps1` on Windows after changes to the partition calculation.
 - `scripts/dev/devcontainer-qualification.sh` owns sensitive-path classification, disposable real-CLI builds/probes, and exact commit/tree evidence; `scripts/gates/check-devcontainer-qualification.sh` is its landing/test validator.
 
 ## Local Contracts
@@ -27,7 +28,7 @@ Own the reproducible project 015 development image, persistent tool state, lifec
 - The image starts the T3 editor SSH listener for the Docker-owned T3 command. TCP 22 stays on container loopback and is never published. Mount `015-t3-editor-ssh` read-only, retain its host key through replacements, and keep key material out of Git and images. Windows uses `forgetfuldrinker-dev.local` and selects the running container by the `devcontainer.workspace=015` label. A missing SSH identity leaves T3 available.
 - T3 listens on container TCP 3773; Docker publishes host TCP 3775. Do not add 3773 to `forwardPorts` or create a public router forward.
 - The Docker container name is pinned to `015-dev-container` via a single `--name` pair in `runArgs` (project numbering standard, matching 010/014). Host automation identifies the container by the `devcontainer.workspace=015` label, never by name.
-- Windows Firewall must allow 3775 only from OpenVPN `10.8.0.0/24`, block other IPv4 except loopback, and block IPv6.
+- Windows Firewall must allow 3775 only from the configured VPN subnet, block other IPv4 except loopback, and block IPv6.
 - Host initialization must verify the firewall rules and reject a foreign TCP 3775 collision before Docker can publish the service.
 - The manager sets telemetry false, serves `/workspace`, starts idempotently, and never signals a process unless executable, complete argv, owner, start time, process group, and session all match.
 - A foreign listener is left untouched and startup fails closed.

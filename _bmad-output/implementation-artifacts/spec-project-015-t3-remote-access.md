@@ -20,7 +20,7 @@ context:
 
 ## Boundaries & Constraints
 
-**Always:** Keep `minimumReleaseAge: 10080`; pin every new tuple and integrity in a separate devcontainer-tool lock; verify T3 provenance and native lifecycle packages; install the image payload frozen and make it root-owned/non-writable; persist `/home/node/.t3` only in `forgetfuldrinker-t3-state`; bind container TCP 3773 and publish host TCP 3775; restrict host access to `10.8.0.0/24`; let the user rebuild manually; use Codex and OpenCode already present in 015.
+**Always:** Keep `minimumReleaseAge: 10080`; pin every new tuple and integrity in a separate devcontainer-tool lock; verify T3 provenance and native lifecycle packages; install the image payload frozen and make it root-owned/non-writable; persist `/home/node/.t3` only in `forgetfuldrinker-t3-state`; bind container TCP 3773 and publish host TCP 3775; restrict host access to the configured VPN subnet; let the user rebuild manually; use Codex and OpenCode already present in 015.
 
 **Ask First:** Any T3 version other than 0.0.36; any change to the seven-day baseline, root dependency graph, or application build allowlist; public-router exposure; touching projects 010 or 014; deleting any Docker volume; rebuilding the container or restarting VS Code automatically.
 
@@ -62,7 +62,7 @@ context:
 - Given an exact clean project 015 image build, when the T3 manager starts, then T3 0.0.36 serves `/workspace` on container 3773 with persistent owner-only state and the post-start lifecycle remains non-blocking.
 - Given the active seven-day policy, when the isolated lock is resolved, then only the guarded exact-version command can authorize underage tuples, provenance and lifecycle evidence match the lock, and a second durable owner decision matches its SHA-256.
 - Given a repeated start, stale metadata, or foreign listener, when the manager runs, then it is idempotent and signals only a fully verified T3 process group.
-- Given the configured Windows host, when firewall policy is inspected, then TCP 3775 permits only `10.8.0.0/24` through Docker's backend, blocks complementary IPv4 ranges and all IPv6, and disables edge traversal; the live VPN health probe remains the post-rebuild operational check.
+- Given the configured Windows host, when firewall policy is inspected, then TCP 3775 permits only the configured VPN subnet through Docker's backend, blocks complementary IPv4 ranges and all IPv6, and disables edge traversal; the live VPN health probe remains the post-rebuild operational check.
 - Given the completed change, when repository and isolated-image checks run, then all change-scoped wrappers are green, the unrelated pre-existing cold-start baseline gate remains explicitly named, and projects 010 and 014 remain unchanged.
 
 ## Spec Change Log
@@ -86,7 +86,7 @@ context:
 - Full integration wrapper stopped only at the pre-existing named cold-start baseline state (`UNPROVEN`); no T3 regression was reported before that fail-fast gate.
 - Post-review clean image manifest `sha256:1c50cbcfc4e3aad37a421284a387c866ffabe5297fc0fb4c0458bbe61b7bc60c` passed the attested pre-script gate, frozen install, exact native rebuilds, immutable payload, real-T3 health/idempotence/repeated-stop, and foreign-listener survival checks. The disposable container, image, and pairing-state volume were destroyed afterward.
 - The behavioral manager wrapper passed concurrent starts, executable spoofing, stale metadata, health/listener misassociation, foreign-listener survival, and safe-stop cases; the focused verifier rejected extra direct dependencies and persistent age exclusions.
-- Windows Firewall inspection confirmed the three TCP 3775 rules with VPN `10.8.0.0/24` allow, complementary IPv4 and all-IPv6 blocks, Docker backend scoping, every profile enabled, and edge traversal disabled.
+- Windows Firewall inspection confirmed the three TCP 3775 rules allowing the configured VPN subnet, complementary IPv4 and all-IPv6 blocks, Docker backend scoping, every profile enabled, and edge traversal disabled.
 - The plain-text Windows host preflight passed against the installed firewall boundary and confirmed TCP 3775 was free before the first rebuild.
 - Final disposable image manifest `sha256:f1dbbf6ea75739936bce56ad9ce31a99d41527d895e9621941006af9a2139de1` consumed the authoritative root exception, passed the 225-tuple and native-expiry gate, installed T3 0.0.36, and produced an immutable root-owned payload. The final manager, focused devcontainer, broader devcontainer-contract, and six-task unit suites passed.
 

@@ -14,10 +14,10 @@ The identifiers F001 through F094 match the full retained report. The native ope
 - Review job: `job-6f670809dc484bf4a0be37da`; terminal observation `2026-10-11T03:21:48Z`.
 - Historical PR head `1f42c6c194cb18058541bbb80933209a916c40a5` is not this reconciled source. Do not apply this handoff to the historical tree without reconciling locations and dependency holds.
 
-- [Full TEA report](</home/stirling/coding/016/runtime/consolidated/jobs/job-6f670809dc484bf4a0be37da/tea-test-review/reports/test-review.md>); SHA256 `0a6743072421b974d57105d3efccc17d9dc9e310b755cb3e332b2a69b6fe13da`.
-- [Full verdict with all 94 findings](</home/stirling/coding/016/runtime/consolidated/jobs/job-6f670809dc484bf4a0be37da/tea-test-review/verdict.json>); SHA256 `c893f6aa07e7e3b4d865cccc8078d463c261280d2f37854a20f7415165776e80`.
-- [Project 017 closeout evidence and baseline audit](</home/stirling/coding/017/runtime/komodo/update-extension/tasks/pr691-reconciliation-qualified-20261011.json>).
-- [Project 017 governed operations](</home/stirling/coding/017/ops/komodo-updates/OPERATIONS.md:94>).
+- Full TEA report (private evidence: `runtime/consolidated/jobs/job-6f670809dc484bf4a0be37da/tea-test-review/reports/test-review.md`); SHA256 `0a6743072421b974d57105d3efccc17d9dc9e310b755cb3e332b2a69b6fe13da`.
+- Full verdict with all 94 findings (private evidence: `runtime/consolidated/jobs/job-6f670809dc484bf4a0be37da/tea-test-review/verdict.json`); SHA256 `c893f6aa07e7e3b4d865cccc8078d463c261280d2f37854a20f7415165776e80`.
+- Project 017 closeout evidence and baseline audit (private evidence: `runtime/komodo/update-extension/tasks/pr691-reconciliation-qualified-20261011.json`).
+- Project 017 governed operations (private evidence: `ops/komodo-updates/OPERATIONS.md:94`).
 
 The retained baseline audit found 90 findings in 74 files byte-identical to the current main at review. The four other conditions, in settings.render.test.tsx and taxonomy-loader.test.ts, also predate the dependency reconciliation. This explains origin; it does not waive them. The static TEA review executed no tests. Separate native executable gates passed on the reviewed candidate, but they did not override the rejected quality review and cannot qualify a changed source tree.
 
@@ -25,7 +25,7 @@ This handoff is an untracked documentation deliverable in the isolated reconcili
 
 ## Working rules
 
-1. Read the applicable AGENTS.md chain and the current Project 017 operations contract. Work in a new dedicated `codex/` branch and worktree beneath `/home/stirling/coding/015/.worktrees`. Preserve the primary checkout's `opencode.json`, the frozen reconciliation source, the old failed job and all evidence.
+1. Read the applicable AGENTS.md chain and the current Project 017 operations contract. Work in a new dedicated `codex/` branch and worktree beneath `.worktrees`. Preserve the primary checkout's `opencode.json`, the frozen reconciliation source, the old failed job and all evidence.
 2. Start from the reconciled content identified above. Before final admission, refresh the actual main identity. The Project 017 `plan-015 HEAD INTENT` contract requires the candidate to have current main as its single parent. Keep incremental repair commits during work; prepare a reviewed final candidate satisfying that ancestry contract without resetting another worktree or rewriting retained evidence.
 3. Preserve BMAD 6.10.0 and its entire dependency/resource closure, pnpm 11.28.2, React/RN/safe-area/RNTL and all other deliberate holds. This is test remediation: no dependency or lockfile migration is needed. The reviewed pnpm-lock.yaml SHA256 is `896e6f99c2e60d6f77b50692880f601dea51c8f6c89fcb0d5789f179f0d666cf`. Do not change the dependency receipt, OpenVEX or baseline hash pins to make tests pass. Any separately authorized dependency change still requires Project 017 governance and a release older than seven days.
 4. Pick one open ID, inspect its original anchor and related IDs, make the smallest behavior-preserving correction, and run its owning wrapper in the Project 017 governed isolated validation environment. The commands below are repository-root commands for that environment, not instructions to run against the shared live checkout or to build an ad hoc container.
@@ -157,7 +157,7 @@ Change a card's status and record evidence there. Suggested states: `open`, `in 
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/app/(tabs)/catalog.render.test.tsx:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/(tabs)/catalog.render.test.tsx:1>).
+**Reviewed location:** [apps/mobile/app/(tabs)/catalog.render.test.tsx:1](<../apps/mobile/app/(tabs)/catalog.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F031](#f031).
 
@@ -195,7 +195,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/app/(tabs)/palate.render.test.tsx:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/(tabs)/palate.render.test.tsx:1>).
+**Reviewed location:** [apps/mobile/app/(tabs)/palate.render.test.tsx:1](<../apps/mobile/app/(tabs)/palate.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F032](#f032).
 
@@ -234,7 +234,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/app/entry/\[id\].render.test.tsx:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id].render.test.tsx:1>).
+**Reviewed location:** [apps/mobile/app/entry/\[id\].render.test.tsx:1](<.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id].render.test.tsx:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F004](#f004), [F035](#f035).
 
@@ -268,7 +268,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H3 (conditional-assertion).
 
-**Reviewed location:** [apps/mobile/app/entry/\[id\].render.test.tsx:112](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id].render.test.tsx:112>).
+**Reviewed location:** [apps/mobile/app/entry/\[id\].render.test.tsx:112](<.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id].render.test.tsx:112>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F003](#f003), [F035](#f035).
 
@@ -310,7 +310,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/app/entry/\[id\]/edit.render.test.tsx:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/edit.render.test.tsx:1>).
+**Reviewed location:** [apps/mobile/app/entry/\[id\]/edit.render.test.tsx:1](<.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/edit.render.test.tsx:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F036](#f036).
 
@@ -346,7 +346,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/app/entry/\[id\]/share.render.test.tsx:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/share.render.test.tsx:1>).
+**Reviewed location:** [apps/mobile/app/entry/\[id\]/share.render.test.tsx:1](<.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/share.render.test.tsx:1>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F038](#f038).
 
@@ -391,7 +391,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/app/settings.render.test.tsx:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/settings.render.test.tsx:1>).
+**Reviewed location:** [apps/mobile/app/settings.render.test.tsx:1](<../apps/mobile/app/settings.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F047](#f047), [F048](#f048).
 
@@ -431,7 +431,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314>).
+**Reviewed location:** [apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts:314](<../apps/mobile/src/data/auto-snapshot-sqlite.atdd.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -473,7 +473,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/src/data/catalog-read.atdd.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/catalog-read.atdd.test.ts:1>).
+**Reviewed location:** [apps/mobile/src/data/catalog-read.atdd.test.ts:1](<../apps/mobile/src/data/catalog-read.atdd.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F010](#f010).
 
@@ -508,7 +508,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H3 (conditional-assertion).
 
-**Reviewed location:** [apps/mobile/src/data/catalog-read.atdd.test.ts:633](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/catalog-read.atdd.test.ts:633>).
+**Reviewed location:** [apps/mobile/src/data/catalog-read.atdd.test.ts:633](<../apps/mobile/src/data/catalog-read.atdd.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F009](#f009).
 
@@ -550,7 +550,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H3 (conditional-assertion).
 
-**Reviewed location:** [apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87>).
+**Reviewed location:** [apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts:87](<../apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -593,7 +593,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/src/services/backup/auto-snapshot.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/auto-snapshot.test.ts:1>).
+**Reviewed location:** [apps/mobile/src/services/backup/auto-snapshot.test.ts:1](<../apps/mobile/src/services/backup/auto-snapshot.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F013](#f013), [F082](#f082).
 
@@ -628,7 +628,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [apps/mobile/src/services/backup/auto-snapshot.test.ts:392](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/auto-snapshot.test.ts:392>).
+**Reviewed location:** [apps/mobile/src/services/backup/auto-snapshot.test.ts:392](<../apps/mobile/src/services/backup/auto-snapshot.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F012](#f012), [F082](#f082).
 
@@ -670,7 +670,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191>).
+**Reviewed location:** [apps/mobile/src/services/backup/change-folder-sqlite.test.ts:191](<../apps/mobile/src/services/backup/change-folder-sqlite.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -712,7 +712,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/src/services/backup/change-folder.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/change-folder.test.ts:1>).
+**Reviewed location:** [apps/mobile/src/services/backup/change-folder.test.ts:1](<../apps/mobile/src/services/backup/change-folder.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F016](#f016).
 
@@ -744,7 +744,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [apps/mobile/src/services/backup/change-folder.test.ts:304](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/change-folder.test.ts:304>).
+**Reviewed location:** [apps/mobile/src/services/backup/change-folder.test.ts:304](<../apps/mobile/src/services/backup/change-folder.test.ts>).
 **Additional cited lines:** 622, 989, 1214.
 **Same-file findings:** [F015](#f015).
 
@@ -786,7 +786,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [apps/mobile/src/services/backup/export-sqlite.test.ts:309](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/export-sqlite.test.ts:309>).
+**Reviewed location:** [apps/mobile/src/services/backup/export-sqlite.test.ts:309](<../apps/mobile/src/services/backup/export-sqlite.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -828,7 +828,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [apps/mobile/src/services/backup/queue.test.ts:294](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/queue.test.ts:294>).
+**Reviewed location:** [apps/mobile/src/services/backup/queue.test.ts:294](<../apps/mobile/src/services/backup/queue.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -871,7 +871,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/src/services/backup/restore-flow.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/restore-flow.test.ts:1>).
+**Reviewed location:** [apps/mobile/src/services/backup/restore-flow.test.ts:1](<../apps/mobile/src/services/backup/restore-flow.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F020](#f020).
 
@@ -906,7 +906,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [apps/mobile/src/services/backup/restore-flow.test.ts:619](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/restore-flow.test.ts:619>).
+**Reviewed location:** [apps/mobile/src/services/backup/restore-flow.test.ts:619](<../apps/mobile/src/services/backup/restore-flow.test.ts>).
 **Additional cited lines:** 624, 666, 668, 672, 1099, 1177.
 **Same-file findings:** [F019](#f019).
 
@@ -949,7 +949,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/src/services/backup/restore-sqlite.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/restore-sqlite.test.ts:1>).
+**Reviewed location:** [apps/mobile/src/services/backup/restore-sqlite.test.ts:1](<../apps/mobile/src/services/backup/restore-sqlite.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F022](#f022).
 
@@ -983,7 +983,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [apps/mobile/src/services/backup/restore-sqlite.test.ts:538](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/restore-sqlite.test.ts:538>).
+**Reviewed location:** [apps/mobile/src/services/backup/restore-sqlite.test.ts:538](<../apps/mobile/src/services/backup/restore-sqlite.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F021](#f021).
 
@@ -1025,7 +1025,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [apps/mobile/src/strings/content.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/strings/content.test.ts:1>).
+**Reviewed location:** [apps/mobile/src/strings/content.test.ts:1](<../apps/mobile/src/strings/content.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F083](#f083).
 
@@ -1067,7 +1067,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H3 (conditional-assertion).
 
-**Reviewed location:** [packages/domain/src/palate.test.ts:185](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/domain/src/palate.test.ts:185>).
+**Reviewed location:** [packages/domain/src/palate.test.ts:185](<../packages/domain/src/palate.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -1109,7 +1109,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [packages/domain/src/share-payload.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/domain/src/share-payload.test.ts:1>).
+**Reviewed location:** [packages/domain/src/share-payload.test.ts:1](<../packages/domain/src/share-payload.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -1146,7 +1146,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [packages/ui-native/src/components/cta-button.render.test.tsx:198](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/cta-button.render.test.tsx:198>).
+**Reviewed location:** [packages/ui-native/src/components/cta-button.render.test.tsx:198](<../packages/ui-native/src/components/cta-button.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F090](#f090).
 
@@ -1189,7 +1189,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [packages/ui-native/src/components/verdict-selector.render.test.tsx:176](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/verdict-selector.render.test.tsx:176>).
+**Reviewed location:** [packages/ui-native/src/components/verdict-selector.render.test.tsx:176](<../packages/ui-native/src/components/verdict-selector.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F092](#f092).
 
@@ -1232,7 +1232,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H5 (oversize-test-file).
 
-**Reviewed location:** [packages/validation/src/taxonomy.test.ts:1](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/validation/src/taxonomy.test.ts:1>).
+**Reviewed location:** [packages/validation/src/taxonomy.test.ts:1](<../packages/validation/src/taxonomy.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F094](#f094).
 
@@ -1272,7 +1272,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 
 **Status:** Fixed awaiting review. **Severity:** High. **Rule:** H1 (hard-wait).
 
-**Reviewed location:** [scripts/tests/test-t3-manager.sh:86](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/scripts/tests/test-t3-manager.sh:86>).
+**Reviewed location:** [scripts/tests/test-t3-manager.sh:86](<../scripts/tests/test-t3-manager.sh>).
 **Additional cited lines:** 105, 130, 144, 158.
 **Same-file findings:** None.
 
@@ -1314,7 +1314,7 @@ bash scripts/dev/test-integration.sh
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/(tabs)/_layout.render.test.tsx:105](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/(tabs)/_layout.render.test.tsx:105>).
+**Reviewed location:** [apps/mobile/app/(tabs)/_layout.render.test.tsx:105](<../apps/mobile/app/(tabs)/_layout.render.test.tsx>).
 **Additional cited lines:** 128, 132, 138, 149, 176, 179, 211.
 **Same-file findings:** None.
 
@@ -1357,7 +1357,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/(tabs)/catalog.render.test.tsx:229](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/(tabs)/catalog.render.test.tsx:229>).
+**Reviewed location:** [apps/mobile/app/(tabs)/catalog.render.test.tsx:229](<../apps/mobile/app/(tabs)/catalog.render.test.tsx>).
 **Additional cited lines:** 311, 477, 482, 501, 503, 519, 560, 564, 584, 603, 732, 736, 740, 744, 746, 762, 766, 769, 772, 775, 802, 808, 818, 820, 822, 826, 827, 839, 910, 926, 931, 934, 938, 939, 962, 966, 970, 971, 976, 977, 990, 991, 1008, 1022, 1030, 1036, 1059, 1071, 1219, 1220, 1224, 1273, 1274, 1325, 1326, 1336, 1385, 1433, 1437, 1446, 1447, 1469, 1470, 1512, 1565, 1616, 1617, 1623, 1626, 1653, 1661, 1662, 1717, 1737, 1742, 1743, 1779, 2016, 2058, 2164, 2179.
 **Same-file findings:** [F001](#f001).
 
@@ -1400,7 +1400,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/(tabs)/palate.render.test.tsx:567](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/(tabs)/palate.render.test.tsx:567>).
+**Reviewed location:** [apps/mobile/app/(tabs)/palate.render.test.tsx:567](<../apps/mobile/app/(tabs)/palate.render.test.tsx>).
 **Additional cited lines:** 757, 774, 1271, 1479, 1490, 1522, 1543, 1620, 1641, 1657, 1672, 1691, 1704, 1905, 1996, 2052, 2088, 2188.
 **Same-file findings:** [F002](#f002).
 
@@ -1443,7 +1443,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/_layout.render.test.tsx:129](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/_layout.render.test.tsx:129>).
+**Reviewed location:** [apps/mobile/app/_layout.render.test.tsx:129](<../apps/mobile/app/_layout.render.test.tsx>).
 **Additional cited lines:** 195.
 **Same-file findings:** None.
 
@@ -1486,7 +1486,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/_layout.taxonomy-journey.render.test.tsx:143](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/_layout.taxonomy-journey.render.test.tsx:143>).
+**Reviewed location:** [apps/mobile/app/_layout.taxonomy-journey.render.test.tsx:143](<../apps/mobile/app/_layout.taxonomy-journey.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -1529,7 +1529,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/entry/\[id\].render.test.tsx:925](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id].render.test.tsx:925>).
+**Reviewed location:** [apps/mobile/app/entry/\[id\].render.test.tsx:925](<.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id].render.test.tsx:925>).
 **Additional cited lines:** 1244, 1262, 1336.
 **Same-file findings:** [F003](#f003), [F004](#f004).
 
@@ -1572,7 +1572,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/entry/\[id\]/edit.render.test.tsx:651](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/edit.render.test.tsx:651>).
+**Reviewed location:** [apps/mobile/app/entry/\[id\]/edit.render.test.tsx:651](<.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/edit.render.test.tsx:651>).
 **Additional cited lines:** 661, 666, 671, 675, 770, 789, 809, 824, 843, 857, 868, 887, 900, 1006, 1200, 1217, 1239, 1258, 1262, 1297, 1299, 1335, 1596, 1616, 1617, 1642, 1659, 1660, 1661, 1685, 1687, 1699, 1726, 1730, 1737, 1749, 1750, 1770, 1771, 1799, 1800, 1822, 1826, 1857, 1861, 1886, 1902, 1903, 1904, 1930, 1932, 1938, 1969, 1975, 1976, 2004, 2008, 2041, 2045, 2059, 2082, 2083, 2096, 2126, 2157, 2163, 2181, 2214.
 **Same-file findings:** [F005](#f005).
 
@@ -1615,7 +1615,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/entry/\[id\]/real-save-wiring.render.test.tsx:151](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx:151>).
+**Reviewed location:** [apps/mobile/app/entry/\[id\]/real-save-wiring.render.test.tsx:151](<.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/real-save-wiring.render.test.tsx:151>).
 **Additional cited lines:** 153, 181, 182, 205, 206.
 **Same-file findings:** None.
 
@@ -1658,7 +1658,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/entry/\[id\]/share.render.test.tsx:484](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/share.render.test.tsx:484>).
+**Reviewed location:** [apps/mobile/app/entry/\[id\]/share.render.test.tsx:484](<.worktrees/pr691-reconcile-20261010/apps/mobile/app/entry/[id]/share.render.test.tsx:484>).
 **Additional cited lines:** 485, 525, 654, 704, 759, 798, 804, 837, 1117, 1139, 1189, 1274, 1275, 1394, 1760, 1851, 1854, 1876, 1887, 1914, 1917, 1922, 1951, 1954, 1959, 1990, 1993, 1996, 2004, 2030, 2036, 2044, 2105, 2109, 2116, 2144, 2147, 2150, 2154, 2173, 2176, 2179, 2204, 2210, 2213, 2216, 2283, 2285, 2286, 2299, 2301, 2317, 2322, 2324, 2346, 2349, 2352, 2416, 2434, 2437, 2440, 2444, 2447, 2450, 2532, 2535, 2538, 2542, 2545, 2548, 2596, 2599, 2602, 2620, 2782, 2810, 2813, 2817, 2840, 2889, 2918, 2936, 2939, 2943, 2961, 2965, 2968, 2971, 2977, 3006, 3043, 3077, 3140, 3298, 3308, 3328, 3350, 3420, 3488.
 **Same-file findings:** [F006](#f006).
 
@@ -1701,7 +1701,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/log/distillery-picker.render.test.tsx:145](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/log/distillery-picker.render.test.tsx:145>).
+**Reviewed location:** [apps/mobile/app/log/distillery-picker.render.test.tsx:145](<../apps/mobile/app/log/distillery-picker.render.test.tsx>).
 **Additional cited lines:** 148, 150, 172, 174, 176, 285, 371, 379.
 **Same-file findings:** None.
 
@@ -1744,7 +1744,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/log/draft-continuity-exit.render.test.tsx:81](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/log/draft-continuity-exit.render.test.tsx:81>).
+**Reviewed location:** [apps/mobile/app/log/draft-continuity-exit.render.test.tsx:81](<../apps/mobile/app/log/draft-continuity-exit.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -1787,7 +1787,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx:231](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx:231>).
+**Reviewed location:** [apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx:231](<../apps/mobile/app/log/draft-continuity-relaunch.render.test.tsx>).
 **Additional cited lines:** 282, 284.
 **Same-file findings:** None.
 
@@ -1830,7 +1830,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/log/draft-continuity.render.test.tsx:265](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/log/draft-continuity.render.test.tsx:265>).
+**Reviewed location:** [apps/mobile/app/log/draft-continuity.render.test.tsx:265](<../apps/mobile/app/log/draft-continuity.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -1873,7 +1873,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/log/expression-autocomplete.render.test.tsx:113](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/log/expression-autocomplete.render.test.tsx:113>).
+**Reviewed location:** [apps/mobile/app/log/expression-autocomplete.render.test.tsx:113](<../apps/mobile/app/log/expression-autocomplete.render.test.tsx>).
 **Additional cited lines:** 116, 118, 121, 132, 141, 144, 153, 155, 157, 185, 193, 208, 222, 244, 268, 272, 317, 326.
 **Same-file findings:** None.
 
@@ -1916,7 +1916,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/log/intensity-sliders.render.test.tsx:139](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/log/intensity-sliders.render.test.tsx:139>).
+**Reviewed location:** [apps/mobile/app/log/intensity-sliders.render.test.tsx:139](<../apps/mobile/app/log/intensity-sliders.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -1959,7 +1959,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/log/real-save-wiring.render.test.tsx:118](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/log/real-save-wiring.render.test.tsx:118>).
+**Reviewed location:** [apps/mobile/app/log/real-save-wiring.render.test.tsx:118](<../apps/mobile/app/log/real-save-wiring.render.test.tsx>).
 **Additional cited lines:** 144, 169, 206.
 **Same-file findings:** None.
 
@@ -2002,7 +2002,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/log/verdict-save.render.test.tsx:172](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/log/verdict-save.render.test.tsx:172>).
+**Reviewed location:** [apps/mobile/app/log/verdict-save.render.test.tsx:172](<../apps/mobile/app/log/verdict-save.render.test.tsx>).
 **Additional cited lines:** 216, 224, 228, 244, 266, 270, 280, 312, 326, 347, 370, 374, 379, 410, 418, 419, 436, 437, 439.
 **Same-file findings:** None.
 
@@ -2045,7 +2045,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/app/settings.render.test.tsx:468](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/settings.render.test.tsx:468>).
+**Reviewed location:** [apps/mobile/app/settings.render.test.tsx:468](<../apps/mobile/app/settings.render.test.tsx>).
 **Additional cited lines:** 484, 516, 538, 568, 688, 695, 740, 744, 774, 855, 1014, 1024, 1049, 1050, 1093, 1158, 1201, 1312, 1325, 1326, 1355, 1360, 1383, 1406, 1435, 1462, 1468, 1491, 1598, 1612, 1626, 1628, 1639, 1690, 1692, 1697, 1702, 1753, 1755, 1759, 1815, 1823, 1839, 1876, 1902, 1925, 1943, 1945, 1973, 1975, 1997, 1999, 2008, 2023, 2033, 2045, 2074, 2078, 2080, 2085, 2087, 2100, 2140, 2142, 2238, 2241, 2283, 2288, 2298, 2312, 2334, 2336, 2343, 2366, 2370, 2402, 2404, 2406, 2434, 2436, 2439, 2462, 2465, 2800, 2817, 2834, 2836, 2850, 2892, 2908, 2925, 2927, 2940, 3136, 3186, 3220, 3231, 3250, 3281, 3296, 3310, 3312, 3335, 3367, 3416, 3419, 3432, 3435, 3457, 3466, 3639, 3656, 3673, 3675, 3686, 3758.
 **Same-file findings:** [F007](#f007), [F048](#f048).
 
@@ -2088,7 +2088,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M3 (multi-concern-test).
 
-**Reviewed location:** [apps/mobile/app/settings.render.test.tsx:3478](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/app/settings.render.test.tsx:3478>).
+**Reviewed location:** [apps/mobile/app/settings.render.test.tsx:3478](<../apps/mobile/app/settings.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F007](#f007), [F047](#f047).
 
@@ -2131,7 +2131,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147>).
+**Reviewed location:** [apps/mobile/src/assets/data/taxonomy-artifacts.test.ts:147](<../apps/mobile/src/assets/data/taxonomy-artifacts.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2166,7 +2166,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/connection-open.test.ts:66](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/connection-open.test.ts:66>).
+**Reviewed location:** [apps/mobile/src/data/connection-open.test.ts:66](<../apps/mobile/src/data/connection-open.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2201,7 +2201,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/debounce-timing.test.ts:75](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/debounce-timing.test.ts:75>).
+**Reviewed location:** [apps/mobile/src/data/debounce-timing.test.ts:75](<../apps/mobile/src/data/debounce-timing.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2236,7 +2236,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/debounce.test.ts:41](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/debounce.test.ts:41>).
+**Reviewed location:** [apps/mobile/src/data/debounce.test.ts:41](<../apps/mobile/src/data/debounce.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2271,7 +2271,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/draft-read.test.ts:46](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/draft-read.test.ts:46>).
+**Reviewed location:** [apps/mobile/src/data/draft-read.test.ts:46](<../apps/mobile/src/data/draft-read.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2305,7 +2305,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/draft-runtime.test.ts:60](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/draft-runtime.test.ts:60>).
+**Reviewed location:** [apps/mobile/src/data/draft-runtime.test.ts:60](<../apps/mobile/src/data/draft-runtime.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2340,7 +2340,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/draft-singleton.test.ts:19](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/draft-singleton.test.ts:19>).
+**Reviewed location:** [apps/mobile/src/data/draft-singleton.test.ts:19](<../apps/mobile/src/data/draft-singleton.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2374,7 +2374,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [apps/mobile/src/data/init-failure-boundary.render.test.tsx:88](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/init-failure-boundary.render.test.tsx:88>).
+**Reviewed location:** [apps/mobile/src/data/init-failure-boundary.render.test.tsx:88](<../apps/mobile/src/data/init-failure-boundary.render.test.tsx>).
 **Additional cited lines:** 92, 102, 107.
 **Same-file findings:** None.
 
@@ -2417,7 +2417,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/key-lifecycle-wiring.test.ts:78](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/key-lifecycle-wiring.test.ts:78>).
+**Reviewed location:** [apps/mobile/src/data/key-lifecycle-wiring.test.ts:78](<../apps/mobile/src/data/key-lifecycle-wiring.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2452,7 +2452,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/key-lifecycle.test.ts:27](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/key-lifecycle.test.ts:27>).
+**Reviewed location:** [apps/mobile/src/data/key-lifecycle.test.ts:27](<../apps/mobile/src/data/key-lifecycle.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2487,7 +2487,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/meta-errors.test.ts:44](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/meta-errors.test.ts:44>).
+**Reviewed location:** [apps/mobile/src/data/meta-errors.test.ts:44](<../apps/mobile/src/data/meta-errors.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2522,7 +2522,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/meta.test.ts:40](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/meta.test.ts:40>).
+**Reviewed location:** [apps/mobile/src/data/meta.test.ts:40](<../apps/mobile/src/data/meta.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2556,7 +2556,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/migrations-bookkeeping.test.ts:21](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/migrations-bookkeeping.test.ts:21>).
+**Reviewed location:** [apps/mobile/src/data/migrations-bookkeeping.test.ts:21](<../apps/mobile/src/data/migrations-bookkeeping.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2591,7 +2591,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/migrations-rollback.test.ts:61](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/migrations-rollback.test.ts:61>).
+**Reviewed location:** [apps/mobile/src/data/migrations-rollback.test.ts:61](<../apps/mobile/src/data/migrations-rollback.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2626,7 +2626,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/palate-evidence.test.ts:175](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/palate-evidence.test.ts:175>).
+**Reviewed location:** [apps/mobile/src/data/palate-evidence.test.ts:175](<../apps/mobile/src/data/palate-evidence.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2661,7 +2661,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/pragma-key.test.ts:18](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/pragma-key.test.ts:18>).
+**Reviewed location:** [apps/mobile/src/data/pragma-key.test.ts:18](<../apps/mobile/src/data/pragma-key.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2695,7 +2695,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/schema.test.ts:18](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/schema.test.ts:18>).
+**Reviewed location:** [apps/mobile/src/data/schema.test.ts:18](<../apps/mobile/src/data/schema.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2730,7 +2730,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M7 (excessive-nesting).
 
-**Reviewed location:** [apps/mobile/src/data/share-payload-wiring.test.ts:284](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/share-payload-wiring.test.ts:284>).
+**Reviewed location:** [apps/mobile/src/data/share-payload-wiring.test.ts:284](<../apps/mobile/src/data/share-payload-wiring.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2772,7 +2772,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/taxonomy-loader.test.ts:96](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/taxonomy-loader.test.ts:96>).
+**Reviewed location:** [apps/mobile/src/data/taxonomy-loader.test.ts:96](<../apps/mobile/src/data/taxonomy-loader.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2807,7 +2807,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/wiring-config.test.ts:29](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/wiring-config.test.ts:29>).
+**Reviewed location:** [apps/mobile/src/data/wiring-config.test.ts:29](<../apps/mobile/src/data/wiring-config.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2842,7 +2842,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/wiring-docs.test.ts:25](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/wiring-docs.test.ts:25>).
+**Reviewed location:** [apps/mobile/src/data/wiring-docs.test.ts:25](<../apps/mobile/src/data/wiring-docs.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2876,7 +2876,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/wiring-pins-edge.test.ts:20](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/wiring-pins-edge.test.ts:20>).
+**Reviewed location:** [apps/mobile/src/data/wiring-pins-edge.test.ts:20](<../apps/mobile/src/data/wiring-pins-edge.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2911,7 +2911,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/data/writer-seam-hardening.test.ts:19](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/data/writer-seam-hardening.test.ts:19>).
+**Reviewed location:** [apps/mobile/src/data/writer-seam-hardening.test.ts:19](<../apps/mobile/src/data/writer-seam-hardening.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2946,7 +2946,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/boot-taxonomy-extension.test.ts:144](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/boot-taxonomy-extension.test.ts:144>).
+**Reviewed location:** [apps/mobile/src/navigation/boot-taxonomy-extension.test.ts:144](<../apps/mobile/src/navigation/boot-taxonomy-extension.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -2981,7 +2981,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/boot.test.ts:85](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/boot.test.ts:85>).
+**Reviewed location:** [apps/mobile/src/navigation/boot.test.ts:85](<../apps/mobile/src/navigation/boot.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3016,7 +3016,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/first-open.test.ts:28](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/first-open.test.ts:28>).
+**Reviewed location:** [apps/mobile/src/navigation/first-open.test.ts:28](<../apps/mobile/src/navigation/first-open.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3051,7 +3051,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/launch-decision.test.ts:22](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/launch-decision.test.ts:22>).
+**Reviewed location:** [apps/mobile/src/navigation/launch-decision.test.ts:22](<../apps/mobile/src/navigation/launch-decision.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3086,7 +3086,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/scroll-registry.test.ts:37](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/scroll-registry.test.ts:37>).
+**Reviewed location:** [apps/mobile/src/navigation/scroll-registry.test.ts:37](<../apps/mobile/src/navigation/scroll-registry.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3121,7 +3121,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/wiring-chrome.test.ts:55](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/wiring-chrome.test.ts:55>).
+**Reviewed location:** [apps/mobile/src/navigation/wiring-chrome.test.ts:55](<../apps/mobile/src/navigation/wiring-chrome.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3156,7 +3156,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/wiring-config.test.ts:37](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/wiring-config.test.ts:37>).
+**Reviewed location:** [apps/mobile/src/navigation/wiring-config.test.ts:37](<../apps/mobile/src/navigation/wiring-config.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3191,7 +3191,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/wiring-consumers.test.ts:41](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/wiring-consumers.test.ts:41>).
+**Reviewed location:** [apps/mobile/src/navigation/wiring-consumers.test.ts:41](<../apps/mobile/src/navigation/wiring-consumers.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3226,7 +3226,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/wiring-docs.test.ts:29](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/wiring-docs.test.ts:29>).
+**Reviewed location:** [apps/mobile/src/navigation/wiring-docs.test.ts:29](<../apps/mobile/src/navigation/wiring-docs.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3261,7 +3261,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/navigation/wiring-strings.test.ts:55](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/navigation/wiring-strings.test.ts:55>).
+**Reviewed location:** [apps/mobile/src/navigation/wiring-strings.test.ts:55](<../apps/mobile/src/navigation/wiring-strings.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3296,7 +3296,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M6 (unawaited-async).
 
-**Reviewed location:** [apps/mobile/src/services/backup/auto-snapshot.test.ts:814](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/services/backup/auto-snapshot.test.ts:814>).
+**Reviewed location:** [apps/mobile/src/services/backup/auto-snapshot.test.ts:814](<../apps/mobile/src/services/backup/auto-snapshot.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F012](#f012), [F013](#f013).
 
@@ -3339,7 +3339,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/strings/content.test.ts:17](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/strings/content.test.ts:17>).
+**Reviewed location:** [apps/mobile/src/strings/content.test.ts:17](<../apps/mobile/src/strings/content.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F023](#f023).
 
@@ -3374,7 +3374,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [apps/mobile/src/strings/voice.test.ts:41](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/apps/mobile/src/strings/voice.test.ts:41>).
+**Reviewed location:** [apps/mobile/src/strings/voice.test.ts:41](<../apps/mobile/src/strings/voice.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3409,7 +3409,7 @@ bash scripts/dev/test-unit.sh --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [packages/design-tokens/src/tokens.test.ts:80](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/design-tokens/src/tokens.test.ts:80>).
+**Reviewed location:** [packages/design-tokens/src/tokens.test.ts:80](<../packages/design-tokens/src/tokens.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3444,7 +3444,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/design-tokens
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [packages/domain/src/errors.test.ts:102](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/domain/src/errors.test.ts:102>).
+**Reviewed location:** [packages/domain/src/errors.test.ts:102](<../packages/domain/src/errors.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3479,7 +3479,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/domain
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [packages/test-utils/src/catalog-fixture.test.ts:43](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/test-utils/src/catalog-fixture.test.ts:43>).
+**Reviewed location:** [packages/test-utils/src/catalog-fixture.test.ts:43](<../packages/test-utils/src/catalog-fixture.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3514,7 +3514,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/test-utils
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [packages/test-utils/src/perf-scaffold.test.ts:59](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/test-utils/src/perf-scaffold.test.ts:59>).
+**Reviewed location:** [packages/test-utils/src/perf-scaffold.test.ts:59](<../packages/test-utils/src/perf-scaffold.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3549,7 +3549,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/test-utils
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [packages/ui-native/src/components/bottom-bar.render.test.tsx:82](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/bottom-bar.render.test.tsx:82>).
+**Reviewed location:** [packages/ui-native/src/components/bottom-bar.render.test.tsx:82](<../packages/ui-native/src/components/bottom-bar.render.test.tsx>).
 **Additional cited lines:** 83.
 **Same-file findings:** None.
 
@@ -3592,7 +3592,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [packages/ui-native/src/components/cta-button.render.test.tsx:74](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/cta-button.render.test.tsx:74>).
+**Reviewed location:** [packages/ui-native/src/components/cta-button.render.test.tsx:74](<../packages/ui-native/src/components/cta-button.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F026](#f026).
 
@@ -3635,7 +3635,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [packages/ui-native/src/components/quiet-error.render.test.tsx:83](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/quiet-error.render.test.tsx:83>).
+**Reviewed location:** [packages/ui-native/src/components/quiet-error.render.test.tsx:83](<../packages/ui-native/src/components/quiet-error.render.test.tsx>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3678,7 +3678,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M5 (low-level-event-dispatch).
 
-**Reviewed location:** [packages/ui-native/src/components/verdict-selector.render.test.tsx:79](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/ui-native/src/components/verdict-selector.render.test.tsx:79>).
+**Reviewed location:** [packages/ui-native/src/components/verdict-selector.render.test.tsx:79](<../packages/ui-native/src/components/verdict-selector.render.test.tsx>).
 **Additional cited lines:** 99, 116, 143.
 **Same-file findings:** [F027](#f027).
 
@@ -3721,7 +3721,7 @@ bash scripts/dev/test-unit.sh --render --filter=mobile
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [packages/validation/src/retirement-helpers.test.ts:43](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/validation/src/retirement-helpers.test.ts:43>).
+**Reviewed location:** [packages/validation/src/retirement-helpers.test.ts:43](<../packages/validation/src/retirement-helpers.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** None.
 
@@ -3755,7 +3755,7 @@ bash scripts/dev/test-unit.sh --filter=@forgetfuldrinker/validation
 
 **Status:** Fixed awaiting review. **Severity:** Medium. **Rule:** M4 (ungrouped-suite).
 
-**Reviewed location:** [packages/validation/src/taxonomy.test.ts:212](</home/stirling/coding/015/.worktrees/pr691-reconcile-20261010/packages/validation/src/taxonomy.test.ts:212>).
+**Reviewed location:** [packages/validation/src/taxonomy.test.ts:212](<../packages/validation/src/taxonomy.test.ts>).
 **Additional cited lines:** None in the structured finding; inspect the surrounding case and whole-file criterion.
 **Same-file findings:** [F028](#f028).
 

@@ -21,7 +21,7 @@ Only tool manifest, tool lock, workspace override, digest expectation, regressio
 
 Existing `.devcontainer/AGENTS.md`, `docs/agent-instructions/security.md` and manifest policy authorize only `msgpackr-extract@3.0.4` and `node-pty@1.1.0` native rebuilds after frozen scriptless installation. Those tuples, integrities and allowlists remain identical. The isolated image build uses this existing authorization; no new lifecycle authorization is created. Live containers and state volumes remain untouched.
 
-Local preparation evidence: `/home/stirling/coding/016/runtime/step4e-015-candidate/`. Publication, merge and live rebuild require the later landing gate. Runtime remediation is not claimed until the owner rebuilds and verifies installed tools.
+Local preparation evidence: the private `step4e-015-candidate/` review directory. Publication, merge and live rebuild require the later landing gate. Runtime remediation is not claimed until the owner rebuilds and verifies installed tools.
 
 ## Isolated image result
 

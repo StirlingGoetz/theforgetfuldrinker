@@ -1,8 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Presentation, PresentationFile } from "@oai/artifact-tool";
 
-const OUT_DIR = "C:/Users/Stirling/.codex/visualizations/2026/08/01/019fbbe0-56d8-7811-9dbc-d315a055a76c/wds-deck-build/output";
+const OUT_DIR = process.env.DECK_OUTPUT_DIR ?? fileURLToPath(new URL("../build/executive-deck/", import.meta.url));
 const FINAL_PPTX = `${OUT_DIR}/forgetfuldrinker-wds-executive-deck.pptx`;
 
 const W = 1280;
@@ -77,9 +78,9 @@ function slide1(p) {
   addShape(s, "cover-accent", "rect", { left: 1115, top: 0, width: 165, height: 720 }, AMBER, { style: "solid", fill: AMBER, width: 0 });
   addText(s, "cover-mark", "WDS\n01—04", { left: 1140, top: 563, width: 110, height: 82 }, { fontSize: 28, bold: true, color: WHITE, alignment: "right" });
   notes(s, "Open with the product tension: tasting experiences accumulate faster than memory. The case study is about how WDS protected a disciplined product thesis all the way into buildable interaction contracts.", [
-    "/home/stirling/coding/015/design-artifacts/A-Product-Brief/01-product-brief.md",
-    "/home/stirling/coding/015/.agents/skills/wds-1-project-brief/workflow.md",
-    "/home/stirling/coding/015/.agents/skills/wds-4-ux-design/workflow.md",
+    "design-artifacts/A-Product-Brief/01-product-brief.md",
+    ".agents/skills/wds-1-project-brief/workflow.md",
+    ".agents/skills/wds-4-ux-design/workflow.md",
   ]);
 }
 
@@ -105,11 +106,11 @@ function slide2(p) {
   });
   addFooter(s, 2);
   notes(s, "Explain WDS as a sequence of narrowing decisions, not a documentation factory. The artifact counts are the concrete output of this project and make the handoff auditable.", [
-    "/home/stirling/coding/015/.agents/skills/wds-1-project-brief/workflow.md",
-    "/home/stirling/coding/015/.agents/skills/wds-2-trigger-mapping/workflow.md",
-    "/home/stirling/coding/015/.agents/skills/wds-3-scenarios/workflow.md",
-    "/home/stirling/coding/015/.agents/skills/wds-4-ux-design/workflow.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/00-ux-scenarios.md",
+    ".agents/skills/wds-1-project-brief/workflow.md",
+    ".agents/skills/wds-2-trigger-mapping/workflow.md",
+    ".agents/skills/wds-3-scenarios/workflow.md",
+    ".agents/skills/wds-4-ux-design/workflow.md",
+    "design-artifacts/C-UX-Scenarios/00-ux-scenarios.md",
   ]);
 }
 
@@ -136,9 +137,9 @@ function slide3(p) {
   addText(s, "fly-guardrail", "The refusal list is part of the loop: no paywall, social graph, telemetry, backend or engagement mechanics in v1.", { left: 218, top: 580, width: 844, height: 48 }, { fontSize: 21, bold: true, alignment: "center" });
   addFooter(s, 3);
   notes(s, "This is the core product logic. If the capture moment fails, nothing downstream exists. The strategic consequence is that logging speed has priority over richer input, and the product's refusals protect the loop from bloat.", [
-    "/home/stirling/coding/015/design-artifacts/B-Trigger-Map/01-business-goals.md",
-    "/home/stirling/coding/015/design-artifacts/B-Trigger-Map/06-key-insights.md",
-    "/home/stirling/coding/015/design-artifacts/A-Product-Brief/02-platform-requirements.md",
+    "design-artifacts/B-Trigger-Map/01-business-goals.md",
+    "design-artifacts/B-Trigger-Map/06-key-insights.md",
+    "design-artifacts/A-Product-Brief/02-platform-requirements.md",
   ]);
 }
 
@@ -164,10 +165,10 @@ function slide4(p) {
   });
   addFooter(s, 4);
   notes(s, "The key move was to design for three kinds of trust: Drew's trust that the interaction will stay out of the way, Cole's trust that the archive will remain true, and Frida's trust that a share is useful without becoming acquisition bait.", [
-    "/home/stirling/coding/015/design-artifacts/B-Trigger-Map/00-trigger-map.md",
-    "/home/stirling/coding/015/design-artifacts/B-Trigger-Map/02-drew-the-developing-enthusiast.md",
-    "/home/stirling/coding/015/design-artifacts/B-Trigger-Map/03-cole-the-collector.md",
-    "/home/stirling/coding/015/design-artifacts/B-Trigger-Map/04-frida-the-friend.md",
+    "design-artifacts/B-Trigger-Map/00-trigger-map.md",
+    "design-artifacts/B-Trigger-Map/02-drew-the-developing-enthusiast.md",
+    "design-artifacts/B-Trigger-Map/03-cole-the-collector.md",
+    "design-artifacts/B-Trigger-Map/04-frida-the-friend.md",
   ]);
 }
 
@@ -196,7 +197,7 @@ function slide5(p) {
   addText(s, "impact-3", "03  Capture → catalog → palate → share was treated as one loop.", { left: 825, top: 505, width: 350, height: 60 }, { fontSize: 21 });
   addFooter(s, 5);
   notes(s, "The surprising top score is friend sharing because it is the only feature that serves all three personas. The explicit verdict is the small, load-bearing decision: it ends the log, organizes recall, and gives a share its credibility.", [
-    "/home/stirling/coding/015/design-artifacts/B-Trigger-Map/05-feature-impact-analysis.md",
+    "design-artifacts/B-Trigger-Map/05-feature-impact-analysis.md",
   ]);
 }
 
@@ -228,12 +229,12 @@ function slide6(p) {
   addText(s, "scenario-proof", "Coverage proof: 5 scenarios · 7 views · 7/7 assigned · no repetition", { left: 52, top: 600, width: 760, height: 34 }, { fontSize: 20, bold: true, color: AMBER });
   addFooter(s, 6);
   notes(s, "Scenario coverage prevented screen-first design. The three-view Cole journey is deliberately the most demanding: it tests retrieval at depth, confidence in the result, and the ability to keep the record true.", [
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/00-ux-scenarios.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/01-drew-logs-the-pour/01-drew-logs-the-pour.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/02-cole-proves-the-record.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/03-drew-meets-his-palate/03-drew-meets-his-palate.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/04-drew-shares-frida-acts/04-drew-shares-frida-acts.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/05-cole-protects-the-record.md",
+    "design-artifacts/C-UX-Scenarios/00-ux-scenarios.md",
+    "design-artifacts/C-UX-Scenarios/01-drew-logs-the-pour/01-drew-logs-the-pour.md",
+    "design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/02-cole-proves-the-record.md",
+    "design-artifacts/C-UX-Scenarios/03-drew-meets-his-palate/03-drew-meets-his-palate.md",
+    "design-artifacts/C-UX-Scenarios/04-drew-shares-frida-acts/04-drew-shares-frida-acts.md",
+    "design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/05-cole-protects-the-record.md",
   ]);
 }
 
@@ -249,9 +250,9 @@ function slide7(p) {
   addDecision(s, "log-d4", 620, 536, 4, "Verdict closes the loop", "Disliked · Fine · Liked · Loved—one gesture records opinion, saves and exits.", 565);
   addFooter(s, 7);
   notes(s, "This decision is a good example of WDS tracing a design element back to multiple forces. The verdict resolves blind re-buying, powers filtering, communicates recommendation strength, and removes a separate save step.", [
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/01-drew-logs-the-pour/1.1-log-flow/Sketches/1.1-log-flow-ascii-v1.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/01-drew-logs-the-pour/1.1-log-flow/1.1-log-flow.md",
-    "/home/stirling/coding/015/design-artifacts/D-Design-System/components/interactive/verdict-selector.md",
+    "design-artifacts/C-UX-Scenarios/01-drew-logs-the-pour/1.1-log-flow/Sketches/1.1-log-flow-ascii-v1.md",
+    "design-artifacts/C-UX-Scenarios/01-drew-logs-the-pour/1.1-log-flow/1.1-log-flow.md",
+    "design-artifacts/D-Design-System/components/interactive/verdict-selector.md",
   ]);
 }
 
@@ -274,9 +275,9 @@ function slide8(p) {
   addText(s, "recall-takeaway", "A correctable record is a trustworthy record: Save returns to the re-rendered detail, and that corrected entry rises by recent activity.", { left: 166, top: 614, width: 948, height: 42 }, { fontSize: 20, bold: true, alignment: "center" });
   addFooter(s, 8);
   notes(s, "The design separates three cognitive jobs: narrow the set, confirm the memory, and surgically correct it. Sparse details omit empty sections in read mode; edit mode shows every field because absence is editable there.", [
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/2.1-home-catalog/Sketches/2.1-home-catalog-ascii-v1.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/2.2-entry-detail/Sketches/2.2-entry-detail-ascii-v1.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/2.3-edit-entry/Sketches/2.3-edit-entry-ascii-v1.md",
+    "design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/2.1-home-catalog/Sketches/2.1-home-catalog-ascii-v1.md",
+    "design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/2.2-entry-detail/Sketches/2.2-entry-detail-ascii-v1.md",
+    "design-artifacts/C-UX-Scenarios/02-cole-proves-the-record/2.3-edit-entry/Sketches/2.3-edit-entry-ascii-v1.md",
   ]);
 }
 
@@ -302,8 +303,8 @@ function slide9(p) {
   });
   addFooter(s, 9);
   notes(s, "The page is deliberately a letter, not a dashboard. It makes plain-language claims, shows provenance inline, and allows the user to drill into the entries behind each claim. Sections disappear when their evidence floor is not met.", [
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/03-drew-meets-his-palate/3.1-your-palate/Sketches/3.1-your-palate-ascii-v1.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/03-drew-meets-his-palate/3.1-your-palate/3.1-your-palate.md",
+    "design-artifacts/C-UX-Scenarios/03-drew-meets-his-palate/3.1-your-palate/Sketches/3.1-your-palate-ascii-v1.md",
+    "design-artifacts/C-UX-Scenarios/03-drew-meets-his-palate/3.1-your-palate/3.1-your-palate.md",
   ]);
 }
 
@@ -331,8 +332,8 @@ function slide10(p) {
   addText(s, "share-principle", "Two taps, no composing. What Drew sees is byte-for-byte what Frida receives.", { left: 718, top: 595, width: 480, height: 42 }, { fontSize: 20, bold: true, color: AMBER });
   addFooter(s, 10);
   notes(s, "The product does not host a feed or recommendation backend. It composes a useful object and hands it to the operating system. This keeps sharing channel-agnostic and preserves the zero-install recipient experience.", [
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/04-drew-shares-frida-acts/4.1-share-out-flow/Sketches/4.1-share-out-flow-ascii-v1.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/04-drew-shares-frida-acts/4.1-share-out-flow/4.1-share-out-flow.md",
+    "design-artifacts/C-UX-Scenarios/04-drew-shares-frida-acts/4.1-share-out-flow/Sketches/4.1-share-out-flow-ascii-v1.md",
+    "design-artifacts/C-UX-Scenarios/04-drew-shares-frida-acts/4.1-share-out-flow/4.1-share-out-flow.md",
   ]);
 }
 
@@ -347,9 +348,9 @@ function slide11(p) {
   addText(s, "trust-caption", "Protection status answers “am I safe?” in one glance; restore validates before touching the current record.", { left: 704, top: 628, width: 485, height: 28 }, { fontSize: 17, bold: true, color: AMBER, alignment: "center" });
   addFooter(s, 11);
   notes(s, "Backup is designed as a trust surface: discoverable without nagging, user-controlled through operating-system pickers, and explicit about status. Restore failure is non-destructive and says so. Core use remains fully offline.", [
-    "/home/stirling/coding/015/design-artifacts/A-Product-Brief/02-platform-requirements.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/Sketches/5.1-settings-data-ascii-v1.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/5.1-settings-data.md",
+    "design-artifacts/A-Product-Brief/02-platform-requirements.md",
+    "design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/Sketches/5.1-settings-data-ascii-v1.md",
+    "design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/5.1-settings-data.md",
   ]);
 }
 
@@ -378,10 +379,10 @@ function slide12(p) {
   });
   addFooter(s, 12);
   notes(s, "The strongest example is the chip-group and slider families. They were first used for capture, then gained read and edit modes as the scenario set demanded them. This reduces design drift and gives Phase 5 explicit behavior contracts.", [
-    "/home/stirling/coding/015/design-artifacts/D-Design-System/00-design-system.md",
-    "/home/stirling/coding/015/design-artifacts/D-Design-System/components/interactive/chip-group.md",
-    "/home/stirling/coding/015/design-artifacts/D-Design-System/components/interactive/slider.md",
-    "/home/stirling/coding/015/design-artifacts/_progress/validation-report.md",
+    "design-artifacts/D-Design-System/00-design-system.md",
+    "design-artifacts/D-Design-System/components/interactive/chip-group.md",
+    "design-artifacts/D-Design-System/components/interactive/slider.md",
+    "design-artifacts/_progress/validation-report.md",
   ]);
 }
 
@@ -394,9 +395,9 @@ function slide13(p) {
   addText(s, "close-next", "Next: prototype the seven views and test the engine under real bar conditions.", { left: 42, top: 652, width: 760, height: 28 }, { fontSize: 17, color: MUTED });
   addShape(s, "close-accent", "rect", { left: 1128, top: 0, width: 152, height: 720 }, AMBER, { style: "solid", fill: AMBER, width: 0 });
   notes(s, "Close by reframing readiness. The output is not a finished visual brand; exact colors and production artwork remain a later visual-design concern. What is complete is the decision architecture: experience spine, page contracts, states, accessibility requirements and reusable patterns.", [
-    "/home/stirling/coding/015/design-artifacts/_progress/validation-report.md",
-    "/home/stirling/coding/015/design-artifacts/C-UX-Scenarios/00-ux-scenarios.md",
-    "/home/stirling/coding/015/design-artifacts/D-Design-System/00-design-system.md",
+    "design-artifacts/_progress/validation-report.md",
+    "design-artifacts/C-UX-Scenarios/00-ux-scenarios.md",
+    "design-artifacts/D-Design-System/00-design-system.md",
   ]);
 }
 

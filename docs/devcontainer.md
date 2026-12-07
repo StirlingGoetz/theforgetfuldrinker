@@ -245,7 +245,9 @@ T3 Code `0.1.11` uses the complete native GitHub release bundle under `/opt/t3/0
 
 Docker runs `post-start.sh --foreground`, serializes existing initialization, then keeps the T3 manager in the foreground. Init signal handling and `unless-stopped` provide clean shutdown and recovery; a plain Docker restart needs no editor. Complete build output is retained by Komodo and initialization/service output is visible in Docker logs. The ordinary `post-start.sh` hook remains idempotent and starts one server with telemetry disabled, `/workspace` as the project, container TCP 3773, and `/home/node/.t3` as state. `forgetfuldrinker-t3-state` persists environment identity, authenticated device sessions, settings, threads, and database state at mode 0700. Never share it with project 010, print it, copy it, or delete it automatically.
 
-Docker publishes host TCP 3775 to container TCP 3773. Windows Firewall must allow only OpenVPN clients from `10.8.0.0/24`, block other IPv4 sources except loopback, and block IPv6. Do not add container 3773 to VS Code `forwardPorts` and do not create a router port forward.
+The Windows installer and verifier read one private RFC 1918 IPv4 /24 from `%LOCALAPPDATA%/Project015/t3-vpn-cidr.txt`. Save the actual network address there as one line before initialization. The file stays on the operator's host. Run `.devcontainer/install-host-t3-firewall.ps1 -Preview` in PowerShell to inspect the derived ranges without changing firewall rules. Keep the preview in private operator records.
+
+Docker publishes host TCP 3775 to container TCP 3773. Windows Firewall must allow only OpenVPN clients from the configured VPN subnet, block other IPv4 sources except loopback, and block IPv6. Do not add container 3773 to VS Code `forwardPorts` and do not create a router port forward.
 
 Install the exact boundary once from an elevated PowerShell opened at the repository root:
 
@@ -262,7 +264,7 @@ After every manual rebuild:
 1. Preserve `forgetfuldrinker-t3-state` with the existing Codex, OpenCode, credential, pnpm, and VS Code volumes.
 2. Confirm post-create and post-start complete successfully.
 3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.1.11`.
-4. From an OpenVPN client, open `http://192.168.50.96:3775` and pair this as a distinct project 015 environment.
+4. From an OpenVPN client, open port 3775 on the operator-provided VPN-reachable host using HTTP and pair this as a distinct project 015 environment.
 
 Codex 0.171.0 uses the scriptless pinned pnpm global store and exact upstream optional closure. The image build verifies the PATH-selected launcher and platform executable against the reviewed hashes before running Codex. `.devcontainer/tools/codex-0.171.0-review.json` records the exact release and reviewed archive digests. `.devcontainer/tools/codex-0.171.0-admission.json` records the post-cutoff signature, provenance and seven-day age checks for all seven tuples and the isolated 0.171.0 Astra/xhigh shell result. The 0.164.0 records are historical. Live activation and the native BMAD route require their own verification.
 

@@ -31,7 +31,7 @@ Follow the current [container contracts](../../.devcontainer/AGENTS.md) and [reb
 - Force `T3CODE_CLOUDFLARED_PATH=/dev/null` and `T3CODE_TELEMETRY_ENABLED=false`; no cloudflared install or writable downloader is allowed.
 - Signal only after executable, full argv, owner, start time, session and process group match the pinned command, and durable stop-fence custody succeeds. Follow the canonical manager contract for interrupted stops.
 - Never kill a foreign TCP 3773 listener; startup fails closed.
-- Preserve host TCP 3775 to container TCP 3773; allow host access only from OpenVPN `10.8.0.0/24`, blocking other non-loopback IPv4 and all IPv6.
+- Preserve host TCP 3775 to container TCP 3773; allow host access only from the configured VPN subnet, blocking other non-loopback IPv4 and all IPv6.
 - Do not touch projects 010 or 014, restart VS Code, rebuild automatically, expose a router port, or delete named volumes.
 
 ## Evidence sources

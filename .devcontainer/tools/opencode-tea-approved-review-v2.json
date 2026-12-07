@@ -230,25 +230,29 @@
   },
   "instructionManifests": [
     {
-      "path": "/home/stirling/coding/017/AGENTS.md",
+      "path": "private-evidence/AGENTS.md",
       "sha256": "2878afad028afc886c0864369b592fca0fafc73857345e038759788ec8ddd921"
     },
     {
-      "path": "/home/stirling/coding/010/AGENTS.md",
+      "path": "operator-home/coding/010/AGENTS.md",
       "sha256": "f455129d0c2d4e168a7bb3775d3769e9639f0ec8c338211ef2a93b4689416b5a"
     },
     {
-      "path": "/home/stirling/coding/010/docs/agent-instructions/AGENTS.md",
+      "path": "operator-home/coding/010/docs/agent-instructions/AGENTS.md",
       "sha256": "227fdbbbab3ae273d496147eabe2a3ca479451986ad628a1b0b3ab429cae3794"
     },
     {
-      "path": "/home/stirling/coding/010/docs/agent-instructions/security.md",
+      "path": "operator-home/coding/010/docs/agent-instructions/security.md",
       "sha256": "213724476b42166b20bb95660ba95b2b65a274632b03c54cf76083caddde4daf"
     },
     {
-      "path": "/home/stirling/coding/015/docs/agent-instructions/security.md",
+      "path": "docs/agent-instructions/security.md",
       "sha256": "4073e0cf4dddeabffae73c97b23883b0eacc8f2fab6a257c898361c9a38c6a53"
     }
   ],
-  "predecessorSha256": "d6a3333feb4eb3195a37fa895bbe449971d4daf4516fbdfbf9254532c8facfbe"
+  "predecessorSha256": "d6a3333feb4eb3195a37fa895bbe449971d4daf4516fbdfbf9254532c8facfbe",
+  "publicationCopy": {
+    "sourceSha256": "9de7b7e6e9c5fe942e375b5ff1eb19f4a9d1f322c65b6794a83851ea46e0fcc1",
+    "description": "Private operator paths have been generalized. Historical artifact hashes identify the original bytes."
+  }
 }
