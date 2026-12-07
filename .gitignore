@@ -130,3 +130,5 @@ adbkey.pub
 *.apk.idsig
 private-beta-build-host/
 private-story*-evidence/
+private-publication-audit-*/
+t3-vpn-cidr.txt
