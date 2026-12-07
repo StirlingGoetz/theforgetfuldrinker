@@ -406,7 +406,7 @@ function validateHtmlPage(siteDir, pageAbs, add, counters) {
 	// a target. HTML permits unquoted values; judge those and empty targets too.
 	for (const tag of html.matchAll(/<[a-z][a-z0-9:-]*\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi)) {
 		for (const attr of tag[0].matchAll(
-			/\s+([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+			/[\t\n\f\r ]+([^\t\n\f\r "'<>/=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r "'=<>`]+)))?/g,
 		)) {
 			if (!/^(?:href|src)$/i.test(attr[1])) continue;
 			validateLinkTarget(

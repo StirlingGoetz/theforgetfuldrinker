@@ -12,12 +12,26 @@ const SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
 let diagnosticFailed = false;
 function writeDiagnostic(fd, bytes) {
 	try {
-		fs.writeSync(fd, bytes);
+		const buffer = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes, "utf8");
+		for (let offset = 0; offset < buffer.length; ) {
+			const remaining = buffer.length - offset;
+			const written = fs.writeSync(fd, buffer, offset, remaining);
+			if (!Number.isInteger(written) || written <= 0 || written > remaining) {
+				throw new Error("invalid diagnostic write progress");
+			}
+			offset += written;
+		}
 	} catch {
 		diagnosticFailed = true;
 		process.exitCode = 1;
 		try {
-			fs.writeSync(2, "VIOLATION: public-website: DIAGNOSTIC-WRITE-FAILED\n");
+			const failure = Buffer.from("VIOLATION: public-website: DIAGNOSTIC-WRITE-FAILED\n");
+			for (let offset = 0; offset < failure.length; ) {
+				const remaining = failure.length - offset;
+				const written = fs.writeSync(fd === 2 ? 1 : 2, failure, offset, remaining);
+				if (!Number.isInteger(written) || written <= 0 || written > remaining) break;
+				offset += written;
+			}
 		} catch {
 			/* Both sinks can be closed; teardown still owns its state. */
 		}
