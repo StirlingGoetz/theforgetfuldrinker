@@ -73,6 +73,10 @@ a:focus-visible,
   text-decoration: none;
 }
 
+.skip-link:hover {
+  color: var(--on-accent);
+}
+
 .skip-link:focus {
   top: 1rem;
 }

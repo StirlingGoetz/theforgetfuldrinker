@@ -77,7 +77,7 @@ context: []
 ## Verification
 
 **Commands:**
-- `bash scripts/gates/check-public-website.sh --selftest` — expected: `checked=10`, all fixtures cleaned.
+- `bash scripts/gates/check-public-website.sh --selftest` — expected: `checked=19 fixtures-cleaned=19`, including all original ten cases.
 - `bash scripts/gates/check-public-website.sh` from repository root — expected: positive page/link/policy counters.
 - `bash scripts/gates/check-public-website.sh --plant broken-link|directory-link|broken-anchor|tracking|missing-disclosure|policy-drift` — expected: each arm red with its named `VIOLATION:` and no fixture leak.
 - Open `website/index.html` directly from disk and follow each navigation link — expected: pages resolve without a file-not-found error.
