@@ -29,7 +29,7 @@ Regenerate the JavaScript portion with `node scripts/dev/generate-mobile-third-p
 | ISC | 33 | Permissive; retain notices. |
 | Apache-2.0 | 14 | Permissive with license, NOTICE where supplied, and modified-file notice obligations. |
 | BSD-3-Clause | 15 | Permissive; retain notices and endorsement restriction. |
-| BSD-2-Clause | 4 | Permissive; retain notices and endorsement restriction. |
+| BSD-2-Clause | 4 | Permissive; retain notices. |
 | BlueOak-1.0.0 | 7 | Permissive; retain license notices. |
 | Unlicense | 2 | Public-domain dedication/permissive fallback, not a reason to suppress supplied notices. |
 | 0BSD | 2 | Zero-obligation BSD variant; preserve provenance in the notice inventory. |

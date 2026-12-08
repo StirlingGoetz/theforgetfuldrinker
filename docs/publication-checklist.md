@@ -6,7 +6,7 @@ This checklist is preparation only. It does not authorize publication, enable Gi
 
 - Record explicit owner approval for publication.
 - Decide repository visibility separately; publishing the website does not require or authorize changing visibility.
-- Keep the owner-approved GitHub Actions pause unchanged. Do not add workflows or enable hosted runs.
+- Keep the owner-approved GitHub Actions pause unchanged. Do not add workflows or enable hosted runs. GitHub Pages deployment is on HOLD while this pause applies, including branch-source deployment with `.nojekyll`. Publication approval alone does not authorize the managed deployment run; obtain separate explicit owner permission for that run or an owner-approved alternative hosting plan.
 - Do not rewrite history, change the GitHub tier, add an open-source license or add analytics, advertising, forms, trackers or third-party fonts.
 - Confirm the default-copyright decision remains in force for original project material.
 - Confirm the public feature list reflects actual app behavior and platform-neutral product wording, with no unsupported platform, release or availability claim.
@@ -26,18 +26,22 @@ This checklist is preparation only. It does not authorize publication, enable Gi
 ## 3. Repository and hosting settings
 
 - Do not enable GitHub Pages, change repository visibility or alter the GitHub tier before the owner decision.
-- After approval, use a dedicated `gh-pages` branch. Never publish from `main`.
-- Keep the Actions pause in place; publication is a manual branch-and-copy operation, not a new workflow.
+- After publication approval AND separate explicit owner permission for the necessary managed Actions deployment run, use a dedicated `gh-pages` branch with the branch root (`/`) as the Pages publishing source. Never publish from `main`. Confirm hosting eligibility separately without changing visibility or tier.
+- Manual branch copying and `.nojekyll` do not avoid GitHub Pages' managed Actions deployment. Keep deployment on HOLD until the separate permission is recorded; do not enable hosted runs or change settings during preparation.
 
 ## 4. Copy only the explicit website payload
 
-Materialize a clean staging directory and copy only these files, preserving relative paths:
+For local preparation, materialize a clean staging directory representing the future `gh-pages` branch root. Extract relative to `website/`, dropping that source prefix. Copy exactly these five source → destination mappings:
 
-- `website/index.html`
-- `website/privacy/index.html`
-- `website/styles.css`
-- `website/assets/icon.svg`
-- `website/.nojekyll`
+| Repository source | Staging / future branch-root destination |
+|---|---|
+| `website/index.html` | `index.html` |
+| `website/privacy/index.html` | `privacy/index.html` |
+| `website/styles.css` | `styles.css` |
+| `website/assets/icon.svg` | `assets/icon.svg` |
+| `website/.nojekyll` | `.nojekyll` |
+
+Require exactly those five destination files, no nested `website/` directory, and a zero-byte root `.nojekyll`. Local links retain their existing relationships. This staging check grants no branch creation or hosting permission.
 
 Exclude `website/AGENTS.md`, all `docs/`, `_bmad-output/`, evidence, fixtures, scripts, application source, `.github/`, lockfiles, test material and repository metadata. Never use `git add -A` for the publication branch.
 

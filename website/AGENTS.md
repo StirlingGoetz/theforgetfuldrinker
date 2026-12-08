@@ -10,7 +10,7 @@ Owns the dependency-free static public website source prepared for future GitHub
 - `apps/mobile/assets/images/icon.source.svg` owns the artwork master; `website/assets/icon.svg` is an exact byte copy, never a new drawing.
 - `docs/privacy-policy.md` and the frozen privacy cells in `apps/mobile/src/strings/en.ts` own the app policy text; `website/privacy/index.html` mirrors it without edits.
 - Root `AGENTS.md` owns publication approval, repository visibility, GitHub Pages settings and the Actions pause. `docs/publication-checklist.md` owns the manual publication sequence.
-- `scripts/gates/check-public-website.sh` plus `scripts/gates/lib/check-public-website.mjs` own local verification.
+- `scripts/gates/check-public-website.sh` plus `scripts/gates/lib/check-public-website.mjs` own local verification; `public-website-fixture-owner.mjs` owns supervised scratch teardown. `scripts/tests/test-public-website.sh` and its `lib/public-website-regression.mjs` helper own the recurring integration controls.
 
 ## Local Contracts
 
@@ -21,7 +21,10 @@ Owns the dependency-free static public website source prepared for future GitHub
 - The site must never claim the app, website or release is live. Publication requires an explicit owner decision and the manual checklist.
 - `website/AGENTS.md` is repository guidance and is excluded from the publication payload; so are `docs/`, `_bmad-output/`, scripts, evidence and repository metadata.
 - Future hosting URLs are `https://stirlinggoetz.github.io/theforgetfuldrinker/` and `https://stirlinggoetz.github.io/theforgetfuldrinker/privacy/`; they are expectations only and do not establish availability.
-- The gate fails closed on missing files, broken local targets, prohibited resources, policy drift, missing disclosures and asset drift. Its `--selftest` and `--plant` fixtures are self-cleaning.
+- The gate fails closed on missing files, broken local targets (including quoted, unquoted and empty target attributes), prohibited resources, policy drift, missing disclosures and asset drift. Policy diagnostics report block/key metadata and symbolic CONTACT-1 only; actual/expected text never enters output.
+- A separate supervisor owns scratch before copying/scanning, awaits construction and worker exit, and restores it on green, red, INT, TERM and HUP. Cleanup failure is named RED. Bounded descriptor writes preserve child diagnostics; output failure also stays RED without bypassing teardown. No cleanup claim covers uncatchable termination.
+- Focused skip-link text retains the --on-accent/--accent pair even while hovered; both pages keep their shared stylesheet, focus outline and #main activation target.
+- Publication remains on HOLD during the Actions pause: branch-source Pages with `.nojekyll` still needs a managed deployment run. The checklist requires separate explicit owner permission for that run, plus publication approval, and maps exactly five source files relative to `website/` into a future `gh-pages` branch root.
 
 ## Work Guidance
 
@@ -34,10 +37,11 @@ Owns the dependency-free static public website source prepared for future GitHub
 
 ## Verification
 
-- `bash scripts/gates/check-public-website.sh --selftest` — ten closed fixture cases (`checked=10`).
+- `bash scripts/gates/check-public-website.sh --selftest` — 19 closed fixture cases (`checked=19 fixtures-cleaned=19`), retaining all original ten and positive accepted-form link/anchor counts.
 - `bash scripts/gates/check-public-website.sh` — positive page/link/policy/disclosure counters on the prepared tree.
 - `bash scripts/gates/check-public-website.sh --plant broken-link|directory-link|broken-anchor|tracking|missing-disclosure|policy-drift` — each of the six arms is the expected red demonstration with a named `VIOLATION:`.
-- `bash scripts/dev/test-integration.sh` — full local gate/test lane, including the website gate, secret/PII arms and public-website regression.
+- Integration-discovered `scripts/tests/test-public-website.sh` — 41 closed controls: original selftests/six plants with actual offender-specific diagnostics and positive counters, detector-suppression refusal, 24 INT/TERM/HUP controls across creating/owned/partial-copy/scan boundaries for both callers, construction/cleanup/output failures, private symbolic diagnostics, static CSS cascade and exact five-destination staging. Cleanup census is 35 with zero child scratch remaining.
+- `bash scripts/dev/test-integration.sh` — full local gate/test lane, including the website gate, secret/PII arms and the recurring public-website adapter.
 - Local browser inspection at narrow and wide viewports.
 
 ## Child DOX Index

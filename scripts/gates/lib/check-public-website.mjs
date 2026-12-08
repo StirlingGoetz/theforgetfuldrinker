@@ -15,11 +15,16 @@
 //
 // Usage:
 //   check-public-website.sh [REPO_ROOT]          main scan
-//   check-public-website.sh --selftest           closed nine-case fixture selftest
-//   check-public-website.sh --plant KIND         broken-link|broken-anchor|tracking|missing-disclosure|policy-drift
+//   check-public-website.sh --selftest           closed fixture selftest
+//   check-public-website.sh --plant KIND         broken-link|directory-link|broken-anchor|tracking|missing-disclosure|policy-drift
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import {
+	fixtureBoundary,
+	fixtureWorkerHome,
+	superviseFixtures,
+	writeLine,
+} from "./public-website-fixture-owner.mjs";
 
 const GATE_NAME = "public-website";
 const REQUIRED_SITE_FILES = [
@@ -222,8 +227,8 @@ function firstDifference(actual, expected) {
 		if (!a || !e || a.tag !== e.tag || a.text !== e.text) {
 			return {
 				index,
-				actual: a ? `${a.tag}: ${a.text.slice(0, 72)}` : "(missing)",
-				expected: e ? `${e.tag}: ${e.text.slice(0, 72)}` : "(missing)",
+				key: POLICY_KEYS[index]?.[0] ?? "unexpected-block",
+				contact: index === POLICY_KEYS.length - 1 ? " CONTACT-1" : "",
 			};
 		}
 	}
@@ -397,8 +402,21 @@ function validateHtmlPage(siteDir, pageAbs, add, counters) {
 			add(rel, "image without alt attribute");
 		}
 	}
-	for (const match of html.matchAll(/\s(?:href|src)\s*=\s*["']([^"']+)["']/gi)) {
-		validateLinkTarget(siteDir, pageAbs, match[1], add, counters);
+	// Tokenize real start tags and whole attributes so quoted data cannot impersonate
+	// a target. HTML permits unquoted values; judge those and empty targets too.
+	for (const tag of html.matchAll(/<[a-z][a-z0-9:-]*\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi)) {
+		for (const attr of tag[0].matchAll(
+			/[\t\n\f\r ]+([^\t\n\f\r "'<>/=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r "'=<>`]+)))?/g,
+		)) {
+			if (!/^(?:href|src)$/i.test(attr[1])) continue;
+			validateLinkTarget(
+				siteDir,
+				pageAbs,
+				decodeEntities(attr[2] ?? attr[3] ?? attr[4] ?? ""),
+				add,
+				counters,
+			);
+		}
 	}
 	return html;
 }
@@ -580,7 +598,7 @@ export function scanSite(root, add) {
 		if (markdownDiff) {
 			add(
 				"docs/privacy-policy.md",
-				`app policy sources disagree at block ${markdownDiff.index}: ${markdownDiff.actual} !== ${markdownDiff.expected}`,
+				`app policy sources disagree at block ${markdownDiff.index}: ${markdownDiff.key}${markdownDiff.contact} (text omitted)`,
 			);
 		}
 		const article = extractElement(privacyPage, "article", "app-policy");
@@ -617,7 +635,7 @@ export function scanSite(root, add) {
 			if (siteDiff) {
 				add(
 					"website/privacy/index.html",
-					`policy block ${siteDiff.index} drifted: ${siteDiff.actual} !== ${siteDiff.expected}`,
+					`policy block ${siteDiff.index} drifted: ${siteDiff.key}${siteDiff.contact} (text omitted)`,
 				);
 			}
 			const articleText = normalize(decodeEntities(article.replace(/<[^>]*>/g, " ")));
@@ -708,15 +726,15 @@ function makeReporter(name) {
 	let violations = 0;
 	return {
 		add(subject, detail) {
-			console.log(`VIOLATION: ${name}: ${subject}: ${detail}`);
+			writeLine(`VIOLATION: ${name}: ${subject}: ${detail}`);
 			violations += 1;
 		},
 		finish(summary) {
 			if (violations > 0) {
-				console.log(`${name}: FAIL (${violations} violation(s))`);
+				writeLine(`${name}: FAIL (${violations} violation(s))`);
 				return false;
 			}
-			console.log(`PASS ${name}: ${summary}`);
+			writeLine(`PASS ${name}: ${summary}`);
 			return true;
 		},
 	};
@@ -733,8 +751,10 @@ const COPY_INTO_FIXTURE = [
 	"apps/mobile/assets/images/icon.source.svg",
 ];
 
-function makeFixtureRoot(realRoot, label) {
-	const scratch = fs.mkdtempSync(path.join(os.tmpdir(), `public-website-${label}-`));
+async function makeFixtureRoot(realRoot, label) {
+	const home = fixtureWorkerHome();
+	if (!home) throw new Error("fixture supervisor required");
+	const scratch = fs.mkdtempSync(path.join(home, `${label}-`));
 	try {
 		const root = path.join(scratch, "root");
 		fs.mkdirSync(root, { recursive: true });
@@ -743,10 +763,11 @@ function makeFixtureRoot(realRoot, label) {
 			const target = path.join(root, rel);
 			fs.mkdirSync(path.dirname(target), { recursive: true });
 			fs.cpSync(source, target, { recursive: true });
+			if (rel === COPY_INTO_FIXTURE[0]) await fixtureBoundary("copy");
 		}
 		return { scratch, root };
 	} catch (error) {
-		fs.rmSync(scratch, { recursive: true, force: true });
+		if (!cleanupFixture(scratch)) writeLine("VIOLATION: public-website: FIXTURE-CLEANUP-FAILED");
 		throw error;
 	}
 }
@@ -767,17 +788,22 @@ function rewrite(file, transform) {
 }
 
 function cleanupFixture(scratch) {
-	fs.rmSync(scratch, { recursive: true, force: true });
-	return !fs.existsSync(scratch);
+	try {
+		fs.rmSync(scratch, { recursive: true, force: true });
+		return !fs.existsSync(scratch);
+	} catch {
+		return false;
+	}
 }
 
-function fixtureCase(realRoot, label, mutate, expected) {
-	const { scratch, root } = makeFixtureRoot(realRoot, label);
+async function fixtureCase(realRoot, label, mutate, expected) {
+	const { scratch, root } = await makeFixtureRoot(realRoot, label);
 	let result = null;
 	let error = null;
 	let cleaned = false;
 	try {
 		if (mutate) mutate(root);
+		await fixtureBoundary("scan");
 		result = collect(root);
 	} catch (caught) {
 		error = caught;
@@ -787,7 +813,7 @@ function fixtureCase(realRoot, label, mutate, expected) {
 	if (!cleaned) {
 		return {
 			ok: false,
-			result: { violations: [{ subject: label, detail: "fixture cleanup failed" }], counters: {} },
+			result: { violations: [{ subject: label, detail: "FIXTURE-CLEANUP-FAILED" }], counters: {} },
 			label: `${label} fixture cleanup`,
 		};
 	}
@@ -795,24 +821,39 @@ function fixtureCase(realRoot, label, mutate, expected) {
 		return {
 			ok: false,
 			result: {
-				violations: [{ subject: label, detail: `fixture case threw: ${error.message}` }],
+				violations: [{ subject: label, detail: `fixture case threw (details omitted)` }],
 				counters: {},
 			},
 			label,
 		};
 	}
 	if (expected === "clean") {
-		return { ok: result.violations.length === 0, result, label: "clean fixture stays green" };
+		const c = result.counters;
+		const positive =
+			c.pagesScanned === 2 &&
+			c.linksChecked > 0 &&
+			c.anchorsChecked > 0 &&
+			c.policyBlocksChecked === 18 &&
+			c.disclosuresChecked === 5 &&
+			c.assetsChecked === 1;
+		const acceptedForms =
+			label !== "accepted-target-forms" || (c.linksChecked === 18 && c.anchorsChecked === 5);
+		return {
+			ok: result.violations.length === 0 && positive && acceptedForms,
+			result,
+			cleaned,
+			label: `${label} stays green`,
+		};
 	}
 	const found = hasViolation(result, expected);
-	return { ok: result.violations.length > 0 && found, result, label };
+	return { ok: result.violations.length > 0 && found, result, cleaned, label };
 }
 
-function selftest() {
+async function selftest() {
 	const realRoot = path.resolve(import.meta.dirname, "..", "..", "..");
 	const cases = [
-		fixtureCase(realRoot, "clean", null, "clean"),
-		fixtureCase(
+		await fixtureCase(realRoot, "clean", null, "clean"),
+		await fixtureCase(
 			realRoot,
 			"broken-link",
 			(root) =>
@@ -821,7 +862,7 @@ function selftest() {
 				),
 			"broken local target",
 		),
-		fixtureCase(
+		await fixtureCase(
 			realRoot,
 			"directory-link",
 			(root) =>
@@ -830,7 +871,7 @@ function selftest() {
 				),
 			"directory target",
 		),
-		fixtureCase(
+		await fixtureCase(
 			realRoot,
 			"broken-anchor",
 			(root) =>
@@ -839,7 +880,7 @@ function selftest() {
 				),
 			"broken same-page anchor target",
 		),
-		fixtureCase(
+		await fixtureCase(
 			realRoot,
 			"tracking",
 			(root) =>
@@ -851,7 +892,7 @@ function selftest() {
 				),
 			"prohibited resource",
 		),
-		fixtureCase(
+		await fixtureCase(
 			realRoot,
 			"missing-disclosure",
 			(root) =>
@@ -863,7 +904,7 @@ function selftest() {
 				),
 			"missing required website disclosure",
 		),
-		fixtureCase(
+		await fixtureCase(
 			realRoot,
 			"policy-drift",
 			(root) =>
@@ -872,46 +913,136 @@ function selftest() {
 				),
 			"policy block",
 		),
-		fixtureCase(
+		await fixtureCase(
 			realRoot,
 			"missing-file",
 			(root) => fs.rmSync(path.join(root, "website/.nojekyll"), { force: true }),
 			"required file missing",
 		),
-		fixtureCase(
+		await fixtureCase(
 			realRoot,
 			"asset-mismatch",
 			(root) => fs.appendFileSync(path.join(root, "website/assets/icon.svg"), "\n<!-- drift -->\n"),
 			"icon copy differs",
 		),
-		fixtureCase(
+		await fixtureCase(
 			realRoot,
 			"empty-site",
 			(root) => fs.rmSync(path.join(root, "website"), { recursive: true, force: true }),
 			"required file missing",
+		),
+		await fixtureCase(
+			realRoot,
+			"unquoted-href",
+			(root) =>
+				rewrite(path.join(root, "website/index.html"), (html) =>
+					html.replace("</main>", "<a href=missing-page.html>Missing page</a>" + "\n</main>"),
+				),
+			"broken local target",
+		),
+		await fixtureCase(
+			realRoot,
+			"unquoted-src",
+			(root) =>
+				rewrite(path.join(root, "website/index.html"), (html) =>
+					html.replace("</main>", '<img src=missing-image.svg alt="Missing image">' + "\n</main>"),
+				),
+			"broken local target",
+		),
+		await fixtureCase(
+			realRoot,
+			"unquoted-anchor",
+			(root) =>
+				rewrite(path.join(root, "website/index.html"), (html) =>
+					html.replace("</main>", "<a href=#missing-anchor>Missing anchor</a>" + "\n</main>"),
+				),
+			"broken same-page anchor target",
+		),
+		await fixtureCase(
+			realRoot,
+			"unquoted-cross-anchor",
+			(root) =>
+				rewrite(path.join(root, "website/index.html"), (html) =>
+					html.replace(
+						"</main>",
+						"<a href=privacy/index.html#missing-anchor>Missing anchor</a>" + "\n</main>",
+					),
+				),
+			"broken anchor target",
+		),
+		await fixtureCase(
+			realRoot,
+			"unquoted-directory",
+			(root) =>
+				rewrite(path.join(root, "website/index.html"), (html) =>
+					html.replace("</main>", "<a href=privacy/>Directory</a>" + "\n</main>"),
+				),
+			"directory target",
+		),
+		await fixtureCase(
+			realRoot,
+			"spaced-unquoted-href",
+			(root) =>
+				rewrite(path.join(root, "website/index.html"), (html) =>
+					html.replace("</main>", "<a HREF = missing-page.html>Missing page</a>" + "\n</main>"),
+				),
+			"broken local target",
+		),
+		await fixtureCase(
+			realRoot,
+			"empty-href",
+			(root) =>
+				rewrite(path.join(root, "website/index.html"), (html) =>
+					html.replace("</main>", '<a href="">Empty target</a>' + "\n</main>"),
+				),
+			"empty link or asset target",
+		),
+		await fixtureCase(
+			realRoot,
+			"valueless-src",
+			(root) =>
+				rewrite(path.join(root, "website/index.html"), (html) =>
+					html.replace("</main>", '<img src alt="Empty target">' + "\n</main>"),
+				),
+			"empty link or asset target",
+		),
+		await fixtureCase(
+			realRoot,
+			"accepted-target-forms",
+			(root) =>
+				rewrite(path.join(root, "website/index.html"), (html) =>
+					html.replace(
+						"</main>",
+						'<a href=privacy/index.html>Privacy</a><a href=privacy/index.html#main>Privacy main</a><a href=#main>Main</a><img src=assets/icon.svg alt="Icon"><a href=\'index.html\' data-note=" href=missing-page.html">Home</a>' +
+							"\n</main>",
+					),
+				),
+			"clean",
 		),
 	];
 	let checked = 0;
 	let failed = 0;
 	for (const result of cases) {
 		checked += 1;
-		console.log(
+		writeLine(
 			`  selftest case: ${result.label} → ${result.ok ? "expected verdict" : "MISMATCH"} (violations=${result.result.violations.length})`,
 		);
 		if (!result.ok) {
 			failed += 1;
 			for (const violation of result.result.violations.slice(0, 3)) {
-				console.log(`    observed: ${violation.subject}: ${violation.detail}`);
+				writeLine(`    observed: ${violation.subject}: ${violation.detail}`);
 			}
 		}
 	}
-	console.log(`checked=${checked} fixtures-cleaned=${checked - failed}`);
-	if (checked !== 10 || failed > 0) {
-		console.log("VIOLATION: public-website selftest semantics drifted");
+	writeLine(
+		`checked=${checked} fixtures-cleaned=${cases.filter((result) => result.cleaned).length}`,
+	);
+	if (checked !== 19 || failed > 0) {
+		writeLine("VIOLATION: public-website selftest semantics drifted");
 		process.exitCode = 1;
 		return;
 	}
-	console.log(`PASS ${GATE_NAME} --selftest`);
+	writeLine(`PASS ${GATE_NAME} --selftest`);
 }
 
 const PLANTED_EXPECTATIONS = {
@@ -923,10 +1054,10 @@ const PLANTED_EXPECTATIONS = {
 	"policy-drift": "policy block",
 };
 
-function plantedArm(kind) {
+async function plantedArm(kind) {
 	const realRoot = path.resolve(import.meta.dirname, "..", "..", "..");
 	const expected = PLANTED_EXPECTATIONS[kind];
-	const { scratch, root } = makeFixtureRoot(realRoot, `plant-${kind}`);
+	const { scratch, root } = await makeFixtureRoot(realRoot, `plant-${kind}`);
 	try {
 		if (kind === "broken-link") {
 			rewrite(path.join(root, "website/index.html"), (html) =>
@@ -959,19 +1090,20 @@ function plantedArm(kind) {
 				html.replace("is an offline tasting journal", "is an online tasting journal"),
 			);
 		}
+		await fixtureBoundary("scan");
 		const result = collect(root);
-		console.log(`planted ${kind} scan counters: ${JSON.stringify(result.counters)}`);
+		writeLine(`planted ${kind} scan counters: ${JSON.stringify(result.counters)}`);
 		for (const violation of result.violations) {
-			console.log(`VIOLATION: ${GATE_NAME}: ${violation.subject}: ${violation.detail}`);
+			writeLine(`VIOLATION: ${GATE_NAME}: ${violation.subject}: ${violation.detail}`);
 		}
 		if (!hasViolation(result, expected)) {
-			console.log(
+			writeLine(
 				`VIOLATION: ${GATE_NAME}: planted ${kind} arm did not produce the expected named violation ${JSON.stringify(expected)} — the gate is broken`,
 			);
 		}
 	} finally {
 		if (!cleanupFixture(scratch)) {
-			console.log(`VIOLATION: ${GATE_NAME}: planted ${kind} fixture was not removed`);
+			writeLine(`VIOLATION: ${GATE_NAME}: planted ${kind} FIXTURE-CLEANUP-FAILED`);
 		}
 	}
 	// The planted arm IS the red demonstration: exit non-zero with named violations.
@@ -996,27 +1128,33 @@ function parseArgs(argv) {
 	return { selftestFlag, plant, root };
 }
 
-function main() {
-	const { selftestFlag, plant, root: rootArg } = parseArgs(process.argv.slice(2));
+async function main() {
+	const home = fixtureWorkerHome();
+	const args = process.argv.slice(2, home ? -2 : undefined);
+	const { selftestFlag, plant, root: rootArg } = parseArgs(args);
+	if ((selftestFlag || plant !== null) && !home) {
+		await superviseFixtures(import.meta.filename, args);
+		return;
+	}
 	if (selftestFlag) {
-		selftest();
+		await selftest();
 		return;
 	}
 	if (plant !== null) {
 		if (!(plant in PLANTED_EXPECTATIONS)) {
-			console.log(
+			writeLine(
 				`VIOLATION: ${GATE_NAME}: --plant expects one of ${Object.keys(PLANTED_EXPECTATIONS).join(", ")}`,
 			);
 			process.exitCode = 1;
 			return;
 		}
-		plantedArm(plant);
+		await plantedArm(plant);
 		return;
 	}
 	const root = rootArg ?? path.resolve(import.meta.dirname, "..", "..", "..");
 	const reporter = makeReporter(GATE_NAME);
 	const counters = scanSite(root, (subject, detail) => reporter.add(subject, detail));
-	console.log(
+	writeLine(
 		`scanned pages=${counters.pagesScanned} links=${counters.linksChecked} anchors=${counters.anchorsChecked} policyBlocks=${counters.policyBlocksChecked} disclosures=${counters.disclosuresChecked} assets=${counters.assetsChecked} css=${counters.cssChecked} checklistTokens=${counters.checklistTokens} siteFiles=${counters.siteFiles}`,
 	);
 	const ok = reporter.finish(
@@ -1025,4 +1163,11 @@ function main() {
 	if (!ok) process.exitCode = 1;
 }
 
-main();
+try {
+	await main();
+} catch {
+	writeLine("VIOLATION: public-website: scan/fixture failed (details omitted)");
+	process.exitCode = 1;
+} finally {
+	if (fixtureWorkerHome() && process.connected) process.disconnect();
+}
