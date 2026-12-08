@@ -503,3 +503,9 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 ### Supplemental Child DOX Index
 
 - `website/AGENTS.md` owns the static website payload, privacy parity and local verification; root retains publication authority and repository settings.
+
+
+## Narrow dependency maintenance and publication metadata
+
+- `security/dependency-change-pr786-20261208.json` binds the two exact root overrides for cross-spawn 7.0.6 → 7.1.2 and shell-quote 1.10.0 → 1.12.0, their five existing requester edges, the equivalent empty-exclusion serialization repair (YAML null → `[]`) and unchanged remaining graph/policy/patches. Keep `minimumReleaseAgeExclude` an explicit empty YAML array, never null, with zero exclusions; the seven-day guard remains 10080 minutes. Navigation X3 and Settings part17 retain full-byte lock equality against this new receipt; the Story 8.3 baseline and all historical receipts remain immutable. OpenVEX v16 changes only document metadata and current lock binding; no new disposition or suppression follows. Regenerate mobile notices and retain requester-resolution and ordinary-use regressions through the capped wrappers; native, Windows, signed-artifact, scanner and release evidence retain separate provenance.
+- Use Python standard-library ZIP handling to clear only unclassified `creator`, `lastModifiedBy` and `Application` fields after export; preserve all uncompressed nonmetadata member bytes, including slides and speaker notes, and proven generic metadata; emit categories/hashes only. `_deck_build/deck.mjs` invokes `_deck_build/sanitize_metadata.py`; `docs/agent-instructions/security.md` owns publication hygiene and private exact-lock alert-triage rules. Retained history, hosted records and final publication approval remain separate.

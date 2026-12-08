@@ -157,6 +157,7 @@ if (process.env.PROJECT016_UNPATCHED_IMAGE_SIZE) {
 // Version 14 binds the user-requested native-branding dependency addition; the
 // image-size mitigation statements and every existing parser patch stay unchanged.
 // Version 15 binds only three existing mobile importer references; statements unchanged.
+// Version 16 binds PR786's two narrow dependency replacements; statements unchanged.
 test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	const vex = JSON.parse(
 		fs.readFileSync(path.join(root, "security/project015.openvex.json"), "utf8"),
@@ -167,8 +168,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 15);
-	assert.equal(vex.timestamp, "2026-11-26T19:42:38Z");
+	assert.equal(vex.version, 16);
+	assert.equal(vex.timestamp, repairReceipt().recordedAt);
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);
@@ -246,7 +247,6 @@ test("the historical dependency-change receipt binds its exact candidate graph a
 		);
 });
 
-
 test("the PR691 reconciliation receipt binds its exact graph and unchanged policy", () => {
 	const evidence = JSON.parse(
 		fs.readFileSync(path.join(root, "security/dependency-change-pr691-reconciled.json"), "utf8"),
@@ -266,10 +266,12 @@ test("the PR691 reconciliation receipt binds its exact graph and unchanged polic
 	assert.equal(evidence.minimumReleaseAgeExclusions, 0);
 });
 
-
 test("the maintenance receipt binds its historical graph and matching React DOM policy", () => {
 	const evidence = JSON.parse(
-		fs.readFileSync(path.join(root, "security/dependency-change-maintenance-20261015.json"), "utf8"),
+		fs.readFileSync(
+			path.join(root, "security/dependency-change-maintenance-20261015.json"),
+			"utf8",
+		),
 	);
 	const digest = (file) => {
 		const result = spawnSync("git", ["show", `${evidence.candidateCommit}:${file}`], { cwd: root });
@@ -285,4 +287,185 @@ test("the maintenance receipt binds its historical graph and matching React DOM 
 	const dom = require(path.join(find("react-dom@19.2.3", "react-dom"), "package.json"));
 	assert.equal(dom.version, "19.2.3");
 	assert.equal(dom.peerDependencies.react, "^19.2.3");
+});
+
+// PR786 is a new lock acceptance decision; historical receipts retain their own bytes.
+const repairPath = "security/dependency-change-pr786-20261208.json";
+const repairReceipt = () => JSON.parse(fs.readFileSync(path.join(root, repairPath), "utf8"));
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const historicalBytes = (commit, file) => {
+	const result = spawnSync("git", ["show", `${commit}:${file}`], { cwd: root });
+	assert.equal(result.status, 0, `historical bytes unavailable: ${file}`);
+	return result.stdout;
+};
+
+test("PR786 receipt proves exactly two package replacements and the empty-exclusion serialization repair", () => {
+	const receipt = repairReceipt();
+	const yaml = require(yaml4);
+	const lockBytes = fs.readFileSync(path.join(root, "pnpm-lock.yaml"));
+	const policyBytes = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"));
+	const beforeBytes = historicalBytes(receipt.baseCommit, "pnpm-lock.yaml");
+	assert.equal(sha256(beforeBytes), receipt.baseLockSha256);
+	assert.equal(sha256(lockBytes), receipt.candidateLockSha256);
+	assert.equal(sha256(policyBytes), receipt.candidatePolicySha256);
+	assert.equal(
+		sha256(historicalBytes(receipt.baseCommit, "pnpm-workspace.yaml")),
+		receipt.basePolicySha256,
+	);
+	const expected = yaml.load(beforeBytes.toString());
+	const actual = yaml.load(lockBytes.toString());
+	const policy = yaml.load(policyBytes.toString());
+	const oldPolicy = yaml.load(
+		historicalBytes(receipt.baseCommit, "pnpm-workspace.yaml").toString(),
+	);
+	for (const [name, oldVersion, version] of [
+		["cross-spawn", "7.0.6", "7.1.2"],
+		["shell-quote", "1.10.0", "1.12.0"],
+	]) {
+		const oldId = `${name}@${oldVersion}`;
+		const id = `${name}@${version}`;
+		const admitted = receipt.packages.find((entry) => entry.name === name);
+		assert.equal(admitted.version, version);
+		assert.equal(admitted.registrySignatureVerified, true);
+		assert.equal(admitted.attestations, null);
+		assert.deepEqual(admitted.installHooks, []);
+		assert.ok(Date.parse(admitted.verifiedAt) - Date.parse(admitted.published) >= 7 * 86400000);
+		expected.overrides[oldId] = version;
+		oldPolicy.overrides[oldId] = version;
+		expected.packages[id] = expected.packages[oldId];
+		delete expected.packages[oldId];
+		expected.packages[id].resolution.integrity = admitted.integrity;
+		expected.snapshots[id] = expected.snapshots[oldId];
+		delete expected.snapshots[oldId];
+		let consumers = 0;
+		for (const snapshot of Object.values(expected.snapshots)) {
+			for (const section of ["dependencies", "optionalDependencies"]) {
+				if (snapshot[section]?.[name] === oldVersion) {
+					snapshot[section][name] = version;
+					consumers++;
+				}
+			}
+		}
+		assert.equal(consumers, name === "cross-spawn" ? 4 : 1);
+	}
+	assert.deepEqual(actual, expected);
+	assert.deepEqual(receipt.allowedPolicyDelta, {
+		overrides: { "cross-spawn@7.0.6": "7.1.2", "shell-quote@1.10.0": "1.12.0" },
+		minimumReleaseAgeExclude: { before: null, after: [] },
+	});
+	assert.equal(oldPolicy.minimumReleaseAgeExclude, null);
+	oldPolicy.minimumReleaseAgeExclude = [];
+	assert.deepEqual(policy, oldPolicy);
+	assert.equal(policy.minimumReleaseAge, 10080);
+	assert.deepEqual(policy.minimumReleaseAgeExclude, []);
+	assert.equal(Object.keys(actual.packages).length, receipt.packageCount);
+	assert.equal(Object.keys(actual.snapshots).length, receipt.snapshotCount);
+});
+
+test("PR786 keeps historical security receipts and all OpenVEX statements exact", () => {
+	const receipt = repairReceipt();
+	for (const file of fs.readdirSync(path.join(root, "security"))) {
+		if (!file.startsWith("dependency-change-") || file === path.basename(repairPath)) continue;
+		assert.deepEqual(
+			fs.readFileSync(path.join(root, "security", file)),
+			historicalBytes(receipt.baseCommit, `security/${file}`),
+		);
+	}
+	const oldVex = JSON.parse(
+		historicalBytes(receipt.baseCommit, "security/project015.openvex.json"),
+	);
+	const vex = JSON.parse(fs.readFileSync(path.join(root, "security/project015.openvex.json")));
+	assert.deepEqual(vex.statements, oldVex.statements);
+	assert.equal(vex.version, oldVex.version + 1);
+	assert.ok(Date.parse(vex.timestamp) > Date.parse(oldVex.timestamp));
+	assert.equal(vex.timestamp, receipt.recordedAt);
+});
+
+const activeConsumers = [
+	["@expo+spawn-async@1.8.0", "@expo/spawn-async", "cross-spawn", "7.1.2"],
+	["@react-native+debugger-shell@0.86.2", "@react-native/debugger-shell", "cross-spawn", "7.1.2"],
+	["execa@5.1.1", "execa", "cross-spawn", "7.1.2"],
+	["foreground-child@3.3.1", "foreground-child", "cross-spawn", "7.1.2"],
+	["react-devtools-core@6.1.5", "react-devtools-core", "shell-quote", "1.12.0"],
+];
+for (const [prefix, parent, dependency, version] of activeConsumers) {
+	test(`PR786 active ${parent} resolves ${dependency} ${version}`, () => {
+		const consumer = createRequire(path.join(find(prefix, parent), "package.json"));
+		const installed = consumer(`${dependency}/package.json`);
+		assert.equal(installed.version, version);
+		const admitted = repairReceipt().packages.find((entry) => entry.name === dependency);
+		assert.deepEqual(installed.dependencies ?? {}, admitted.dependencies);
+		assert.deepEqual(
+			Object.keys(installed.scripts ?? {}).filter((key) =>
+				["preinstall", "install", "postinstall"].includes(key),
+			),
+			admitted.installHooks,
+		);
+		assert.equal(
+			fs.realpathSync(consumer.resolve(dependency)),
+			fs.realpathSync(require.resolve(find(`${dependency}@${version}`, dependency))),
+		);
+		console.log(`active dependency: ${parent} -> ${dependency}@${version}`);
+	});
+}
+
+const ordinaryArgs = [
+	"",
+	"plain",
+	"two words",
+	"single'quote",
+	'double"quote',
+	"café",
+	"path\\with\\spaces",
+];
+const activeSpawn = () =>
+	createRequire(path.join(find("execa@5.1.1", "execa"), "package.json"))("cross-spawn");
+test("PR786 cross-spawn preserves ordinary synchronous argument boundaries", () => {
+	const result = activeSpawn().sync(
+		process.execPath,
+		["-e", "process.stdout.write(JSON.stringify(process.argv.slice(1)))", ...ordinaryArgs],
+		{ encoding: "utf8", timeout: 5000 },
+	);
+	assert.ifError(result.error);
+	assert.equal(result.status, 0);
+	assert.equal(result.stderr, "");
+	assert.deepEqual(JSON.parse(result.stdout), ordinaryArgs);
+});
+
+test("PR786 cross-spawn preserves ordinary asynchronous argument boundaries", async (t) => {
+	const child = activeSpawn()(
+		process.execPath,
+		["-e", "process.stdout.write(JSON.stringify(process.argv.slice(1)))", ...ordinaryArgs],
+		{ timeout: 5000 },
+	);
+	t.after(async () => {
+		if (child.exitCode !== null || child.signalCode !== null) return;
+		await new Promise((resolve) => {
+			child.once("close", resolve);
+			child.kill("SIGKILL");
+		});
+	});
+	let stdout = "";
+	let stderr = "";
+	child.stdout.setEncoding("utf8").on("data", (data) => {
+		stdout += data;
+	});
+	child.stderr.setEncoding("utf8").on("data", (data) => {
+		stderr += data;
+	});
+	const status = await new Promise((resolve, reject) => {
+		child.once("error", reject);
+		child.once("close", resolve);
+	});
+	assert.equal(status, 0);
+	assert.equal(stderr, "");
+	assert.deepEqual(JSON.parse(stdout), ordinaryArgs);
+});
+
+test("PR786 shell-quote round-trips ordinary literal argument values", () => {
+	const quote = createRequire(
+		path.join(find("react-devtools-core@6.1.5", "react-devtools-core"), "package.json"),
+	)("shell-quote");
+	assert.deepEqual(quote.parse(quote.quote(ordinaryArgs)), ordinaryArgs);
+	assert.deepEqual(quote.parse('tool "two words" plain'), ["tool", "two words", "plain"]);
 });
