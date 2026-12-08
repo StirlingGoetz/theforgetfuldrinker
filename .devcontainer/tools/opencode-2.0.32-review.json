@@ -27,7 +27,7 @@
   "nativeVerification": null,
   "metadataReceiptSHA256": "75ab5c6a595c90b39d3102539a104f1c5273428d55ec1290847edcca5f5e00b6",
   "registrySignatureVerificationReceipt": {
-    "path": "/home/stirling/coding/017/runtime/komodo/maintenance/native-agent-requalification-20261016/010/opencode-2.0.32-platform-registry-signature-verification-v1.json",
+    "path": "private-evidence/runtime/komodo/maintenance/native-agent-requalification-20261016/010/opencode-2.0.32-platform-registry-signature-verification-v1.json",
     "sha256": "ceea31f9e162f3accb3844568376ce5527553ce08c86319985877b0b5066ae1f",
     "verifiedAt": "2026-10-17T22:28:02.929435+00:00",
     "method": "Installed npm bundled pacote manifest verifySignatures=true + verifyAttestations=true; official current registry keys, full packument preloaded in memory, no tarball/install/config/auth access.",
@@ -41,7 +41,7 @@
   },
   "tarballVerificationDisposition": "Exactly one official archive per tuple downloaded; SHA512 verified against signed integrity before bounded archive/package.json inspection. No extraction or binary/lifecycle execution. Dockerfile repeats checksum before extraction at build.",
   "tarballVerificationReceipt": {
-    "path": "/home/stirling/coding/017/runtime/komodo/maintenance/native-agent-requalification-20261016/010/opencode-2.0.32-platform-archive-verification-v1.json",
+    "path": "private-evidence/runtime/komodo/maintenance/native-agent-requalification-20261016/010/opencode-2.0.32-platform-archive-verification-v1.json",
     "sha256": "5e94f7673287cc2825ee680a2ebdb94e1cb617631f27f5c6820744f7971dfe8d"
   },
   "verifiedArchives": [
@@ -119,5 +119,9 @@
         ]
       }
     }
-  ]
+  ],
+  "publicationCopy": {
+    "sourceSha256": "6aab554ab6f587c212dcbeca69428344dce7a70c3aadcc775d892c64193cc6e7",
+    "description": "Private operator paths have been generalized. Historical artifact hashes identify the original bytes."
+  }
 }

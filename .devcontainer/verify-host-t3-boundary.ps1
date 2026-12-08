@@ -1,4 +1,6 @@
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'host-t3-vpn-policy.ps1')
+$policy = Get-T3VpnPolicy
 
 function Get-FirewallRuleText {
     param([Parameter(Mandatory)][string]$DisplayName)
@@ -33,11 +35,11 @@ foreach ($rule in @($allow, $blockV4, $blockV6)) {
     Assert-RuleField $rule '(?m)^Edge traversal:\s+No\s*$' 'edge traversal must be disabled'
 }
 
-Assert-RuleField $allow '(?m)^RemoteIP:\s+10\.8\.0\.0/24\s*$' 'allow source must be the OpenVPN subnet'
+Assert-RuleField $allow ('(?m)^RemoteIP:\s+' + [regex]::Escape($policy.Cidr) + '\s*$') 'allow source must be the OpenVPN subnet'
 Assert-RuleField $allow '(?m)^Program:\s+C:\\Program Files\\Docker\\Docker\\resources\\com\.docker\.backend\.exe\s*$' 'allow must be scoped to Docker backend'
 Assert-RuleField $allow '(?m)^Action:\s+Allow\s*$' 'VPN rule must allow'
 
-Assert-RuleField $blockV4 '(?m)^RemoteIP:\s+0\.0\.0\.0-10\.7\.255\.255,10\.8\.1\.0-126\.255\.255\.255,128\.0\.0\.0-255\.255\.255\.255\s*$' 'IPv4 block ranges must exclude only VPN and loopback'
+Assert-RuleField $blockV4 ('(?m)^RemoteIP:\s+' + [regex]::Escape(($policy.BlockIPv4 -join ',')) + '\s*$') 'IPv4 block ranges must exclude only VPN and loopback'
 Assert-RuleField $blockV4 '(?m)^Action:\s+Block\s*$' 'non-VPN IPv4 rule must block'
 Assert-RuleField $blockV6 '(?m)^RemoteIP:\s+(?=[^\r\n]*::/1)(?=[^\r\n]*8000::/1)[^\r\n]+$' 'IPv6 block ranges must cover both halves'
 Assert-RuleField $blockV6 '(?m)^Action:\s+Block\s*$' 'IPv6 rule must block'

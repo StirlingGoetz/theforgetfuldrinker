@@ -1,0 +1,95 @@
+{
+	"kind": "dependency-change-receipt",
+	"recordedAt": "2026-12-08T04:17:24Z",
+	"baseCommit": "14bf444c6d337305c9f6825a188db25553ffb72f",
+	"baseLockSha256": "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd",
+	"candidateLockSha256": "be586be190e1fc81118f19a94635f5a1776c311f84741d7c6b4db1b1d02b006d",
+	"basePolicySha256": "e03e785454c5a502c156e3306245cd82b67f4fe53580bc89386a8190cd77345d",
+	"candidatePolicySha256": "d0613b09e074d05fef17e4182f35f356fd178c1125e78d3568e0bab1bcc64769",
+	"packageCount": 1008,
+	"snapshotCount": 1009,
+	"packages": [
+		{
+			"name": "cross-spawn",
+			"version": "7.1.2",
+			"published": "2026-11-29T03:57:00.653Z",
+			"verifiedAt": "2026-12-08T04:03:12.556Z",
+			"integrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==",
+			"registrySignatureVerified": true,
+			"keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+			"attestations": null,
+			"dependencies": {
+				"path-key": "^3.1.0",
+				"shebang-command": "^2.0.0",
+				"which": "^2.0.1"
+			},
+			"installHooks": [],
+			"entries": 9
+		},
+		{
+			"name": "shell-quote",
+			"version": "1.12.0",
+			"published": "2026-10-02T14:58:24.476Z",
+			"verifiedAt": "2026-12-08T04:03:12.694Z",
+			"integrity": "sha512-PcByqNyT/38F2kDNi006HAMRJaULuBzq/FOsw3qdZvX/GA9W/jamDaRskgHjubHiftXK5sIFxLNkvrXUwcof6Q==",
+			"registrySignatureVerified": true,
+			"keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+			"attestations": null,
+			"dependencies": {},
+			"installHooks": [],
+			"entries": 11
+		}
+	],
+	"admissionEvidenceSha256": "c721f28d65589f496c77090fe380207b33ce8abd1f74175e1022c541ac90425e",
+	"removed": ["cross-spawn@7.0.6", "shell-quote@1.10.0"],
+	"added": ["cross-spawn@7.1.2", "shell-quote@1.12.0"],
+	"importersUnchanged": true,
+	"otherGraphUnchanged": true,
+	"otherPolicyUnchanged": true,
+	"allowedPolicyDelta": {
+		"overrides": { "cross-spawn@7.0.6": "7.1.2", "shell-quote@1.10.0": "1.12.0" },
+		"minimumReleaseAgeExclude": { "before": null, "after": [] }
+	},
+	"patchesUnchanged": true,
+	"statementsUnchanged": true,
+	"advisoryCoverageChanged": false,
+	"limitations": [
+		"Narrow dependency replacement, lock binding and equivalent empty-exclusion serialization repair (YAML null to []); no new exclusion, age bypass, scanner execution, alert dismissal, blanket security acceptance or new OpenVEX statement.",
+		"Registry SHA512 and ECDSA signature verification are HOST-supplied admission evidence; attestations are null, not provenance-attested.",
+		"Independent formal review, exact-source HOST qualification and full integration are separate; Windows ordinary-use execution belongs to HOST.",
+		"No native/device, signed-artifact, publication or release qualification.",
+		"The saved HOST log contains no supply-chain-entry or download counters; those observations and Windows PASS were text-reported, not independently machine-proven here."
+	],
+	"minimumReleaseAgeMinutes": 10080,
+	"minimumReleaseAgeExclusions": 0,
+	"admissionEvidence": {
+		"source": "HOST-supplied official-registry admission record; not independent registry retrieval by this worker",
+		"sha256": "c721f28d65589f496c77090fe380207b33ce8abd1f74175e1022c541ac90425e",
+		"signatureScheme": "ECDSA as reported by HOST",
+		"attestations": null
+	},
+	"hostGraphEvidence": {
+		"sha256": "a1dfefa8ed2a9c6fc18932188d6d8738d5eade0731d06cd5d90c644466b10d72",
+		"observed": "Two pnpm 11.28.2 successful Already up to date completions; identical before/after lock SHA256.",
+		"commandsAuthority": "HOST reports offline lock-only and frozen offline install under set -euo pipefail; command lines are not in the retained log.",
+		"supplyChainEntries": null,
+		"downloadCount": null,
+		"windowsMachineEvidence": null
+	},
+	"unchangedTransitives": {
+		"path-key": "3.1.1",
+		"shebang-command": "2.0.0",
+		"shebang-regex": "3.0.0",
+		"which": "2.0.2",
+		"isexe": "2.0.0"
+	},
+	"requesterEdges": {
+		"cross-spawn": [
+			"@expo/spawn-async@1.8.0",
+			"@react-native/debugger-shell@0.86.2",
+			"execa@5.1.1",
+			"foreground-child@3.3.1"
+		],
+		"shell-quote": ["react-devtools-core@6.1.5"]
+	}
+}

@@ -41,9 +41,9 @@
       "independent compatibility qualification and exact temporary cleanup"
     ],
     "policyFiles": [
-      "/home/stirling/coding/017/AGENTS.md",
-      "/home/stirling/coding/010/AGENTS.md",
-      "/home/stirling/coding/010/docs/agent-instructions/security.md"
+      "private-evidence/AGENTS.md",
+      "operator-home/coding/010/AGENTS.md",
+      "operator-home/coding/010/docs/agent-instructions/security.md"
     ]
   },
   "sourceRelease": {
@@ -1736,8 +1736,8 @@
     }
   ],
   "isolatedProbeHandoff": {
-    "payloadRoot": "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-probe-payload",
-    "binary": "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-probe-payload/vendor/x86_64-unknown-linux-musl/bin/codex",
+    "payloadRoot": "private-evidence/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-probe-payload",
+    "binary": "private-evidence/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-probe-payload/vendor/x86_64-unknown-linux-musl/bin/codex",
     "binarySha256": "b93f6811d3f653f0fb83be4050d857fb9abbb111dfa2ce160563327daff7f306",
     "retainedBytes": 444349626,
     "retainedFiles": 45,
@@ -2005,13 +2005,17 @@
   "cleanup": {
     "removedDownloadedTarballs": true,
     "removedContainerVerifierCache": true,
-    "sourceReviewTempDirectory": "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-temp",
+    "sourceReviewTempDirectory": "private-evidence/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-temp",
     "sourceReviewTempRemoval": "Completed: 45 exact task-created regular files hash-checked and removed; now-empty owned directory removed.",
     "retainedDeliverables": [
-      "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0.164.0-review.json"
+      "private-evidence/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0.164.0-review.json"
     ],
-    "temporaryPayloadRetainedForSpecificPendingTest": "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-probe-payload",
+    "temporaryPayloadRetainedForSpecificPendingTest": "private-evidence/runtime/komodo/maintenance/release-refresh-20261030/artifact-review/codex-0164-probe-payload",
     "previousReviewHistoryPreserved": true,
     "completedAt": "2026-10-30T05:00:17.566Z"
+  },
+  "publicationCopy": {
+    "sourceSha256": "36013467288f18c321d301772b190f956914d83f1d4adb9048eca945bde93f51",
+    "description": "Private operator paths have been generalized. Historical artifact hashes identify the original bytes."
   }
 }

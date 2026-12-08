@@ -120,7 +120,7 @@ checklist, and host-side verbatim steps: **`../docs/devcontainer.md`**.
 
 ## T3 remote access
 
-Docker runs `post-start.sh --foreground`: existing initialization followed by the identity-checked T3 manager for `/workspace`. Plain Docker starts/restarts work without an editor; the optional `postStartCommand` remains idempotent. Initialization and service output are visible in Docker logs. Owner-only state persists in `forgetfuldrinker-t3-state`; never delete that volume during a rebuild. Install the Windows Firewall boundary before rebuilding so host TCP 3775 accepts only OpenVPN `10.8.0.0/24`. Pair project 015 separately from project 010.
+Docker runs `post-start.sh --foreground`: existing initialization followed by the identity-checked T3 manager for `/workspace`. Plain Docker starts/restarts work without an editor; the optional `postStartCommand` remains idempotent. Initialization and service output are visible in Docker logs. Owner-only state persists in `forgetfuldrinker-t3-state`; never delete that volume during a rebuild. Install the Windows Firewall boundary before rebuilding so host TCP 3775 accepts only the configured VPN subnet. Pair project 015 separately from project 010.
 
 From an elevated PowerShell opened at the repository root, install that boundary once with:
 

@@ -3,6 +3,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const os = require("node:os");
+const { pathToFileURL } = require("node:url");
 const { spawnSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const { createRequire } = require("node:module");
@@ -157,6 +159,7 @@ if (process.env.PROJECT016_UNPATCHED_IMAGE_SIZE) {
 // Version 14 binds the user-requested native-branding dependency addition; the
 // image-size mitigation statements and every existing parser patch stay unchanged.
 // Version 15 binds only three existing mobile importer references; statements unchanged.
+// Version 16 binds PR786's two narrow dependency replacements; statements unchanged.
 test("OpenVEX applies only to its exact patch and dependency lock", () => {
 	const vex = JSON.parse(
 		fs.readFileSync(path.join(root, "security/project015.openvex.json"), "utf8"),
@@ -167,8 +170,8 @@ test("OpenVEX applies only to its exact patch and dependency lock", () => {
 		createHash("sha256")
 			.update(fs.readFileSync(path.join(root, file)))
 			.digest("hex");
-	assert.equal(vex.version, 15);
-	assert.equal(vex.timestamp, "2026-11-26T19:42:38Z");
+	assert.equal(vex.version, 16);
+	assert.equal(vex.timestamp, repairReceipt().recordedAt);
 	assert.ok(Date.parse(vex.timestamp) > Date.parse(inheritedStatementTimestamp));
 	assert.equal(digest(evidence.patchPath), evidence.patchSha256);
 	assert.equal(digest(evidence.lockPath), evidence.lockSha256);
@@ -246,7 +249,6 @@ test("the historical dependency-change receipt binds its exact candidate graph a
 		);
 });
 
-
 test("the PR691 reconciliation receipt binds its exact graph and unchanged policy", () => {
 	const evidence = JSON.parse(
 		fs.readFileSync(path.join(root, "security/dependency-change-pr691-reconciled.json"), "utf8"),
@@ -266,10 +268,12 @@ test("the PR691 reconciliation receipt binds its exact graph and unchanged polic
 	assert.equal(evidence.minimumReleaseAgeExclusions, 0);
 });
 
-
 test("the maintenance receipt binds its historical graph and matching React DOM policy", () => {
 	const evidence = JSON.parse(
-		fs.readFileSync(path.join(root, "security/dependency-change-maintenance-20261015.json"), "utf8"),
+		fs.readFileSync(
+			path.join(root, "security/dependency-change-maintenance-20261015.json"),
+			"utf8",
+		),
 	);
 	const digest = (file) => {
 		const result = spawnSync("git", ["show", `${evidence.candidateCommit}:${file}`], { cwd: root });
@@ -285,4 +289,455 @@ test("the maintenance receipt binds its historical graph and matching React DOM 
 	const dom = require(path.join(find("react-dom@19.2.3", "react-dom"), "package.json"));
 	assert.equal(dom.version, "19.2.3");
 	assert.equal(dom.peerDependencies.react, "^19.2.3");
+});
+
+// PR786 is a new lock acceptance decision; historical receipts retain their own bytes.
+const repairPath = "security/dependency-change-pr786-20261208.json";
+const repairReceipt = () => JSON.parse(fs.readFileSync(path.join(root, repairPath), "utf8"));
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const historicalBytes = (commit, file) => {
+	const result = spawnSync("git", ["show", `${commit}:${file}`], { cwd: root });
+	assert.equal(result.status, 0, `historical bytes unavailable: ${file}`);
+	return result.stdout;
+};
+
+test("PR786 receipt proves exactly two package replacements and the empty-exclusion serialization repair", () => {
+	const receipt = repairReceipt();
+	const yaml = require(yaml4);
+	const lockBytes = fs.readFileSync(path.join(root, "pnpm-lock.yaml"));
+	const policyBytes = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"));
+	const beforeBytes = historicalBytes(receipt.baseCommit, "pnpm-lock.yaml");
+	assert.equal(sha256(beforeBytes), receipt.baseLockSha256);
+	assert.equal(sha256(lockBytes), receipt.candidateLockSha256);
+	assert.equal(sha256(policyBytes), receipt.candidatePolicySha256);
+	assert.equal(
+		sha256(historicalBytes(receipt.baseCommit, "pnpm-workspace.yaml")),
+		receipt.basePolicySha256,
+	);
+	const expected = yaml.load(beforeBytes.toString());
+	const actual = yaml.load(lockBytes.toString());
+	const policy = yaml.load(policyBytes.toString());
+	const oldPolicy = yaml.load(
+		historicalBytes(receipt.baseCommit, "pnpm-workspace.yaml").toString(),
+	);
+	for (const [name, oldVersion, version] of [
+		["cross-spawn", "7.0.6", "7.1.2"],
+		["shell-quote", "1.10.0", "1.12.0"],
+	]) {
+		const oldId = `${name}@${oldVersion}`;
+		const id = `${name}@${version}`;
+		const admitted = receipt.packages.find((entry) => entry.name === name);
+		assert.equal(admitted.version, version);
+		assert.equal(admitted.registrySignatureVerified, true);
+		assert.equal(admitted.attestations, null);
+		assert.deepEqual(admitted.installHooks, []);
+		assert.ok(Date.parse(admitted.verifiedAt) - Date.parse(admitted.published) >= 7 * 86400000);
+		expected.overrides[oldId] = version;
+		oldPolicy.overrides[oldId] = version;
+		expected.packages[id] = expected.packages[oldId];
+		delete expected.packages[oldId];
+		expected.packages[id].resolution.integrity = admitted.integrity;
+		expected.snapshots[id] = expected.snapshots[oldId];
+		delete expected.snapshots[oldId];
+		let consumers = 0;
+		for (const snapshot of Object.values(expected.snapshots)) {
+			for (const section of ["dependencies", "optionalDependencies"]) {
+				if (snapshot[section]?.[name] === oldVersion) {
+					snapshot[section][name] = version;
+					consumers++;
+				}
+			}
+		}
+		assert.equal(consumers, name === "cross-spawn" ? 4 : 1);
+	}
+	assert.deepEqual(actual, expected);
+	assert.deepEqual(receipt.allowedPolicyDelta, {
+		overrides: { "cross-spawn@7.0.6": "7.1.2", "shell-quote@1.10.0": "1.12.0" },
+		minimumReleaseAgeExclude: { before: null, after: [] },
+	});
+	assert.equal(oldPolicy.minimumReleaseAgeExclude, null);
+	oldPolicy.minimumReleaseAgeExclude = [];
+	assert.deepEqual(policy, oldPolicy);
+	assert.equal(policy.minimumReleaseAge, 10080);
+	assert.deepEqual(policy.minimumReleaseAgeExclude, []);
+	assert.equal(Object.keys(actual.packages).length, receipt.packageCount);
+	assert.equal(Object.keys(actual.snapshots).length, receipt.snapshotCount);
+});
+
+function historicalReceiptInventory() {
+	const baseline = "14bf444c6d337305c9f6825a188db25553ffb72f";
+	assert.equal(repairReceipt().baseCommit, baseline, "HISTORICAL-RECEIPT-BASELINE-CHANGED");
+	const result = spawnSync("git", ["ls-tree", "--name-only", baseline, "security/"], {
+		cwd: root,
+		encoding: "utf8",
+	});
+	assert.equal(result.status, 0, "HISTORICAL-RECEIPT-INVENTORY-UNAVAILABLE");
+	const files = result.stdout
+		.trim()
+		.split("\n")
+		.filter((file) => /^security\/dependency-change-[^/]+\.json$/.test(file));
+	assert.equal(files.length, 9, "HISTORICAL-RECEIPT-INVENTORY-COUNT");
+	return files.map((file) => ({ file, digest: sha256(historicalBytes(baseline, file)) }));
+}
+
+function assertHistoricalReceipts(directory, inventory) {
+	const expected = new Set(inventory.map(({ file }) => path.basename(file)));
+	for (const file of fs.readdirSync(path.join(directory, "security"))) {
+		if (!file.startsWith("dependency-change-") || file === path.basename(repairPath)) continue;
+		assert.ok(expected.has(file), `HISTORICAL-RECEIPT-UNEXPECTED:security/${file}`);
+	}
+	for (const { file, digest } of inventory) {
+		const current = path.join(directory, file);
+		assert.ok(fs.existsSync(current), `HISTORICAL-RECEIPT-MISSING:${file}`);
+		assert.equal(sha256(fs.readFileSync(current)), digest, `HISTORICAL-RECEIPT-CHANGED:${file}`);
+	}
+}
+
+test("PR786 keeps historical security receipts and all OpenVEX statements exact", () => {
+	const receipt = repairReceipt();
+	assertHistoricalReceipts(root, historicalReceiptInventory());
+	const oldVex = JSON.parse(
+		historicalBytes(receipt.baseCommit, "security/project015.openvex.json"),
+	);
+	const vex = JSON.parse(fs.readFileSync(path.join(root, "security/project015.openvex.json")));
+	assert.deepEqual(vex.statements, oldVex.statements);
+	assert.equal(vex.version, oldVex.version + 1);
+	assert.ok(Date.parse(vex.timestamp) > Date.parse(oldVex.timestamp));
+	assert.equal(vex.timestamp, receipt.recordedAt);
+});
+
+const activeConsumers = [
+	["@expo+spawn-async@1.8.0", "@expo/spawn-async", "cross-spawn", "7.1.2"],
+	["@react-native+debugger-shell@0.86.2", "@react-native/debugger-shell", "cross-spawn", "7.1.2"],
+	["execa@5.1.1", "execa", "cross-spawn", "7.1.2"],
+	["foreground-child@3.3.1", "foreground-child", "cross-spawn", "7.1.2"],
+	["react-devtools-core@6.1.5", "react-devtools-core", "shell-quote", "1.12.0"],
+];
+for (const [prefix, parent, dependency, version] of activeConsumers) {
+	test(`PR786 active ${parent} resolves ${dependency} ${version}`, () => {
+		const consumer = createRequire(path.join(find(prefix, parent), "package.json"));
+		const installed = consumer(`${dependency}/package.json`);
+		assert.equal(installed.version, version);
+		const admitted = repairReceipt().packages.find((entry) => entry.name === dependency);
+		assert.deepEqual(installed.dependencies ?? {}, admitted.dependencies);
+		assert.deepEqual(
+			Object.keys(installed.scripts ?? {}).filter((key) =>
+				["preinstall", "install", "postinstall"].includes(key),
+			),
+			admitted.installHooks,
+		);
+		assert.equal(
+			fs.realpathSync(consumer.resolve(dependency)),
+			fs.realpathSync(require.resolve(find(`${dependency}@${version}`, dependency))),
+		);
+		console.log(`active dependency: ${parent} -> ${dependency}@${version}`);
+	});
+}
+
+const ordinaryArgs = [
+	"",
+	"plain",
+	"two words",
+	"single'quote",
+	'double"quote',
+	"café",
+	"path\\with\\spaces",
+];
+const activeSpawn = () =>
+	createRequire(path.join(find("execa@5.1.1", "execa"), "package.json"))("cross-spawn");
+test("PR786 cross-spawn preserves ordinary synchronous argument boundaries", () => {
+	const result = activeSpawn().sync(
+		process.execPath,
+		["-e", "process.stdout.write(JSON.stringify(process.argv.slice(1)))", ...ordinaryArgs],
+		{ encoding: "utf8", timeout: 5000 },
+	);
+	assert.ifError(result.error);
+	assert.equal(result.status, 0);
+	assert.equal(result.stderr, "");
+	assert.deepEqual(JSON.parse(result.stdout), ordinaryArgs);
+});
+
+test("PR786 cross-spawn preserves ordinary asynchronous argument boundaries", async (t) => {
+	const child = activeSpawn()(
+		process.execPath,
+		["-e", "process.stdout.write(JSON.stringify(process.argv.slice(1)))", ...ordinaryArgs],
+		{ timeout: 5000 },
+	);
+	t.after(async () => {
+		if (child.exitCode !== null || child.signalCode !== null) return;
+		await new Promise((resolve) => {
+			child.once("close", resolve);
+			child.kill("SIGKILL");
+		});
+	});
+	let stdout = "";
+	let stderr = "";
+	child.stdout.setEncoding("utf8").on("data", (data) => {
+		stdout += data;
+	});
+	child.stderr.setEncoding("utf8").on("data", (data) => {
+		stderr += data;
+	});
+	const status = await new Promise((resolve, reject) => {
+		child.once("error", reject);
+		child.once("close", resolve);
+	});
+	assert.equal(status, 0);
+	assert.equal(stderr, "");
+	assert.deepEqual(JSON.parse(stdout), ordinaryArgs);
+});
+
+test("PR786 shell-quote round-trips ordinary literal argument values", () => {
+	const quote = createRequire(
+		path.join(find("react-devtools-core@6.1.5", "react-devtools-core"), "package.json"),
+	)("shell-quote");
+	assert.deepEqual(quote.parse(quote.quote(ordinaryArgs)), ordinaryArgs);
+	assert.deepEqual(quote.parse('tool "two words" plain'), ["tool", "two words", "plain"]);
+});
+
+// Consolidated remediation controls are additive; the original 42 names stay intact.
+function ownedFixture(t, security = false) {
+	const directory = fs.mkdtempSync(path.join(os.tmpdir(), "pr786-remediation-"));
+	let cleaned = false;
+	const cleanup = () => {
+		if (cleaned) return;
+		try {
+			if (security && fs.existsSync(path.join(directory, "security"))) {
+				for (const file of fs.readdirSync(path.join(directory, "security")))
+					fs.unlinkSync(path.join(directory, "security", file));
+				fs.rmdirSync(path.join(directory, "security"));
+			}
+			for (const file of fs.readdirSync(directory)) fs.unlinkSync(path.join(directory, file));
+			fs.rmdirSync(directory);
+			cleaned = true;
+		} catch {
+			throw new Error("PR786-FIXTURE-CLEANUP-FAILED");
+		}
+	};
+	const handlers = new Map(
+		[
+			["SIGINT", 130],
+			["SIGTERM", 143],
+			["SIGHUP", 129],
+		].map(([signal, code]) => [
+			signal,
+			() => {
+				try {
+					cleanup();
+				} catch {
+					process.stderr.write("PR786-FIXTURE-CLEANUP-FAILED\n");
+					process.exit(1);
+				}
+				process.exit(code);
+			},
+		]),
+	);
+	for (const [signal, handler] of handlers) process.once(signal, handler);
+	t.after(() => {
+		try {
+			cleanup();
+		} finally {
+			for (const [signal, handler] of handlers) process.removeListener(signal, handler);
+		}
+		assert.equal(fs.existsSync(directory), false, "PR786-FIXTURE-RESIDUAL");
+	});
+	if (security) fs.mkdirSync(path.join(directory, "security"));
+	return directory;
+}
+
+for (const mode of ["missing", "modified"])
+	test(`PR786 historical receipt ${mode} negative control uses disposable baseline census`, (t) => {
+		const directory = ownedFixture(t, true);
+		const inventory = historicalReceiptInventory();
+		const named = "security/dependency-change-gate3d.json";
+		assert.ok(
+			inventory.some(({ file }) => file === named),
+			"NAMED-RECEIPT-BASELINE-MISSING",
+		);
+		for (const { file } of inventory)
+			fs.writeFileSync(
+				path.join(directory, file),
+				historicalBytes(repairReceipt().baseCommit, file),
+			);
+		assertHistoricalReceipts(directory, inventory);
+		if (mode === "missing") fs.unlinkSync(path.join(directory, named));
+		else fs.writeFileSync(path.join(directory, named), "fictional changed receipt");
+		assert.throws(() => assertHistoricalReceipts(directory, inventory), {
+			message: new RegExp(
+				`HISTORICAL-RECEIPT-${mode === "missing" ? "MISSING" : "CHANGED"}:security/dependency-change-gate3d\\.json`,
+			),
+		});
+		assertHistoricalReceipts(root, inventory);
+	});
+
+const metadataFixture = path.join(__dirname, "source-security-metadata-fixture.py");
+const sanitizerPath = path.join(root, "_deck_build/sanitize_metadata.py");
+const publisherUrl = pathToFileURL(path.join(root, "_deck_build/publish_deck.mjs")).href;
+function syntheticDeck(file, action = "create") {
+	const result = spawnSync("python3", [metadataFixture, action, file], { encoding: "utf8" });
+	assert.equal(result.status, 0, "SYNTHETIC-DECK-FIXTURE-FAILED");
+	assert.equal(result.stdout, "", "SYNTHETIC-DECK-FIXTURE-OUTPUT");
+	assert.equal(result.stderr, "", "SYNTHETIC-DECK-FIXTURE-DIAGNOSTIC");
+}
+function publicationChild(directory, mode, existing = true) {
+	const finalPath = path.join(directory, "final.pptx");
+	if (existing) fs.writeFileSync(finalPath, "previous safe final");
+	const script = String.raw`
+ import fs from 'node:fs';
+ import cp from 'node:child_process';
+ import { syncBuiltinESMExports } from 'node:module';
+ const record = (stage, detail = {}) => fs.writeSync(1, JSON.stringify({stage, ...detail}) + '\n');
+ const execute = cp.execFileSync;
+ const sanitizer = ${JSON.stringify(sanitizerPath)};
+ record('child-loaded');
+ cp.execFileSync = (command, args, options) => {
+  if (args[0] !== sanitizer) return execute(command, args, options);
+  const at = args.includes('--verify') ? 'verify' : 'sanitize';
+  record(at + '-start');
+  try {
+   const result = execute(command, args, options);
+   record(at + '-complete');
+   return result;
+  } catch (error) {
+   record('fault', {at, code: error.code ?? null, status: error.status ?? null});
+   throw error;
+  }
+ };
+ syncBuiltinESMExports();
+ const { publishDeck } = await import(${JSON.stringify(publisherUrl)});
+ const mode = ${JSON.stringify(mode)};
+ try {
+  await publishDeck(${JSON.stringify(finalPath)}, async (temporary) => {
+   if ((fs.statSync(temporary).mode & 0o777) !== 0o600) throw new Error('PRIVATE-STAGE-MODE');
+   if (fs.realpathSync(${JSON.stringify(directory)}) !== fs.realpathSync(new URL('.', 'file://' + temporary).pathname)) throw new Error('STAGE-DIRECTORY');
+   record('stage-reserved');
+   execute('python3', [${JSON.stringify(metadataFixture)}, mode === 'nonzero' ? 'malformed' : 'create', temporary], {stdio:'ignore'});
+   record('export-complete');
+   if (mode === 'io') {
+    try { fs.writeFileSync(temporary + '/invalid', 'synthetic partial export'); }
+    catch (error) { record('fault', {at:'export', code:error.code ?? null, status:null}); throw error; }
+   }
+   if (mode === 'signal') {
+    record('interrupt-requested');
+    process.kill(process.pid, 'SIGTERM');
+    await new Promise((resolve) => setTimeout(resolve, 10000));
+   }
+  }, mode === 'launch' ? {python:${JSON.stringify(path.join(directory, "absent-python"))}} : mode === 'verify' ? {python:'/bin/true'} : {});
+  record('publication-complete');
+ } catch (error) { record('publication-rejected', {code:error.message}); process.exitCode = 1; }
+ `;
+	const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+		encoding: "utf8",
+		timeout: 10000,
+		env: { PATH: process.env.PATH },
+	});
+	assert.ifError(result.error);
+	assert.equal(result.stderr, "", "DECK-PROOF-SETUP-OR-UNEXPECTED-DIAGNOSTIC");
+	assert.notEqual(result.stdout, "", "DECK-PROOF-MISSING-EXECUTED-STAGES");
+	// Parse only actual stdout records; a SyntaxError's echoed source is never evidence.
+	const events = result.stdout
+		.trimEnd()
+		.split("\n")
+		.map((line) => JSON.parse(line));
+	const start = ["child-loaded", "stage-reserved", "export-complete"];
+	const expected =
+		mode === "success"
+			? [
+					...start,
+					"sanitize-start",
+					"sanitize-complete",
+					"verify-start",
+					"verify-complete",
+					"publication-complete",
+				]
+			: mode === "signal"
+				? [...start, "interrupt-requested"]
+				: mode === "io"
+					? [...start, "fault", "publication-rejected"]
+					: mode === "verify"
+						? [
+								...start,
+								"sanitize-start",
+								"sanitize-complete",
+								"verify-start",
+								"fault",
+								"publication-rejected",
+							]
+						: [...start, "sanitize-start", "fault", "publication-rejected"];
+	assert.deepEqual(
+		events.map(({ stage }) => stage),
+		expected,
+		`DECK-EXECUTED-STAGE-SEQUENCE:${mode}`,
+	);
+	if (!["success", "signal"].includes(mode)) {
+		assert.deepEqual(
+			events.find(({ stage }) => stage === "fault"),
+			{
+				stage: "fault",
+				at: mode === "io" ? "export" : mode === "verify" ? "verify" : "sanitize",
+				code: mode === "launch" ? "ENOENT" : mode === "io" ? "ENOTDIR" : null,
+				status: ["nonzero", "verify"].includes(mode) ? 1 : null,
+			},
+			`DECK-INTENDED-FAULT:${mode}`,
+		);
+		assert.deepEqual(events.at(-1), { stage: "publication-rejected", code: "DECK-PUBLISH-FAILED" });
+	}
+	assert.equal(
+		result.status,
+		mode === "success" ? 0 : mode === "signal" ? 143 : 1,
+		`DECK-PUBLISH-STATUS:${mode}`,
+	);
+	assert.equal(
+		fs.readdirSync(directory).some((file) => file.startsWith(".deck-")),
+		false,
+		"DECK-STAGE-RESIDUAL",
+	);
+	return finalPath;
+}
+
+for (const mode of ["launch", "nonzero", "io", "signal", "verify"])
+	for (const existing of [false, true])
+		test(`PR786 deck ${mode} failure cleans only owned stage; existing final ${existing}`, (t) => {
+			const directory = ownedFixture(t);
+			fs.writeFileSync(path.join(directory, "unrelated.txt"), "unrelated sentinel");
+			const finalPath = publicationChild(directory, mode, existing);
+			if (existing)
+				assert.equal(
+					sha256(fs.readFileSync(finalPath)),
+					sha256(Buffer.from("previous safe final")),
+				);
+			else assert.equal(fs.existsSync(finalPath), false, "UNSAFE-FINAL-PUBLISHED");
+			assert.equal(
+				fs.readFileSync(path.join(directory, "unrelated.txt"), "utf8"),
+				"unrelated sentinel",
+			);
+		});
+
+test("PR786 deck successful stage publishes verified metadata and preserves synthetic slides notes and generic fields", (t) => {
+	const directory = ownedFixture(t);
+	const finalPath = publicationChild(directory, "success");
+	syntheticDeck(finalPath, "verify");
+	const before = sha256(fs.readFileSync(finalPath));
+	const verification = spawnSync("python3", [sanitizerPath, "--verify", finalPath], {
+		encoding: "utf8",
+	});
+	assert.equal(verification.status, 0, "DECK-VERIFICATION-FAILED");
+	assert.equal(sha256(fs.readFileSync(finalPath)), before, "VERIFY-MUTATED-DECK");
+});
+
+test("PR786 metadata verifier refuses unsanitized output and preserves proven generic values byte-exact", (t) => {
+	const directory = ownedFixture(t);
+	const file = path.join(directory, "synthetic.pptx");
+	syntheticDeck(file);
+	const before = sha256(fs.readFileSync(file));
+	const rejection = spawnSync("python3", [sanitizerPath, "--verify", file], { encoding: "utf8" });
+	assert.equal(rejection.status, 1);
+	assert.equal(rejection.stdout, "");
+	assert.equal(rejection.stderr, "DECK-METADATA-FAILED\n");
+	assert.equal(sha256(fs.readFileSync(file)), before);
+	syntheticDeck(file, "generic");
+	const generic = sha256(fs.readFileSync(file));
+	const result = spawnSync("python3", [sanitizerPath, file], { encoding: "utf8" });
+	assert.equal(result.status, 0, "GENERIC-METADATA-SANITIZE-FAILED");
+	assert.equal(sha256(fs.readFileSync(file)), generic, "GENERIC-METADATA-CHANGED");
 });

@@ -1,4 +1,8 @@
+param([switch]$Preview)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'host-t3-vpn-policy.ps1')
+$policy = Get-T3VpnPolicy
+if ($Preview) { return $policy }
 
 $ruleNames = @(
     'ForgetfulDrinker-T3-VPN-Allow-TCP-3775'
@@ -15,14 +19,14 @@ try {
     New-NetFirewallRule `
         -Name 'ForgetfulDrinker-T3-VPN-Allow-TCP-3775' `
         -DisplayName 'ForgetfulDrinker T3 VPN Allow (TCP 3775)' `
-        -Description 'Allow project 015 T3 through Docker only from ASUS OpenVPN clients.' `
+        -Description 'Allow project 015 T3 through Docker only from the configured VPN clients.' `
         -Direction Inbound `
         -Action Allow `
         -Enabled True `
         -Profile Any `
         -Protocol TCP `
         -LocalPort 3775 `
-        -RemoteAddress '10.8.0.0/24' `
+        -RemoteAddress $policy.Cidr `
         -Program 'C:\Program Files\Docker\Docker\resources\com.docker.backend.exe' `
         -EdgeTraversalPolicy Block `
         -ErrorAction Stop | Out-Null
@@ -38,7 +42,7 @@ try {
         -Profile Any `
         -Protocol TCP `
         -LocalPort 3775 `
-        -RemoteAddress '0.0.0.0-10.7.255.255','10.8.1.0-126.255.255.255','128.0.0.0-255.255.255.255' `
+        -RemoteAddress $policy.BlockIPv4 `
         -EdgeTraversalPolicy Block `
         -ErrorAction Stop | Out-Null
     $createdNames += 'ForgetfulDrinker-T3-NonVPN-Block-TCP-3775-IPv4'

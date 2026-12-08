@@ -123,3 +123,12 @@ docs/temp/
 _bmad/config.yaml
 _bmad/config.user.yaml
 _bmad/module-help.csv
+
+# Private release evidence, device pairing metadata and APK signer sidecars
+.aws/
+adbkey.pub
+*.apk.idsig
+private-beta-build-host/
+private-story*-evidence/
+private-publication-audit-*/
+t3-vpn-cidr.txt

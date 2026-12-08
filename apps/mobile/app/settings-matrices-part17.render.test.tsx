@@ -658,7 +658,9 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // Story 8.3 receipt: _bmad-output/test-artifacts/story-8-3-x3-lockfile-baseline-decision.json.
 // Full immutable-parent bytes prove the prior pin; exactly nine approved importer
 // insertions promote three already-resolved packages. Packages/snapshots stay byte-identical.
-const PINNED_LOCK_SHA256 = "8bbe22a4e5d82ceb88f60bd2518ad4a2ed2106809f257635fb938be4030a2acd";
+// PR786: security/dependency-change-pr786-20261208.json proves the prior full bytes
+// and only cross-spawn 7.0.6 -> 7.1.2 / shell-quote 1.10.0 -> 1.12.0 plus their five requester edges.
+const PINNED_LOCK_SHA256 = "be586be190e1fc81118f19a94635f5a1776c311f84741d7c6b4db1b1d02b006d";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {

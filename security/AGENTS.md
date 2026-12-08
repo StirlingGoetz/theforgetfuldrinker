@@ -20,6 +20,7 @@ Own exact-source vulnerability dispositions and their evidence bindings.
 - `dependency-change-story4-1-wave6.json` is historical: validate its graph/policy hashes at its explicit `candidateCommit`, never against a later merged graph. Current-source OpenVEX still binds the current exact lock and patch.
 - `dependency-change-mobile-branding-20261113.json` binds the user-requested SDK-57 `expo-splash-screen@57.0.11` addition and its exact ten-package additive graph; it adds no audit suppression and no native-readiness claim.
 - `dependency-change-story83-direct-mobile-20261126.json` binds three direct mobile importer references to already-frozen packages; OpenVEX v15 changes only document metadata and lock binding, preserving every mitigation statement and patch.
+- `dependency-change-pr786-20261208.json` binds only cross-spawn 7.0.6 → 7.1.2 and shell-quote 1.10.0 → 1.12.0, two exact overrides, five requester edges and the equivalent empty-exclusion serialization repair (YAML null → `[]`, zero exclusions and unchanged 10080-minute hold); all remaining policy is unchanged. OpenVEX v16 advances metadata/current lock binding only; historical receipts and every mitigation statement remain exact. Admission signatures are HOST-reported; attestations remain null.
 - Consumers must verify patch and lock hashes from the same immutable source commit before passing this VEX document to a scanner; generic consumers do not enforce its extension fields.
 - Preserve raw advisory matches. A local mitigation is not an upstream fixed release or an installed-image assessment.
 - Do not add unsupported risk acceptance, blanket suppression, or new expiry exceptions.
@@ -28,6 +29,8 @@ Own exact-source vulnerability dispositions and their evidence bindings.
 ## Work Guidance
 
 Update patch/lock evidence and behavioral regressions together. Keep source credentials and application/user data absent from security records.
+
+PR786 historical preservation derives exactly nine receipt paths from immutable baseline `14bf444c6d337305c9f6825a188db25553ffb72f`; require each current file present and SHA-256 identical. Missing/modified controls use disposable fixtures only and emit symbolic paths or hashes, never receipt payloads.
 
 ## Verification
 

@@ -32,4 +32,12 @@ for pat in "node_modules" ".expo" ".env" "*.pem" "*.key" "*credentials*" "*.keys
   grep -qF "$pat" .gitignore || fail ".gitignore missing required pattern: $pat"
 done
 
+# A copied private host setting or publication evidence folder must remain local.
+for path in "operator/t3-vpn-cidr.txt" "archive/private-publication-audit-example/summary.json"; do
+  git check-ignore -q --no-index -- "$path" || fail "private operator or audit input is trackable"
+done
+for path in "docs/t3-vpn-cidr.example.txt" "docs/publication-audit-template.md"; do
+  if git check-ignore -q --no-index -- "$path"; then fail "public example is hidden"; fi
+done
+
 echo "PASS [$TEST_NAME]: default branch main, noreply identity, hooksPath, remote, initial commit, .gitignore patterns"

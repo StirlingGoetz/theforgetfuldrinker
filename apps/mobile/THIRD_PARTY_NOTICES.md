@@ -342,7 +342,7 @@ For alternatives, this distribution selects **BSD-3-Clause** for node-forge and 
 - [convert-source-map@2.0.0](#n094) — `MIT`; metadata attribution: Thorsten Lorenz | {"name":"Thorsten Lorenz","url":"http://thlorenz.com"}; [project](https://github.com/thlorenz/convert-source-map).
 - [core-js-compat@3.50.0](#n095) — `MIT`; metadata attribution: Denis Pushkarev | {"name":"Denis Pushkarev","url":"http://zloirock.ru"}; [project](https://core-js.io).
 - [create-jest@29.7.0](#n023) — `MIT`; metadata attribution: not supplied; [project](https://github.com/jestjs/jest#readme).
-- [cross-spawn@7.0.6](#n096) — `MIT`; metadata attribution: André Cruz; [project](https://github.com/moxystudio/node-cross-spawn).
+- [cross-spawn@7.1.2](#n096) — `MIT`; metadata attribution: André Cruz; [project](https://github.com/moxystudio/node-cross-spawn).
 - [css.escape@1.5.1](#n097) — `MIT`; metadata attribution: Mathias Bynens | {"name":"Mathias Bynens","url":"https://mathiasbynens.be/"}; [project](https://mths.be/cssescape).
 - [csstype@3.2.3](#n098) — `MIT`; metadata attribution: Fredrik Nicol; [project](https://github.com/frenic/csstype#readme).
 - [culori@4.0.2](#n099) — `MIT`; metadata attribution: Dan Burzo; [project](https://github.com/Evercoder/culori#readme).
@@ -667,7 +667,7 @@ For alternatives, this distribution selects **BSD-3-Clause** for node-forge and 
 - [shallowequal@1.1.0](#n231) — `MIT`; metadata attribution: Alberto Leal | {"name":"Alberto Leal","url":"github.com/dashed"}; [project](https://github.com/dashed/shallowequal#readme).
 - [shebang-command@2.0.0](#n195) — `MIT`; metadata attribution: Kevin Mårtensson | {"name":"Kevin Mårtensson","url":"github.com/kevva"}; [project](https://github.com/kevva/shebang-command#readme).
 - [shebang-regex@3.0.0](#n048) — `MIT`; metadata attribution: Sindre Sorhus | {"name":"Sindre Sorhus","url":"sindresorhus.com"}; [project](https://github.com/sindresorhus/shebang-regex#readme).
-- [shell-quote@1.10.0](#n232) — `MIT`; metadata attribution: James Halliday | {"name":"James Halliday","url":"http://substack.net"}; [project](https://github.com/ljharb/shell-quote).
+- [shell-quote@1.12.0](#n232) — `MIT`; metadata attribution: James Halliday | {"name":"James Halliday","url":"http://substack.net"}; [project](https://github.com/ljharb/shell-quote).
 - [signal-exit@3.0.7](#n233) — `ISC`; metadata attribution: Ben Coe; [project](https://github.com/tapjs/signal-exit).
 - [simple-plist@1.3.1](#n234) — `MIT`; metadata attribution: Joe Wollard; [project](https://github.com/wollardj/simple-plist.git).
 - [simple-swizzle@0.2.4](#n235) — `MIT`; metadata attribution: Qix | Qix (http://github.com/qix-); [project](https://github.com/qix-/node-simple-swizzle#readme).

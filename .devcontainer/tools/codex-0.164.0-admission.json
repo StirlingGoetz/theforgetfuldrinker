@@ -9,7 +9,7 @@
     "originalCompatibilityStatus": "HOLD preserved unchanged"
   },
   "compatibilityReceipt": {
-    "path": "/home/stirling/coding/017/runtime/komodo/maintenance/release-refresh-20261030/codex-0164-astra-regression-comparison.json",
+    "path": "private-evidence/runtime/komodo/maintenance/release-refresh-20261030/codex-0164-astra-regression-comparison.json",
     "sha256": "a8a0805b65359c60d94315cad77540a47886a23dd6eea61d5d0f132f8e18ed44",
     "owner": "parent Project 017 maintenance",
     "model": "gpt-6-astra",
@@ -29,5 +29,10 @@
     ]
   },
   "installationBoundary": "Existing scriptless exact-version pnpm global store and reviewed upstream optional closure; application graph and policies unchanged",
-  "proofLimit": "Verified npm package provenance is not an independently reproduced source build or separate embedded-native executable attestation."
+  "proofLimit": "Verified npm package provenance is not an independently reproduced source build or separate embedded-native executable attestation.",
+  "publicationCopy": {
+    "sourceSha256": "4cd89850d3bca1ff57b683f637054aa88efcd6faecaca6b59eca240932f7ea86",
+    "description": "Private operator paths have been generalized. Historical artifact hashes identify the original bytes.",
+    "publishedArtifactReviewSha256": "5f7d88fb5222276dce3e8e1505b1a72ede35d76296481ec355ba25d0ce3a917e"
+  }
 }
