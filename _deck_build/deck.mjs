@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
+import { publishDeck } from "./publish_deck.mjs";
 import { Presentation, PresentationFile } from "@oai/artifact-tool";
 
 const OUT_DIR = process.env.DECK_OUTPUT_DIR ?? fileURLToPath(new URL("../build/executive-deck/", import.meta.url));
@@ -422,8 +422,7 @@ async function main() {
   const inspect = await p.inspect({ kind: "slide,textbox,shape,chart,table,notes", maxChars: 40000 });
   await fs.writeFile(`${OUT_DIR}/deck-inspect.ndjson`, inspect.ndjson, "utf8");
   const pptx = await PresentationFile.exportPptx(p);
-  await pptx.save(FINAL_PPTX);
-  execFileSync("python3", [fileURLToPath(new URL("./sanitize_metadata.py", import.meta.url)), FINAL_PPTX], { stdio: "inherit" });
+  await publishDeck(FINAL_PPTX, (temporary) => pptx.save(temporary));
   console.log(FINAL_PPTX);
 }
 

@@ -30,6 +30,8 @@ Own exact-source vulnerability dispositions and their evidence bindings.
 
 Update patch/lock evidence and behavioral regressions together. Keep source credentials and application/user data absent from security records.
 
+PR786 historical preservation derives exactly nine receipt paths from immutable baseline `14bf444c6d337305c9f6825a188db25553ffb72f`; require each current file present and SHA-256 identical. Missing/modified controls use disposable fixtures only and emit symbolic paths or hashes, never receipt payloads.
+
 ## Verification
 
 Run `scripts/dev/test-integration.sh` within its authorized environment. For scoped local review, use `scripts/dev/lib-filter.sh` and `run_capped` to execute `scripts/tests/test-source-security.sh`; retain the full capped log and positive test counts. Live scratch-PR checks require separate publication authorization.

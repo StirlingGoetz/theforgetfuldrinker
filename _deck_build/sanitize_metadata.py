@@ -51,11 +51,16 @@ def sanitize(data):
 
 if __name__ == "__main__":
     try:
-        target = Path(sys.argv[1])
+        verify_only = sys.argv[1] == "--verify"
+        target = Path(sys.argv[2] if verify_only else sys.argv[1])
         original = target.read_bytes()
         result = sanitize(original)
-        if result != original:
+        if verify_only and result != original:
+            raise ValueError("DECK-METADATA-VERIFY")
+        if not verify_only and result != original:
             target.write_bytes(result)
+        if target.read_bytes() != result:
+            raise ValueError("DECK-METADATA-WRITE")
         print("deck-metadata: complete")
     except Exception:
         print("DECK-METADATA-FAILED", file=sys.stderr)
