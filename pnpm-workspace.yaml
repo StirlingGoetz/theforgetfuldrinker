@@ -48,25 +48,14 @@ minimumReleaseAgeExclude: []
   # genuine vacuity: block missing/absent, unparseable block body, absent/unreadable file.
   # Never force-passed, never silenced; the decay record stands, and it is pushed to main.)
 
-# Supply-chain remediation (Story 1.4 discovery, 2026-08-12): the frozen lockfile
-# carried OSV/pnpm-audit findings in transitive dependencies. Overrides pin the
-# patched releases for advisories with fixes; image-size has NO patched
-# release (unfixed upstream as of 2026-08-12) — build tooling only (Metro/expo
-# image probes in the dev pipeline, hostile-image DoS into a CI/dev build), so it
-# is allowlisted with expiry and re-validated at the Alex S5 gate.
-# auditConfig.ignoreGhsas: pnpm-audit half of the image-size allowlist
-# (osv-scanner.toml carries the OSV half). Expiry semantics (EC-15): the OSV
-# half auto-expires 2026-12-12 (ignoreUntil); THIS half has no expiry field —
-# REMOVE 2026-12-12 (manual removal date, asserted by test-ci-structure.sh) and
-# re-validate at that expiry. Renewed 2026-09-12 on the 90-day cadence after
-# live OSV/npm revalidation (still no fixed upstream release; record at
-# docs/security-remediation/image-size-revalidation-2026-09-12.md; VEX-scanner
-# migration deferred in docs/ci-cd.md §deferred inventory).
+# Exact security fixes remain requester-scoped where compatibility requires it.
+# image-size 2.0.3 is upstream-fixed; the Metro patch adapts its byte-only API.
 overrides:
   # Expo optional web peers must use the same version as the held React runtime.
   react-dom: 19.2.3
   "cross-spawn@7.0.6": 7.1.2
   "shell-quote@1.10.0": 1.12.0
+  "metro@0.84.4>image-size": 2.0.3
   # GHSA-vcc3-ghjq-m6fr: 0.5.0 is the first published patched release. Its patch changes
   # only the ESM export wrapper to CommonJS for the existing query-string@7.1.3 caller.
   "decode-uri-component@<=0.4.2": 0.5.0
@@ -78,13 +67,6 @@ overrides:
   "esbuild@>=0.18.0 <0.25.0": 0.28.2
   "@xmldom/xmldom@>=0.8.0 <0.8.15": 0.8.15
   "@xmldom/xmldom@>=0.9.0 <0.9.12": 0.9.12
-# Local image-size mitigation is bound below and tested by test-source-security.sh.
-# These legacy scanner ignores retain their existing expiry; they are not OpenVEX evidence.
-auditConfig:
-  ignoreGhsas:
-    # image-size 1.2.1 — unfixed upstream (Metro/expo build tooling; REMOVE 2026-12-12 + re-validation)
-    - GHSA-5p2g-fcmc-qvqq
-    - GHSA-w3rx-r6r6-pgpr
 patchedDependencies:
   decode-uri-component@0.5.0: patches/decode-uri-component-0.5.0.patch
-  image-size@1.2.1: patches/image-size-1.2.1.patch
+  metro@0.84.4: patches/metro-0.84.4.patch

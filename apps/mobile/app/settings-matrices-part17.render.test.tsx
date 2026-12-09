@@ -660,7 +660,9 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // insertions promote three already-resolved packages. Packages/snapshots stay byte-identical.
 // PR786: security/dependency-change-pr786-20261208.json proves the prior full bytes
 // and only cross-spawn 7.0.6 -> 7.1.2 / shell-quote 1.10.0 -> 1.12.0 plus their five requester edges.
-const PINNED_LOCK_SHA256 = "be586be190e1fc81118f19a94635f5a1776c311f84741d7c6b4db1b1d02b006d";
+// Image-size source change: security/dependency-change-image-size-20261208.json binds
+// the full prior/current bytes and ordinary Metro compatibility.
+const PINNED_LOCK_SHA256 = "4eedc8dfd2c07eb5dcc336c3cd98bc5de185ea98bc2115aaed4c9e3b8eb7ea2c";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {

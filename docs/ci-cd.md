@@ -100,7 +100,6 @@ Plan tier verified 2026-08-12 via `gh api` (user plan: free; repo: private):
 | Branch protection / required checks / CODEOWNERS | unavailable on Free private | plan upgrade / public | manual-loop PR evaluation gate, `gh`-gated merge, human-controlled `main`, local pre-commit hooks |
 | Environment required reviewers (release) | unavailable on Free private | plan upgrade / public | `release.yml` typed confirmation + human-controlled `main` |
 | EAS credentials (`EXPO_TOKEN`) | not provisioned | founder provisions EAS + token env injection (per-tool table, docs/devcontainer.md) | mobile-preview/release publish-shaped steps dormant with defer records |
-| Dated image-size scanner ignores (90-day renewal cadence) | renewed 2026-09-12 → 2026-12-12; migration deferred | founder go-ahead on the VEX-consuming scanner migration (Trivy `--vex` / Grype; one-time, no external dependency) | `security/project015.openvex.json` hash-bound custom-remediation record + 90-day dated ignores (`osv-scanner.toml` + `auditConfig.ignoreGhsas`), re-validated at each expiry |
 | GHAS gate-off variable `GHAS_ENABLED` | unset (default-off) | set to `true` ONLY on going public | dormant jobs in the two gated workflows |
 | Catalog performance qualification (`RQ-4.1`) | open pre-release blocker; founder-approved story-merge deferral | before production publish/store release | `check-catalog-performance.sh --release` fails closed; closure evidence and ownership in `docs/catalog-performance-release-requirement.md` |
 
@@ -311,22 +310,5 @@ prove handling of supported claims and refusals, never candidate release qualifi
 - **Billed-minutes note**: each `ci.yml` run ≈ several install jobs (fresh
   runners); Free tier includes 2,000 minutes/month private — monitored against
   the tooling cost policy. Dependabot groups keep PR volume small.
-- **Vulnerability allowlist**: `osv-scanner.toml` + `pnpm-workspace.yaml`
-  `auditConfig.ignoreGhsas` carry the image-size acceptance; the five
-  overridable advisories are pinned to patched releases in
-  `pnpm-workspace.yaml` `overrides:`. The decode-uri-component pin uses its
-  first published patched release (0.5.0); the tracked pnpm patch changes only
-  its module wrapper so the existing CommonJS caller remains compatible.
-  Expiry semantics (EC-15): the OSV half
-  auto-expires 2026-12-12 (`ignoreUntil`); the audit half has no expiry field
-  — manual removal dated 2026-12-12 (`REMOVE 2026-12-12` marker, asserted by
-  `test-ci-structure.sh`) and re-validation at each expiry for both.
-  **Re-validated 2026-09-12**: live OSV + npm recheck — both advisories still
-  list 2.0.2 as last-affected and npm `latest` remains 2.0.2 (published
-  2025-04-02), so NO version to bump to exists today; Dependabot cannot
-  auto-PR a nonexistent patch. The bound patch/OpenVEX disposition is intact
-  (record: `docs/security-remediation/image-size-revalidation-2026-09-12.md`).
-  Both halves renewed to 2026-12-12 on a 90-day re-validation cadence.
-  Migration to a VEX-consuming scanner (Trivy `--vex` / Grype) that would
-  retire the dated ignores entirely is deferred-with-trigger in the inventory
-  above.
+- **Image-size source remediation**: the exact `metro@0.84.4>image-size` override selects upstream 2.0.3. The Metro patch reads image bytes inside the image conditional in both Assets sources, preserving default-byte and `.zip/` image behavior without extra nonimage dimension reads. Independent official-source proof covers all 118 parser files and all 397 shipped Metro files, including the runtime and Flow changes. The ordinary compatibility suite passes 24 tests with the original complete PNG/JPEG/GIF/BMP/WebP/SVG fixtures and two nonimage checks. Its unchanged-content oracle covers 395 shipped files and excludes only the two patch targets and pnpm-generated package-root `node_modules` shims.
+  `security/dependency-change-image-size-20261208.json` binds the exact lock/policy/patch, source hashes, supplied official advisories and verification provenance. The old parser patch and both dated OSV/pnpm ignore pairs are retired after installed-requester/orphan proof, without expiry renewal. The HOST frozen-install result covers the unchanged lock's 1007 entries; final-policy installation and candidate commit remain HOST-owned. OpenVEX applies only to the exact source and preserves historical mitigation provenance. Historical receipts and revalidation remain immutable. Current ordinary/static checks are separate from the explicit, intentionally unexecuted historical malformed lane. The decode-uri-component patch and unrelated policy remain unchanged; full integration, scanners, native/device and release qualification remain separate.

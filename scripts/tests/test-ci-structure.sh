@@ -259,12 +259,16 @@ if [ -f "$REPO_ROOT/apps/mobile/src/strings/en.ts" ]; then
 	fi
 fi
 
-# --- image-size allowlist expiry (EC-15): the OSV half auto-expires ------------
-grep_req "osv-scanner.toml" 'ignoreUntil = 2026-12-12' "allowlist OSV expiry"
-grep_req "osv-scanner.toml" 'GHSA-5p2g-fcmc-qvqq' "allowlist OSV scope"
-grep_req "osv-scanner.toml" 'GHSA-w3rx-r6r6-pgpr' "allowlist OSV scope"
-grep_req "pnpm-workspace.yaml" 'auditConfig:' "allowlist audit half present"
-grep_req "pnpm-workspace.yaml" 'REMOVE 2026-12-12' "allowlist audit half removal marker"
+# --- image-size upstream replacement: no expired mitigation preconditions ------
+req_file "security/dependency-change-image-size-20261208.json" "image-size source receipt"
+grep_req "pnpm-workspace.yaml" '"metro@0.84.4>image-size": 2.0.3' "exact fixed image-size requester"
+grep_req "pnpm-workspace.yaml" 'metro@0.84.4: patches/metro-0.84.4.patch' "Metro byte-call compatibility patch"
+grep_req "pnpm-lock.yaml" '  image-size@2.0.3:' "fixed image-size package tuple"
+grep_forbid "pnpm-lock.yaml" '^  image-size@1\.2\.1[:(]' "retired image-size graph"
+grep_forbid "osv-scanner.toml" 'GHSA-(5p2g-fcmc-qvqq|w3rx-r6r6-pgpr)' "retired image-size OSV ignores"
+grep_forbid "pnpm-workspace.yaml" 'GHSA-(5p2g-fcmc-qvqq|w3rx-r6r6-pgpr)' "retired image-size pnpm ignores"
+grep_req "scripts/tests/test-source-security.sh" 'source-security-regression.test.cjs' "mandatory current source-security wiring"
+grep_req "scripts/tests/test-source-security.sh" 'test-image-size-metro.sh' "mandatory ordinary Metro compatibility wiring"
 
 # --- docs/ci-cd.md required sections (AC1/AC4/AC5) -------------------------------
 grep_req "docs/ci-cd.md" "pins" "docs pins table"
