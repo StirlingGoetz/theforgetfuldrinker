@@ -300,7 +300,7 @@ For alternatives, this distribution selects **BSD-3-Clause** for node-forge and 
 - [bplist-creator@0.1.0](#n066) — `MIT`; metadata attribution: Joe Ferner; [project](https://github.com/nearinfinity/node-bplist-creator#readme).
 - [bplist-parser@0.3.1](#n011) — `MIT`; metadata attribution: Joe Ferner; [project](https://github.com/nearinfinity/node-bplist-parser).
 - [bplist-parser@0.3.2](#n011) — `MIT`; metadata attribution: Joe Ferner; [project](https://github.com/nearinfinity/node-bplist-parser).
-- [brace-expansion@1.1.18](#n067) — `MIT`; metadata attribution: {"name":"Julian Gruber","url":"http://juliangruber.com"}; [project](https://github.com/juliangruber/brace-expansion#readme).
+- [brace-expansion@1.1.21](#n067) — `MIT`; metadata attribution: {"name":"Julian Gruber","url":"http://juliangruber.com"}; [project](https://github.com/juliangruber/brace-expansion#readme).
 - [brace-expansion@5.0.12](#n068) — `MIT`; metadata attribution: not supplied; [project](https://github.com/juliangruber/brace-expansion#readme).
 - [braces@3.0.3](#n069) — `MIT`; metadata attribution: Jon Schlinkert | Jon Schlinkert (https://github.com/jonschlinkert); [project](https://github.com/micromatch/braces).
 - [browserslist@4.28.8](#n070) — `MIT`; metadata attribution: Andrey Sitnik; [project](https://github.com/browserslist/browserslist#readme).
@@ -336,7 +336,7 @@ For alternatives, this distribution selects **BSD-3-Clause** for node-forge and 
 - [commander@2.20.3](#n089) — `MIT`; metadata attribution: TJ Holowaychuk; [project](https://github.com/tj/commander.js#readme).
 - [commander@7.2.0](#n089) — `MIT`; metadata attribution: TJ Holowaychuk; [project](https://github.com/tj/commander.js#readme).
 - [compressible@2.0.18](#n090) — `MIT`; metadata attribution: not supplied; [project](https://github.com/jshttp/compressible#readme).
-- [compression@1.8.1](#n091) — `MIT`; metadata attribution: not supplied; [project](https://github.com/expressjs/compression#readme).
+- [compression@1.8.2](#n091) — `MIT`; metadata attribution: not supplied; [project](https://github.com/expressjs/compression#readme).
 - [concat-map@0.0.1](#n092) — `MIT`; metadata attribution: James Halliday | {"name":"James Halliday","url":"http://substack.net"}; [project](https://github.com/substack/node-concat-map#readme).
 - [connect@3.7.0](#n093) — `MIT`; metadata attribution: TJ Holowaychuk | TJ Holowaychuk (http://tjholowaychuk.com); [project](https://github.com/senchalabs/connect#readme).
 - [convert-source-map@2.0.0](#n094) — `MIT`; metadata attribution: Thorsten Lorenz | {"name":"Thorsten Lorenz","url":"http://thlorenz.com"}; [project](https://github.com/thlorenz/convert-source-map).
@@ -558,7 +558,7 @@ For alternatives, this distribution selects **BSD-3-Clause** for node-forge and 
 - [mimic-fn@2.1.0](#n048) — `MIT`; metadata attribution: Sindre Sorhus | {"name":"Sindre Sorhus","url":"sindresorhus.com"}; [project](https://github.com/sindresorhus/mimic-fn#readme).
 - [min-indent@1.0.1](#n180) — `MIT`; metadata attribution: James Kyle | {"name":"James Kyle","url":"thejameskyle.com"}; [project](https://github.com/thejameskyle/min-indent#readme).
 - [minimatch@10.2.5](#n181) — `BlueOak-1.0.0`; metadata attribution: Isaac Z. Schlueter | Isaac Z. Schlueter (http://blog.izs.me); [project](https://github.com/isaacs/minimatch#readme).
-- [minimatch@11.0.5](#n181) — `BlueOak-1.0.0`; metadata attribution: Isaac Z. Schlueter | Isaac Z. Schlueter (http://blog.izs.me); [project](https://github.com/isaacs/minimatch#readme).
+- [minimatch@11.0.10](#n181) — `BlueOak-1.0.0`; metadata attribution: Isaac Z. Schlueter | Isaac Z. Schlueter (http://blog.izs.me); [project](https://github.com/isaacs/minimatch#readme).
 - [minimatch@3.1.5](#n157) — `ISC`; metadata attribution: Isaac Z. Schlueter | Isaac Z. Schlueter (http://blog.izs.me); [project](https://github.com/isaacs/minimatch#readme).
 - [minipass@7.1.3](#n019) — `BlueOak-1.0.0`; metadata attribution: Isaac Z. Schlueter | Isaac Z. Schlueter (http://blog.izs.me/); [project](https://github.com/isaacs/minipass#readme).
 - [mkdirp@1.0.4](#n182) — `MIT`; metadata attribution: not supplied; [project](https://github.com/isaacs/node-mkdirp#readme).
@@ -570,7 +570,7 @@ For alternatives, this distribution selects **BSD-3-Clause** for node-forge and 
 - [negotiator@0.6.3](#n186) — `MIT`; metadata attribution: not supplied; [project](https://github.com/jshttp/negotiator#readme).
 - [negotiator@0.6.4](#n186) — `MIT`; metadata attribution: not supplied; [project](https://github.com/jshttp/negotiator#readme).
 - [negotiator@1.0.0](#n186) — `MIT`; metadata attribution: not supplied; [project](https://github.com/jshttp/negotiator#readme).
-- [node-forge@1.4.0](#n187) — `(BSD-3-Clause OR GPL-2.0)`; metadata attribution: Digital Bazaar, Inc. | {"name":"Digital Bazaar, Inc.","url":"http://digitalbazaar.com/"}; [project](https://github.com/digitalbazaar/forge).
+- [node-forge@1.4.4](#n187) — `(BSD-3-Clause OR GPL-2.0)`; metadata attribution: Digital Bazaar, Inc. | {"name":"Digital Bazaar, Inc.","url":"http://digitalbazaar.com/"}; [project](https://github.com/digitalbazaar/forge).
 - [node-int64@0.4.0](#n188) — `MIT`; metadata attribution: Robert Kieffer; [project](https://github.com/broofa/node-int64#readme).
 - [node-releases@2.0.53](#n189) — `MIT`; metadata attribution: Sergey Rubanov; [project](https://github.com/chicoxyzzy/node-releases#readme).
 - [normalize-path@3.0.0](#n190) — `MIT`; metadata attribution: Jon Schlinkert | Jon Schlinkert (https://github.com/jonschlinkert); [project](https://github.com/jonschlinkert/normalize-path).
@@ -673,7 +673,7 @@ For alternatives, this distribution selects **BSD-3-Clause** for node-forge and 
 - [sisteransi@1.0.5](#n207) — `MIT`; metadata attribution: Terkel Gjervig | {"name":"Terkel Gjervig","url":"https://terkel.com"}; [project](https://github.com/terkelg/sisteransi#readme).
 - [slash@3.0.0](#n048) — `MIT`; metadata attribution: Sindre Sorhus | {"name":"Sindre Sorhus","url":"sindresorhus.com"}; [project](https://github.com/sindresorhus/slash#readme).
 - [slugify@1.6.9](#n235) — `MIT`; metadata attribution: Simeon Velichkov | Simeon Velichkov (https://simov.github.io); [project](https://github.com/simov/slugify).
-- [source-map-js@1.2.1](#n236) — `BSD-3-Clause`; metadata attribution: Valentin 7rulnik Semirulnik; [project](https://github.com/7rulnik/source-map-js).
+- [source-map-js@1.2.2](#n236) — `BSD-3-Clause`; metadata attribution: Valentin 7rulnik Semirulnik; [project](https://github.com/7rulnik/source-map-js).
 - [source-map-support@0.5.13](#n237) — `MIT`; metadata attribution: not supplied; [project](https://github.com/evanw/node-source-map-support#readme).
 - [source-map-support@0.5.21](#n237) — `MIT`; metadata attribution: not supplied; [project](https://github.com/evanw/node-source-map-support#readme).
 - [source-map@0.5.7](#n236) — `BSD-3-Clause`; metadata attribution: Nick Fitzgerald; [project](https://github.com/mozilla/source-map).
@@ -745,8 +745,8 @@ For alternatives, this distribution selects **BSD-3-Clause** for node-forge and 
 - [wrap-ansi@7.0.0](#n047) — `MIT`; metadata attribution: Sindre Sorhus | {"name":"Sindre Sorhus","url":"https://sindresorhus.com"}; [project](https://github.com/chalk/wrap-ansi#readme).
 - [wrappy@1.0.2](#n157) — `ISC`; metadata attribution: Isaac Z. Schlueter | Isaac Z. Schlueter (http://blog.izs.me/); [project](https://github.com/npm/wrappy).
 - [write-file-atomic@4.0.2](#n274) — `ISC`; metadata attribution: GitHub Inc.; [project](https://github.com/npm/write-file-atomic).
-- [ws@7.5.13](#n275) — `MIT`; metadata attribution: Einar Otto Stangvik | Einar Otto Stangvik (http://2x.io); [project](https://github.com/websockets/ws).
-- [ws@8.21.3](#n276) — `MIT`; metadata attribution: Einar Otto Stangvik | Einar Otto Stangvik (http://2x.io); [project](https://github.com/websockets/ws).
+- [ws@7.5.14](#n275) — `MIT`; metadata attribution: Einar Otto Stangvik | Einar Otto Stangvik (http://2x.io); [project](https://github.com/websockets/ws).
+- [ws@8.23.0](#n276) — `MIT`; metadata attribution: Einar Otto Stangvik | Einar Otto Stangvik (http://2x.io); [project](https://github.com/websockets/ws).
 - [xcode@3.0.1](#n277) — `Apache-2.0`; metadata attribution: Apache Software Foundation; [project](https://github.com/apache/cordova-node-xcode#readme).
 - [xcode@4.0.0](#n277) — `Apache-2.0`; metadata attribution: Apache Software Foundation; [project](https://github.com/apache/cordova-node-xcode#readme).
 - [xml2js@0.6.0](#n278) — `MIT`; metadata attribution: Marek Kubica | Marek Kubica (https://xivilization.net); [project](https://github.com/Leonidas-from-XIV/node-xml2js).
@@ -759,7 +759,7 @@ For alternatives, this distribution selects **BSD-3-Clause** for node-forge and 
 - [yargs@17.7.3](#n282) — `MIT`; metadata attribution: not supplied; [project](https://yargs.js.org/).
 - [yocto-queue@0.1.0](#n047) — `MIT`; metadata attribution: Sindre Sorhus | {"name":"Sindre Sorhus","url":"https://sindresorhus.com"}; [project](https://github.com/sindresorhus/yocto-queue#readme).
 - [zod@3.25.76](#n283) — `MIT`; metadata attribution: Colin McDonnell; [project](https://zod.dev).
-- [zod@4.6.5](#n283) — `MIT`; metadata attribution: Colin McDonnell; [project](https://zod.dev).
+- [zod@4.6.6](#n283) — `MIT`; metadata attribution: Colin McDonnell; [project](https://zod.dev).
 
 ### Supplied license and notice texts
 
