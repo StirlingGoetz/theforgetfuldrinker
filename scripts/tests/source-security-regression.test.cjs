@@ -24,8 +24,122 @@ const yaml4 = find("js-yaml@4.3.2", "js-yaml");
 const csvParse = find("csv-parse@7.0.2", "csv-parse");
 const bmad = find("bmad-method@6.12.4", "bmad-method");
 const requireFromBmad = createRequire(path.join(bmad, "package.json"));
-// Historical malformed image/XML cases live in source-security-historical-malformed.cjs.
-// Current complete-image paths are covered by test-image-size-metro.sh.
+// Historical bodies remain only in immutable Git baseline 6d9667. Never import them.
+// These benign source contracts are not malformed-input behavioral qualification.
+const securityBaseline = "6d9667e9a7750777abe7a83a7f20ebc541f68995";
+const installedSecurityTrees = {
+	"js-yaml@3.15.2": [36, "5acc04899f0866d67f18e3fc6a4f72294ed87f7fbea1d7f873882a597009d495"],
+	"js-yaml@4.3.2": [36, "be9bd7738a85ea26d49dbe72d7114f99fec3d88102202e3420f576d5ab1cdb88"],
+	"csv-parse@7.0.2": [33, "1699cd2ae99971117585a7caa092bd78c642d11a7f4129b47a3945a6bf22c343"],
+	"@xmldom/xmldom@0.8.15": [13, "48cfb4b1a2f97455a7a767fb29122612f873f1917e510ded4dfcc47d81e3d038"],
+	"@xmldom/xmldom@0.9.12": [15, "84284dab826a24acc37f94e596ea5dbe6f80f6894414ff930841f06cf066d6ff"],
+};
+function assertInstalledSecurityTree(directory, id) {
+	const rows = [];
+	function walk(base) {
+		for (const entry of fs.readdirSync(base, { withFileTypes: true })) {
+			const file = path.join(base, entry.name);
+			const relative = path.relative(directory, file).split(path.sep).join("/");
+			if (relative === "node_modules") continue; // pnpm-generated package-root shims only.
+			if (entry.isDirectory()) walk(file);
+			else {
+				assert.ok(entry.isFile(), `SECURITY-SOURCE-ENTRY:${id}:${relative}`);
+				const bytes = fs.readFileSync(file);
+				rows.push({ path: relative, bytes: bytes.length, sha256: sha256(bytes) });
+			}
+		}
+	}
+	walk(directory);
+	rows.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+	assert.equal(rows.length, installedSecurityTrees[id][0], `SECURITY-SOURCE-COUNT:${id}`);
+	assert.equal(sha256(JSON.stringify(rows)), installedSecurityTrees[id][1], `SECURITY-SOURCE-HASH:${id}`);
+	const yaml = require(yaml4);
+	const baseline = yaml.load(historicalBytes(securityBaseline, "pnpm-lock.yaml").toString());
+	const current = yaml.load(fs.readFileSync(path.join(root, "pnpm-lock.yaml"), "utf8"));
+	assert.ok(baseline.packages[id]?.resolution.integrity, `SECURITY-BASELINE-PACKAGE:${id}`);
+	assert.deepEqual(current.packages[id], baseline.packages[id], `SECURITY-PACKAGE-DRIFT:${id}`);
+	assert.deepEqual(current.snapshots[id], baseline.snapshots[id], `SECURITY-SNAPSHOT-DRIFT:${id}`);
+	assert.ok(current.snapshots[id], `SECURITY-SNAPSHOT-MISSING:${id}`);
+}
+
+for (const [directory, version, loader] of [
+	[yaml3, "3.15.2", "lib/js-yaml/loader.js"],
+	[yaml4, "4.3.2", "lib/loader.js"],
+]) test(`current js-yaml ${version} retains frozen source and merge-budget structure`, () => {
+	assertInstalledSecurityTree(directory, `js-yaml@${version}`);
+	const source = fs.readFileSync(path.join(directory, loader), "utf8");
+	assert.match(source, /this\.maxTotalMergeKeys\s*=\s*typeof options\['maxTotalMergeKeys'\][^\n]+:\s*10000/);
+	assert.match(source, /this\.totalMergeKeys\s*=\s*0/);
+	assert.match(source, /function chargeMergeWork\s*\(state\)\s*\{\s*state\.totalMergeKeys(?:\+\+|\s*\+=\s*1);?\s*if \(state\.maxTotalMergeKeys !== -1 && state\.totalMergeKeys > state\.maxTotalMergeKeys\) \{\s*throwError\(state, 'merge keys exceeded maxTotalMergeKeys/);
+	assert.match(source, /function mergeMappings\s*\(state, destination, source, overridableKeys\)[\s\S]*?chargeMergeWork\(state\)[\s\S]*?(?:const )?sourceKeys = Object\.keys\(source\)[\s\S]*?for \([\s\S]*?chargeMergeWork\(state\)/);
+});
+
+test("current csv-parse retains frozen source and own-column property structure", () => {
+	assertInstalledSecurityTree(csvParse, "csv-parse@7.0.2");
+	for (const file of ["lib/api/index.js", "dist/cjs/sync.cjs", "dist/cjs/index.cjs"]) {
+		const source = fs.readFileSync(path.join(csvParse, file), "utf8");
+		assert.match(source, /group_columns_by_name === true &&\s*Object\.hasOwn\(obj, columns\[i\]\.name\)/);
+		assert.match(source, /Object\.defineProperty\(obj, columns\[i\]\.name, \{\s*value: record\[i\],\s*enumerable: true,\s*writable: true,\s*configurable: true,/);
+	}
+});
+
+for (const version of ["0.8.15", "0.9.12"])
+	test(`current xmldom ${version} retains frozen source and entity validation structure`, () => {
+		const directory = find("@xmldom+xmldom@" + version, "@xmldom/xmldom");
+		assertInstalledSecurityTree(directory, `@xmldom/xmldom@${version}`);
+		const policy = require(yaml4).load(fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8"));
+		const range = version.startsWith("0.8.") ? ">=0.8.0 <0.8.15" : ">=0.9.0 <0.9.12";
+		assert.equal(policy.overrides[`@xmldom/xmldom@${range}`], version);
+		const source = fs.readFileSync(path.join(directory, "lib/dom.js"), "utf8");
+		assert.match(source, /createEntityReference\s*:\s*function\s*\(name\)\s*\{\s*if \(!(?:tagNamePattern|g\.Name_exact)\.test\(name\)\) \{\s*throw new DOMException\(/);
+		assert.match(source, /case ENTITY_REFERENCE_NODE:\s*if \(requireWellFormed && !(?:tagNamePattern|g\.Name_exact)\.test\(n\.nodeName\)\) \{\s*throw new DOMException\([\s\S]*?(?:INVALID_STATE_ERR|DOMExceptionName\.InvalidStateError)/);
+	});
+
+test("current source-security history remains immutable without a runnable malformed lane", () => {
+	assert.equal(sha256(historicalBytes(securityBaseline, "scripts/tests/source-security-regression.test.cjs")), "87f34d6316f0ab47258ab30fb170b396cdac2a0a872ac9bebced61726da76cba");
+	assert.equal(fs.existsSync(path.join(__dirname, "source-security-historical-malformed.cjs")), false);
+	const wrapper = fs.readFileSync(path.join(__dirname, "test-source-security.sh"), "utf8");
+	assert.match(wrapper, /node --test "\$ROOT\/scripts\/tests\/source-security-regression\.test\.cjs"/);
+	assert.match(wrapper, /bash "\$ROOT\/scripts\/tests\/test-image-size-metro\.sh"/);
+	assert.doesNotMatch(wrapper, /node --test[^\n]*source-security-historical/);
+});
+
+test("current image-size obligations stay outside generic fixture structure checks", () => {
+	const structure = fs.readFileSync(path.join(__dirname, "test-ci-structure.sh"), "utf8");
+	assert.doesNotMatch(structure, /image-size|ignoreUntil|REMOVE 2026-12-12/);
+	const receipt = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-image-size-20261208.json")));
+	assert.ok(Object.keys(receipt.sourceBindings).length > 0, "SOURCE-BINDINGS-EMPTY");
+	for (const file of ["scripts/tests/test-supply-chain-ratchet.sh", "scripts/tests/test-ci-structure.sh", "scripts/tests/source-security-regression.test.cjs", "scripts/tests/test-source-security.sh"])
+		assert.ok(receipt.sourceBindings[file], `SOURCE-BINDING-MISSING:${file}`);
+	for (const [file, digest] of Object.entries(receipt.sourceBindings))
+		assert.equal(sha256(fs.readFileSync(path.join(root, file))), digest, `SOURCE-BINDING-DRIFT:${file}`);
+});
+
+// Preserve the baseline's two benign handler/public-API checks on the current parser.
+test("current ICNS preserves valid single and multiple entries", () => {
+	const directory = find("image-size@2.0.3", "image-size");
+	const { ICNS } = require(path.join(directory, "dist/cjs/types/icns.js"));
+	const { imageSize } = require(directory);
+	const single = Buffer.from("69636e73000000106963703400000008", "hex");
+	assert.deepEqual(ICNS.calculate(single), { height: 16, width: 16 });
+	const multi = Buffer.from("69636e730000001869637034000000086963703500000008", "hex");
+	const result = ICNS.calculate(multi);
+	assert.equal(result.images.length, 2);
+	assert.equal(result.images[1].width, 32);
+	assert.equal(imageSize(single).width, 16);
+});
+test("current JXL preserves valid dimensions through handler and public API", () => {
+	const directory = find("image-size@2.0.3", "image-size");
+	const { JXL } = require(path.join(directory, "dist/cjs/types/jxl.js"));
+	const { imageSize } = require(directory);
+	const box = "000000106a786c7080000000ff0a0100";
+	assert.deepEqual(JXL.calculate(Buffer.from(box, "hex")), { width: 8, height: 8 });
+	const header = "0000000c4a584c200d0a870a00000014667479706a786c20000000006a786c20";
+	const result = imageSize(Buffer.from(header + box, "hex"));
+	assert.equal(result.width, 8);
+	assert.equal(result.height, 8);
+	assert.equal(result.type, "jxl");
+});
 
 // Current exact declared-source checks; installation and supply-chain completion are separate.
 test("current OpenVEX binds the exact declared graph and preserves historical provenance", () => {
