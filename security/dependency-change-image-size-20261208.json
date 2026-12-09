@@ -1,0 +1,546 @@
+{
+	"kind": "dependency-change-receipt",
+	"status": "implementation-prepared-uncommitted",
+	"recordedAt": "2026-12-09T01:02:02.328156Z",
+	"baseCommit": "6d9667e9a7750777abe7a83a7f20ebc541f68995",
+	"baseLockSha256": "be586be190e1fc81118f19a94635f5a1776c311f84741d7c6b4db1b1d02b006d",
+	"basePolicySha256": "d0613b09e074d05fef17e4182f35f356fd178c1125e78d3568e0bab1bcc64769",
+	"candidateLockSha256": "4eedc8dfd2c07eb5dcc336c3cd98bc5de185ea98bc2115aaed4c9e3b8eb7ea2c",
+	"candidatePolicySha256": "9d8579f6a4d578d15001c55fd1baebe17980cf9b2241ac04ba95cf4c5d936ec1",
+	"allowedPolicyDelta": {
+		"overrides": {
+			"metro@0.84.4>image-size": "2.0.3"
+		},
+		"patchedDependencies": {
+			"removed": "image-size@1.2.1",
+			"added": {
+				"metro@0.84.4": "patches/metro-0.84.4.patch"
+			}
+		},
+		"auditConfig": {
+			"removed": {
+				"ignoreGhsas": [
+					"GHSA-5p2g-fcmc-qvqq",
+					"GHSA-w3rx-r6r6-pgpr"
+				]
+			}
+		}
+	},
+	"requesterPatch": {
+		"path": "patches/metro-0.84.4.patch",
+		"sha256": "7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434",
+		"files": [
+			"src/Assets.js",
+			"src/Assets.js.flow"
+		],
+		"change": "Read filesystem image bytes only inside the isImage conditional in both Assets sources; retain default-byte callable and existing ZIP-image byte behavior; nonimages add no dimension read."
+	},
+	"package": {
+		"name": "image-size",
+		"version": "2.0.3",
+		"published": "2026-09-14T15:57:47.615Z",
+		"checked": "2026-12-08T06:11:46.003Z",
+		"ageDays": 84.59303689814814,
+		"integrity": "sha512-9BJAtVCBth+76NwqnEfWr3PiRnYhbquk6K/USuQ1GQajz5NgLzO7tNsnoNjHfO7LuftgkBf+CCH6j28hjMbIYQ==",
+		"tarball": "https://registry.npmjs.org/image-size/-/image-size-2.0.3.tgz",
+		"integrityVerified": true,
+		"registrySignatureVerified": true,
+		"attestations": null,
+		"lifecycle": []
+	},
+	"admissionEvidence": {
+		"sha256": "a4c8704ee59b241d9e5777da187e7f076a60ab5ee23771d92b099aa799b291cd",
+		"authority": "Supplied official-registry admission record; integrity and registry signature verified by HOST, not independently retrieved by this worker.",
+		"attestations": null
+	},
+	"officialAdvisoryEvidence": {
+		"sha256": "c57c92f2e1c3a6759b382ddb1959c126af0d0b39a54928f55b0fc70668d87c41",
+		"advisories": [
+			{
+				"id": "GHSA-w3rx-r6r6-pgpr",
+				"updatedAt": "2026-09-24T18:23:12Z",
+				"url": "https://github.com/advisories/GHSA-w3rx-r6r6-pgpr",
+				"ranges": [
+					{
+						"exactSourceRange": ">= 0.6.3, <= 2.0.2",
+						"normalizedRange": ">= 0.6.3  <= 2.0.2",
+						"firstFixedVersion": "2.0.3",
+						"candidateAffected": false
+					}
+				]
+			},
+			{
+				"id": "GHSA-5p2g-fcmc-qvqq",
+				"updatedAt": "2026-09-24T18:28:06Z",
+				"url": "https://github.com/advisories/GHSA-5p2g-fcmc-qvqq",
+				"ranges": [
+					{
+						"exactSourceRange": ">= 1.2.0, <= 2.0.2",
+						"normalizedRange": ">= 1.2.0  <= 2.0.2",
+						"firstFixedVersion": "2.0.3",
+						"candidateAffected": false
+					}
+				]
+			},
+			{
+				"id": "GHSA-m5qc-5hw7-8vg7",
+				"updatedAt": "2026-06-10T17:13:37Z",
+				"url": "https://github.com/advisories/GHSA-m5qc-5hw7-8vg7",
+				"ranges": [
+					{
+						"exactSourceRange": ">= 1.1.0, < 1.2.1",
+						"normalizedRange": ">= 1.1.0  < 1.2.1",
+						"firstFixedVersion": "1.2.1",
+						"candidateAffected": false
+					},
+					{
+						"exactSourceRange": ">= 2.0.0, < 2.0.2",
+						"normalizedRange": ">= 2.0.0  < 2.0.2",
+						"firstFixedVersion": "2.0.2",
+						"candidateAffected": false
+					}
+				]
+			}
+		]
+	},
+	"upstreamSource": {
+		"manifestSha256": "2489d99878c24cbc60a72ab303acbf819b8787bd40127cf1d5eee0c23f9e0670",
+		"files": 118,
+		"bytes": 95250,
+		"installedByteEquality": true,
+		"verificationScope": "118 installed parser files / 95250 bytes equal admitted SHA512-verified official archive and source manifest; parser unchanged."
+	},
+	"minimumReleaseAgeMinutes": 10080,
+	"minimumReleaseAgeExclusions": 0,
+	"graphProof": {
+		"scope": "Exact current declared graph plus independent installed active-Metro requester/orphan proof; unrelated graph/policy unchanged.",
+		"census": {
+			"packages": {
+				"before": 1008,
+				"after": 1007,
+				"removed": [
+					"image-size@1.2.1",
+					"queue@6.0.2"
+				],
+				"added": [
+					"image-size@2.0.3"
+				],
+				"changed": [],
+				"unchanged": 1006
+			},
+			"snapshots": {
+				"before": 1009,
+				"after": 1008,
+				"removed": [
+					"image-size@1.2.1(patch_hash=0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71)",
+					"metro@0.84.4(supports-color@8.1.1)",
+					"queue@6.0.2",
+					"uniwind@1.12.2(@expo/metro-config@57.0.8(expo@57.0.12)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.84.4(supports-color@8.1.1))(metro-transform-worker@0.84.4(supports-color@8.1.1))(metro@0.84.4(supports-color@8.1.1))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(tailwindcss@4.3.3)"
+				],
+				"added": [
+					"image-size@2.0.3",
+					"metro@0.84.4(patch_hash=7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434)(supports-color@8.1.1)",
+					"uniwind@1.12.2(@expo/metro-config@57.0.8(expo@57.0.12)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.84.4(supports-color@8.1.1))(metro-transform-worker@0.84.4(supports-color@8.1.1))(metro@0.84.4(patch_hash=7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434)(supports-color@8.1.1))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(tailwindcss@4.3.3)"
+				],
+				"changed": [
+					"@expo/metro@56.0.0(supports-color@8.1.1)",
+					"@react-native/community-cli-plugin@0.86.2(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(supports-color@8.1.1)",
+					"metro-config@0.84.4(supports-color@8.1.1)",
+					"metro-transform-worker@0.84.4(supports-color@8.1.1)"
+				],
+				"unchanged": 1001
+			}
+		},
+		"metroRequesterEdges": 5,
+		"imageSizeRequesterEdges": 1,
+		"renamedSnapshotIdentities": [
+			{
+				"before": "metro@0.84.4(supports-color@8.1.1)",
+				"after": "metro@0.84.4(patch_hash=7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434)(supports-color@8.1.1)"
+			},
+			{
+				"before": "uniwind@1.12.2(@expo/metro-config@57.0.8(expo@57.0.12)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.84.4(supports-color@8.1.1))(metro-transform-worker@0.84.4(supports-color@8.1.1))(metro@0.84.4(supports-color@8.1.1))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(tailwindcss@4.3.3)",
+				"after": "uniwind@1.12.2(@expo/metro-config@57.0.8(expo@57.0.12)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.84.4(supports-color@8.1.1))(metro-transform-worker@0.84.4(supports-color@8.1.1))(metro@0.84.4(patch_hash=7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434)(supports-color@8.1.1))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(tailwindcss@4.3.3)"
+			}
+		],
+		"importerContextChanges": [
+			{
+				"importer": "apps/mobile",
+				"kind": "dependencies",
+				"dependency": "uniwind",
+				"before": "1.12.2(@expo/metro-config@57.0.8(expo@57.0.12)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.84.4(supports-color@8.1.1))(metro-transform-worker@0.84.4(supports-color@8.1.1))(metro@0.84.4(supports-color@8.1.1))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(tailwindcss@4.3.3)",
+				"after": "1.12.2(@expo/metro-config@57.0.8(expo@57.0.12)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.84.4(supports-color@8.1.1))(metro-transform-worker@0.84.4(supports-color@8.1.1))(metro@0.84.4(patch_hash=7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434)(supports-color@8.1.1))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(tailwindcss@4.3.3)"
+			}
+		],
+		"otherGraphUnchanged": true,
+		"algorithm": {
+			"scriptSha256": "b4268189979282ac7876e21b7548e6d7dc9f0cecba0472fa843ed79f4de589d5",
+			"method": "Count-guarded exact lexical replacements; independent parsed expected graph; deep equality before write; no YAML reserialization, version selection, resolution or install.",
+			"pnpmVersion": "11.28.2",
+			"pnpmImplementationSha256": "00805e99c795e7067b0f459846393ca3f6a701ca9ae267fd48b99d11ecd423a8",
+			"nativePatchHashRule": "UTF-8 patch text normalized CRLF to LF, SHA256 hex; patch suffix precedes peer suffix; verified against both existing patch bindings"
+		},
+		"patchHashAmendment": {
+			"priorLockSha256": "908b452b57ef3cfbb1079d06a96402854ee9c7e35b06f11ac53a9d14fd97dadd",
+			"priorPatchSha256": "03e5b2e82d9ef7d89c3005e598b34097a8eba960fc62f25f2601df36cb27cc91",
+			"newPatchSha256": "7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434",
+			"reboundReferences": 9,
+			"allOtherLockBytesIdentical": true
+		},
+		"currentValidation": {
+			"algorithmSha256": "ff68093c23ebe8e877eb174e9e6e6ec471d28be44752192db8ac4c1114c64b8a",
+			"logSha256": "b39550cc2e12430769d43855a27a8b28c5bcb8b9409f65d59479e31bc690423f",
+			"otherGraphAndPolicyUnchanged": true
+		}
+	},
+	"orphanProof": {
+		"queueOnlyRequesterBefore": [
+			{
+				"section": "snapshots",
+				"owner": "image-size@1.2.1(patch_hash=0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71)",
+				"kind": "dependencies",
+				"name": "queue",
+				"value": "6.0.2"
+			}
+		],
+		"queueRequestersAfter": [],
+		"image1RequestersAfter": [],
+		"inheritsRetainedRequesters": [
+			{
+				"section": "snapshots",
+				"owner": "glob@7.2.3",
+				"kind": "dependencies",
+				"name": "inherits",
+				"value": "2.0.4"
+			},
+			{
+				"section": "snapshots",
+				"owner": "http-errors@2.0.1",
+				"kind": "dependencies",
+				"name": "inherits",
+				"value": "2.0.4"
+			}
+		],
+		"installedGraphVerified": true,
+		"oldPatchFileRetained": false,
+		"installedRequesterProofSha256": "d4a4f03cfb287eac817675ee5a1c161b169c19e853de7014e2836c4e9aee35cd",
+		"installedMetroRequesters": [
+			{
+				"requester": "node_modules/.pnpm/metro@0.84.4_patch_hash=7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434_supports-color@8.1.1/node_modules/metro/package.json",
+				"resolves": "node_modules/.pnpm/image-size@2.0.3/node_modules/image-size/dist/cjs/index.js"
+			}
+		],
+		"scannerIgnoreRetirement": {
+			"osvEntriesRemoved": 2,
+			"pnpmEntriesRemoved": 2,
+			"expiryRenewal": false,
+			"osvConfigSha256": "0f25a9ebd048b5d50a66ac71c91a6e8722977b9e61ab02df887c307e2634741e",
+			"retiredPatchSha256": "0a3798121503b681533e8c3c84ba16ab304ea6a71750032741aaf5a6ba49ab71"
+		}
+	},
+	"ordinaryCompatibility": {
+		"command": "source scripts/dev/lib-filter.sh; run_capped image-size-resume-ordinary -- bash scripts/tests/test-image-size-metro.sh",
+		"sourceHead": "6d9667e9a7750777abe7a83a7f20ebc541f68995",
+		"sourceCommitted": false,
+		"testSha256": "97c5ee74d20c4604a22e30559e50b0602ea36b5060d0b67907ebada971f0b34d",
+		"lockSha256": "4eedc8dfd2c07eb5dcc336c3cd98bc5de185ea98bc2115aaed4c9e3b8eb7ea2c",
+		"policySha256": "9d8579f6a4d578d15001c55fd1baebe17980cf9b2241ac04ba95cf4c5d936ec1",
+		"requesterPatchSha256": "7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434",
+		"logSha256": "381e8b5f760ae8a80d49ca75419187961544a80dc222b0a547d5191a0bd1cf53",
+		"environment": {
+			"node": "v24.18.0",
+			"platform": "linux",
+			"arch": "x64"
+		},
+		"totals": {
+			"tests": 24,
+			"passed": 24,
+			"failed": 0,
+			"cancelled": 0,
+			"skipped": 0,
+			"todo": 0
+		},
+		"fixtures": [
+			"png",
+			"jpg",
+			"gif",
+			"bmp",
+			"webp",
+			"svg"
+		],
+		"fixturesUnchanged": true,
+		"fixturesSha256": "9fa4644426df0446fd66303050630c0ba0f5cde7a12732b191735cc51c21bad0",
+		"acceptanceMapping": {
+			"AC-1": "Actual requester/complete lock resolves 2.0.3",
+			"AC-2": "Official parser integrity/118 files unchanged",
+			"AC-3": "Seven-day hold and empty exclusions unchanged",
+			"AC-4": "Both exact Assets hashes and 395 unchanged official shipped files",
+			"AC-5": "Six complete ordinary byte fixtures",
+			"AC-6": "Twelve filesystem/.zip/ ordinary image cases",
+			"AC-7": {
+				"source": "Additive HOST requirement after original AC-1 through AC-6 /22-test baseline",
+				"tests": 2,
+				"checks": "Ordinary filesystem and .zip/ nonimage paths add zero synchronous dimension reads and retain one async hash read"
+			}
+		},
+		"zipScope": "Real directory with .zip/ lexical path; no archive-backend qualification",
+		"telemetry": {
+			"observedModel": null,
+			"observedEffort": null,
+			"usage": null
+		}
+	},
+	"limitations": [
+		"Uncommitted implementation candidate; initial automation, independent frozen review and acceptance remain coordinator/HOST responsibilities.",
+		"Original 22-test executed RED baseline and all historical evidence remain unchanged; current suite adds exactly two ordinary nonimage cases.",
+		"No malformed/truncated/exploit inputs executed; historical malformed bodies and full integration intentionally unexecuted by the implementation leaf.",
+		"No scanner/alert dismissal, native/device, signed-artifact, publication or release qualification.",
+		"OpenVEX fixed-2.0.3 dispositions use supplied official advisories and require explicit Project 017 consumption; historical statements/evidence are retained."
+	],
+	"hostOfflineResolutionFailure": {
+		"sha256": "01771b4603c6886edb5083e5e7c18b7c92cd7ff2aa2f1c5efd63fb62dc5f4405",
+		"code": "ERR_PNPM_NO_OFFLINE_META",
+		"package": "@biomejs/cli-linux-x64-musl@2.5.15",
+		"classification": "HOST offline metadata cache miss before lock write; not candidate regression; no counter reset"
+	},
+	"qualification": {
+		"frozenInstall": "HOST-PASS-EXACT-LOCK",
+		"supplyChain": "HOST-PASS-1007-ENTRIES",
+		"metroAppliedPatch": "PROVEN-OFFICIAL-SOURCE-RUNTIME-AND-FLOW",
+		"compatibility": "PASS-24-ORDINARY-TESTS",
+		"fullIntegration": "NOT-RUN",
+		"finalPolicyInstall": "HOST-PENDING",
+		"reason": "HOST completed frozen installation at the exact unchanged lock/patch. Final policy only removes dated ignores; no registry policy/graph weakening. HOST retains final-policy install, commit and acceptance."
+	},
+	"hostLogs": {
+		"image-lock-install.log": {
+			"sha256": "01771b4603c6886edb5083e5e7c18b7c92cd7ff2aa2f1c5efd63fb62dc5f4405",
+			"bytes": 1048,
+			"status": "FAILED_OFFLINE_METADATA",
+			"code": "ERR_PNPM_NO_OFFLINE_META"
+		},
+		"image-frozen-install.log": {
+			"sha256": "7b7cf6e0617d67b815b07dbe8bce576d1cf9a0d8c1bfa2ef9a67f74213e31103",
+			"bytes": 747,
+			"status": "FAILED_OFFLINE_METADATA",
+			"code": "ERR_PNPM_NO_OFFLINE_META"
+		},
+		"image-final-frozen-offline.log": {
+			"sha256": "fd061c9e6a87e85fb3e09d06ac29e83e41e6c903481b6eeeb4dff11142afe664",
+			"bytes": 747,
+			"status": "FAILED_OFFLINE_METADATA",
+			"code": "ERR_PNPM_NO_OFFLINE_META"
+		}
+	},
+	"sourceSecurityIsolation": {
+		"originalCommit": "6d9667e9a7750777abe7a83a7f20ebc541f68995",
+		"originalSha256": "87f34d6316f0ab47258ab30fb170b396cdac2a0a872ac9bebced61726da76cba",
+		"historicalLaneExecution": "NOT-AUTHORIZED; wrapper selector exits 2 without importing historical bodies",
+		"currentLanePath": "scripts/tests/source-security-regression.test.cjs",
+		"change": "Retain the original bytes in frozen Git history; remove redundant runnable relocation. Preserve unaffected ordinary/structural defaults and normal ICNS/JXL cases. Current YAML/CSV/XML contracts combine exact baseline lock entries, frozen installed-source hashes and security guard structure; malformed-input behavioral proof is deferred, not replaced by equivalent exploit coverage.",
+		"historicalSourcePath": "scripts/tests/source-security-regression.test.cjs",
+		"historicalSourceLocation": "immutable Git baseline only"
+	},
+	"baselineAtdd": {
+		"tests": 22,
+		"passed": 19,
+		"failed": 3,
+		"sourceSha256": "ab20cf3e3aec6be6c097032e56481a832791b1aee538cc280cf83a4b0eb58735",
+		"execution": "Historical executed baseline; not rerun or relabeled",
+		"amendedTestsExpected": 24,
+		"amendedExecution": "PASS-24-ORDINARY-TESTS",
+		"amendment": "Two ordinary nonimage no-extra-read cases; resolve only lock-bound Metro instances rather than inactive residual cache directories."
+	},
+	"pendingSourceEdits": [],
+	"sourceState": "Uncommitted remediation candidate over 9ddd9231602d3e0a0292a1cafa6736d51fbc8deb; original verification retains its original source/provenance. HOST owns staging, commit, final-candidate canonical gates and acceptance.",
+	"openVexVersion": 18,
+	"officialMetroSourceProof": {
+		"authority": "Reused HOST official npm archive/registry/lock integrity equality and complete shipped-file comparison; no registry re-verification by leaf.",
+		"receiptSha256": "43725bb4d75bdb742c36f8a5760c4d481ee7375dea55ddb97b3337bd7d23dcde",
+		"package": "metro@0.84.4",
+		"tarballIntegrity": "sha512-8ETTubqfD6ornDy2zYDvRcKnVDOXdFJsjetYDBsY4oAsb6NJkiwFR+FaMESyGppFmQUyBQA4H4sFGxzcQSGtFA==",
+		"patchSha256": "7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434",
+		"matchedFiles": 397,
+		"shippedBytes": 929189,
+		"before": {
+			"src/Assets.js": "5614658f2f2e892736637a084b0425d2317d4d975ca468cea48d9ff21b83b34d",
+			"src/Assets.js.flow": "4cbcb9067e49f8432137ab046afbb0cfcb341d1a8adb93a97a4ef273db934141"
+		},
+		"after": {
+			"src/Assets.js": "06349b136a2f78c9e62d5e8aef2428cb8c0bde9543fa46f8038cf40d9c306550",
+			"src/Assets.js.flow": "2695ac9800aa8d5c5c1a068d1ca3f1abe1537b6f3ac81dc2735a18049e587ffb"
+		},
+		"installedRuntimeAndFlowVerifiedBeforeOracleCorrection": true,
+		"prerequisiteCheckpointSha256": "d4a4f03cfb287eac817675ee5a1c161b169c19e853de7014e2836c4e9aee35cd"
+	},
+	"metroSourceOracle": {
+		"kind": "HOST-active-turn-official-source-oracle",
+		"authority": "Coordinator relayed authoritative HOST result in active bound implementation turn; no registry or archive re-verification by leaf",
+		"officialReceiptSha256": "43725bb4d75bdb742c36f8a5760c4d481ee7375dea55ddb97b3337bd7d23dcde",
+		"expectedUnchangedDigest": "6480ac86276546792ebc58736cce6f9e6b1de56833425dc6015e0881904cc1bd",
+		"expectedUnchangedFiles": 395,
+		"method": "HOST derived rows {path,bytes,sha256}, lexical path sort, compact JSON; pristine PRIMARY Metro and exact installed 397-file official-source+actual-patch proof produced identical 395-row JSON byte strings",
+		"excludedExactPaths": [
+			"node_modules",
+			"src/Assets.js",
+			"src/Assets.js.flow"
+		],
+		"expectedFromInstalledActual": false,
+		"baselineAcceptanceMapping": "Original AC-1 through AC-6 and 22 ordinary tests unchanged in coverage",
+		"additiveAcceptanceMapping": "HOST AC-7: two ordinary nonimage filesystem/.zip/ paths retain one async hash read and add zero synchronous dimension reads",
+		"authorityReceiptSha256": "bc07a36df4c011c3344ce2df515d80bf50b19068674e46aa92176fe3c1d3a3b5",
+		"testSha256": "97c5ee74d20c4604a22e30559e50b0602ea36b5060d0b67907ebada971f0b34d"
+	},
+	"currentHostFrozenInstall": {
+		"authority": "Reused HOST result; exact lock and patch unchanged; earlier failed offline attempts retained in hostLogs.",
+		"logSha256": "bc8ada24029466f49f0b18da89d4fe8523a45750ceca1ddb446828c5ae3edce9",
+		"lockSha256": "4eedc8dfd2c07eb5dcc336c3cd98bc5de185ea98bc2115aaed4c9e3b8eb7ea2c",
+		"policySha256AtExecution": "f7d457d887d2bc28bdf14a7898812c83897cf6fca0ea5fbff09be96261d33f3c",
+		"currentPolicySha256": "9d8579f6a4d578d15001c55fd1baebe17980cf9b2241ac04ba95cf4c5d936ec1",
+		"entries": 1007,
+		"result": "PASS",
+		"policyDeltaAfterExecution": "Only retired audit ignore pairs and obsolete comments; pending HOST final-policy installation."
+	},
+	"notices": {
+		"authority": "Canonical offline --check after final policy retirement; output remains byte-exact to earlier HOST generation.",
+		"command": "npm_config_offline=true node scripts/dev/generate-mobile-third-party-notices.mjs --check",
+		"sha256": "344f955da2513bca13ee4a8271d46cb10a3f572606d868ff152a324da60fdd5b",
+		"generatorSha256": "7de7e2f11520e94900a5ab6ec0233c183dfd4d94a2785de7ad00ffa317eb4e1b",
+		"logSha256": "a628667d37491da42d410b25a35210bbfa7d164b86fd0217299e76c7bad62c17",
+		"counts": {
+			"entries": 649,
+			"identities": 724,
+			"noticeGroups": 283,
+			"sourceFiles": 678,
+			"declaredOnly": 52
+		},
+		"earlierHostReceiptSha256": "b228732fb36e0e14627925313702a9b48affa6b9fb071c311686c9590d715daa",
+		"initialSandboxFailureRetained": "b5f772ea84659d532917d3d3b396fc662133108584732514a8cdfd2c2d5d9fc2"
+	},
+	"sourceBindings": {
+		"pnpm-lock.yaml": "4eedc8dfd2c07eb5dcc336c3cd98bc5de185ea98bc2115aaed4c9e3b8eb7ea2c",
+		"pnpm-workspace.yaml": "9d8579f6a4d578d15001c55fd1baebe17980cf9b2241ac04ba95cf4c5d936ec1",
+		"osv-scanner.toml": "0f25a9ebd048b5d50a66ac71c91a6e8722977b9e61ab02df887c307e2634741e",
+		"patches/metro-0.84.4.patch": "7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434",
+		"patches/decode-uri-component-0.5.0.patch": "39f557ceb617b1046917a1daa0901f3ddff56ac700abf88a8824a4c14686756d",
+		"scripts/tests/image-size-metro-compatibility.test.cjs": "97c5ee74d20c4604a22e30559e50b0602ea36b5060d0b67907ebada971f0b34d",
+		"scripts/tests/test-image-size-metro.sh": "10c8c43f2801888c6b969cf4305e2f8516c1965fd476998bad5fe54ec3ea6441",
+		"scripts/tests/test-source-security.sh": "a8a6e17249adcf5e049ba60e177f9e6ed591453de56d4f58c8473f46d72941cd",
+		"scripts/tests/test-ci-structure.sh": "b91e9d84635c9b36797ec1c33b0a69bb626c60d420a64fb840d2f64688ec13f4",
+		"apps/mobile/THIRD_PARTY_NOTICES.md": "344f955da2513bca13ee4a8271d46cb10a3f572606d868ff152a324da60fdd5b",
+		"apps/mobile/src/navigation/wiring-lockfile.test.ts": "fb3e0677488438b6869904ac1c84ce5d7ef7bcc82f7dcfab7332382e46531add",
+		"apps/mobile/app/settings-matrices-part17.render.test.tsx": "fa945586257181b9930f645bdd520ad0ed3989848bf6f90cc5bddabc524e3fe1",
+		"scripts/tests/source-security-regression.test.cjs": "9e2c56489cd723d541c21f53c0f3e6e8e26e79dd299f0b757bf4454846ab1a4b",
+		"security/project015.openvex.json": "319eaeafaa3cbc7ea64d48623eb37831a25f127ab542bed7bfe20c0b8a6e32c8",
+		"AGENTS.md": "4448bf0852e0b55a82f61fb2526ad45bb954104c7f9a21aefb500b6864bd26a1",
+		"security/AGENTS.md": "e036b7bc3cad223c16b440500ac5def67b0470839ebb5fcc970d6612321d46c9",
+		"docs/ci-cd.md": "8e4555ada45c4fcc48eb78adbc86454c962f40ba56f617e4dd91e771d550aeaf",
+		"scripts/tests/test-supply-chain-ratchet.sh": "46793bb078d62bde39f8c6bc17e59c23b039280765273e8b7bdcc527e0eb8d58"
+	},
+	"scopedValidation": {
+		"currentOrdinaryStaticHistory": {
+			"command": "source scripts/dev/lib-filter.sh; run_capped image-resume-current-source -- node --test --test-name-pattern=\"^current|^the historical dependency-change|^the PR691|^the maintenance receipt|^PR786 receipt proves|^PR786 keeps\" scripts/tests/source-security-regression.test.cjs",
+			"totals": {
+				"tests": 10,
+				"passed": 10,
+				"failed": 0,
+				"skipped": 0,
+				"cancelled": 0
+			},
+			"logSha256": "81c15ca0bcba9ff406688ae36850a45bfdfee51eadf02080944eca5922bd96f7"
+		},
+		"ciStructure": {
+			"command": "source scripts/dev/lib-filter.sh; run_capped image-resume-ci-structure-final -- bash scripts/tests/test-ci-structure.sh",
+			"result": "PASS [CI/CD workflow structure (AC1/AC4)]",
+			"logSha256": "722555fb7ce51c485356a60fc464ed9d7d5aa76b849c19a571fbfacb5ad8348f"
+		},
+		"syntaxAndWhitespace": {
+			"result": "PASS",
+			"nodeFiles": 2,
+			"shellFiles": 3,
+			"gitDiffCheck": "PASS"
+		},
+		"excluded": "Original implementation validation scope: historical malformed bodies, remaining unrelated PR786 behavior arms, full source-security wrapper, integration/device/scanner/release. This historical section is not refreshed final-candidate proof; remediation evidence remains separate."
+	},
+	"remediationWave1": {
+		"beforeHead": "9ddd9231602d3e0a0292a1cafa6736d51fbc8deb",
+		"status": "candidate repair; independent revalidation and final HOST canonical gates pending",
+		"authority": "Owner benign-only consolidated remediation and append-only generic-structure isolation amendment; original findings retain MEDIUM severity and blocking status until revalidated.",
+		"obligations": [
+			"image-size-w1-test-quality/unrelated-security-regressions-no-longer-run-on-current-graph",
+			"image-size-w1-security-privacy/security-privacy-current-unrelated-guards",
+			"HOST-S5-retired-ignore-must-exist",
+			"HOST-tripwire-generic-image-size-fixture-isolation"
+		],
+		"defaultCoverage": "Every unaffected current ordinary/structural/history check is retained; current normal ICNS/JXL handler/public-API cases are restored. The unchanged 24-case Metro suite remains wired by default.",
+		"sourceHashProvenance": "Full-package file-count/SHA-256 trees frozen from the installed source at clean initial HEAD before remediation. These are installed-source drift contracts, not independent upstream archive authentication; exact baseline/current package and snapshot entries provide a separate immutable graph comparison. Rows are sorted by full relative path, not filesystem path components.",
+		"installedSourceTrees": {
+			"js-yaml@3.15.2": {
+				"fileCount": 36,
+				"sha256": "5acc04899f0866d67f18e3fc6a4f72294ed87f7fbea1d7f873882a597009d495"
+			},
+			"js-yaml@4.3.2": {
+				"fileCount": 36,
+				"sha256": "be9bd7738a85ea26d49dbe72d7114f99fec3d88102202e3420f576d5ab1cdb88"
+			},
+			"csv-parse@7.0.2": {
+				"fileCount": 33,
+				"sha256": "1699cd2ae99971117585a7caa092bd78c642d11a7f4129b47a3945a6bf22c343"
+			},
+			"@xmldom+xmldom@0.8.15": {
+				"fileCount": 13,
+				"sha256": "48cfb4b1a2f97455a7a767fb29122612f873f1917e510ded4dfcc47d81e3d038"
+			},
+			"@xmldom+xmldom@0.9.12": {
+				"fileCount": 15,
+				"sha256": "84284dab826a24acc37f94e596ea5dbe6f80f6894414ff930841f06cf066d6ff"
+			}
+		},
+		"structuralGuards": [
+			"Both js-yaml loaders retain finite default merge budget, increment/rejection guard and per-mapping/per-key charging.",
+			"CSV ESM source and both CJS runtime bundles retain own-column detection and data-property definition.",
+			"Both xmldom versions retain entity-name constructor validation and strict serializer validation; full source trees also freeze grammar/convention dependencies."
+		],
+		"deferredBehavioralProof": [
+			"YAML rejection of over-budget merge inputs.",
+			"CSV prototype-sensitive duplicate-column behavior.",
+			"XML rejection of invalid entity names and strict serialization of subsequently invalid names.",
+			"All retired malformed image-input and historical optional unpatched-control behavior."
+		],
+		"limitations": "No vulnerability reproduction/exploit inputs written or executed. Ordinary/static/frozen-source checks never establish equivalent exploit coverage. Current installed-source integrity does not establish new registry/scanner/native/release qualification.",
+		"S5": "Replace only retired two-ignore must-exists with exact fixed-requester/patch/graph, retired parser-patch absence and no-extra-audit/OSV-exception invariants. Preserve dynamic expiry/parity/block-state controls; four benign declarative counterfactuals exercise the same function.",
+		"genericStructure": "Remove the entire image-size replacement block from test-ci-structure.sh. Image-specific receipt/graph/wiring controls remain in direct S5/current-source gates; all historical fixture trees stay byte-exact.",
+		"verification": "Scoped offline capped checks only; retained runtime24 is reused only after exact unchanged source/runtime/graph/patch proof. HOST alone owns final committed-candidate dynamic-registry and canonical integration verification. Original failed HOST integration remains terminal red history.",
+		"scopedChecks": {
+			"currentSource": {
+				"tests": 14,
+				"passed": 14,
+				"failed": 0,
+				"skipped": 0,
+				"logSha256": "cab9c5c50fde7af979b294119aa2a3358ab94bf1d5821e77581f03adef9b1d75"
+			},
+			"S5": {
+				"controls": 10,
+				"failed": 0,
+				"logSha256": "aee8137667c991a0c14f8dd7b6f3b14f2ee2d5bf8a38fda481c3bdd2fe42ba91"
+			},
+			"tripwireRetirement": {
+				"result": "PASS",
+				"regionChecks": 4,
+				"commentShapeExpectations": 4,
+				"nonemptyFilesScanned": 180,
+				"logSha256": "003f9e252c4c98b50c097006a58c83e1e528b27565ef3c58bdae4f071db10bce"
+			},
+			"syntax": {
+				"checks": 4,
+				"failed": 0
+			},
+			"historicalSelector": {
+				"checks": 1,
+				"expectedExit": 2,
+				"historicalExecution": false
+			},
+			"scope": "Uncommitted successor inputs over frozen initial HEAD; no final committed-candidate canonical integration or independent acceptance claim."
+		}
+	}
+}

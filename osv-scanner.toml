@@ -1,18 +1,3 @@
-# image-size 1.2.1 has no fixed upstream release as reviewed for Gate 3D.
-# The committed pnpm patch and source-security regressions now support the
-# exact patch/lock-bound disposition in security/project015.openvex.json.
-# These legacy scanner ignores remain time-limited; they do not validate a
-# different graph, an unpatched installation, or the running devcontainer.
-# Expiry: 2026-12-12 (renewed 2026-09-12 on the 90-day cadence after live
-# OSV/npm revalidation — still no fixed upstream release; record at
-# docs/security-remediation/image-size-revalidation-2026-09-12.md).
-# Revalidate the bound mitigation before changing policy.
-[[IgnoredVulns]]
-id = "GHSA-5p2g-fcmc-qvqq"
-ignoreUntil = 2026-12-12
-reason = "image-size 1.2.1: local pnpm patch; see security/project015.openvex.json and source-security regressions; renewed 2026-09-12 (revalidated, still unfixable upstream)"
-
-[[IgnoredVulns]]
-id = "GHSA-w3rx-r6r6-pgpr"
-ignoreUntil = 2026-12-12
-reason = "image-size 1.2.1: local pnpm patch; see security/project015.openvex.json and source-security regressions; renewed 2026-09-12 (revalidated, still unfixable upstream)"
+# No vulnerability ignores. The former image-size exceptions were retired
+# after the upstream 2.0.3 upgrade and installed-requester/orphan proof.
+# Exact source evidence: security/dependency-change-image-size-20261208.json.

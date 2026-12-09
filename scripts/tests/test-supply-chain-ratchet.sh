@@ -12,8 +12,8 @@
 #     absent/unreadable target file. Never green-on-vacuous: a declared decay
 #     completing is not vacuity, and the terminal state is named, never forced.
 # (b) minimumReleaseAge: 10080 intact; build allowlist minimal (esbuild only);
-# 1.4 patch overrides preserved; image-size halves consistent (exact ignoreUntil
-# + REMOVE marker), unexpired.
+# 1.4 patch overrides preserved; fixed image-size requester graph and retired
+# audit/OSV exceptions stay absent. Registry verification remains a separate gate.
 # Hermetic arms (amendment): the same gate_a code the live scan uses runs against
 # fixtures — committed, time-independent ones (terminal-empty / block-missing /
 # unparseable) plus run-time-generated ones for the date-dependent cases: a
@@ -176,16 +176,51 @@ for ov in '"brace-expansion@>=4.0.0 <5.0.12": 5.0.12' '"csv-parse@>=6.0.0 <7.0.2
   grep -qF "$ov" "$WS" || fail "supply-chain patch override removed or altered: $ov"
 done
 
-# (b4) image-size halves consistent (exact line form), dated, unexpired.
-grep -q 'GHSA-5p2g-fcmc-qvqq' "$WS" || fail "audit half missing GHSA-5p2g-fcmc-qvqq"
-grep -q 'GHSA-w3rx-r6r6-pgpr' "$WS" || fail "audit half missing GHSA-w3rx-r6r6-pgpr"
-grep -qF 'REMOVE 2026-12-12' "$WS" || fail "auditConfig half lacks REMOVE 2026-12-12 marker"
-grep -qF 'ignoreUntil = 2026-12-12' osv-scanner.toml \
-  || fail "osv-scanner.toml half drifted from exact 'ignoreUntil = 2026-12-12'"
-# Expiry-instant granularity: OSV ignoreUntil is calendar-day granular; the test
-# checks the same day boundary — halves flip together on 2026-12-12 (skew recorded
-# in the story report info-note 4; renewed 2026-09-12).
-[ "$(date -u +%Y-%m-%d)" '<' "2026-12-12" ] || fail "image-size allowlist EXPIRED at/after 2026-12-12 without re-validation"
+# (b4) Both retired ignores stay absent because the exact requester now selects
+# upstream-fixed 2.0.3. Parse configuration rather than searching comments. This
+# is an offline graph/exception contract, not a fresh registry/advisory result.
+gate_b4() {
+  node - "$1" "$2" "$3" <<'NODEEOF'
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {spawnSync} = require('node:child_process');
+const yaml = require('./node_modules/.pnpm/js-yaml@4.3.2/node_modules/js-yaml');
+try {
+  const policy = yaml.load(fs.readFileSync(process.argv[2], 'utf8'));
+  const lock = yaml.load(fs.readFileSync(process.argv[3], 'utf8'));
+  const osv = spawnSync('python3', ['-c', 'import json,sys,tomllib; print(json.dumps(tomllib.load(open(sys.argv[1], "rb"))))', process.argv[4]], {encoding: 'utf8'});
+  assert.ifError(osv.error);
+  assert.equal(osv.status, 0, 'OSV-CONFIG-UNREADABLE');
+  assert.deepEqual(policy.auditConfig ?? {}, {}, 'PNPM-AUDIT-EXCEPTIONS');
+  assert.deepEqual(JSON.parse(osv.stdout).IgnoredVulns ?? [], [], 'OSV-EXCEPTIONS');
+  assert.equal(policy.overrides['metro@0.84.4>image-size'], '2.0.3', 'FIXED-POLICY-REQUESTER');
+  assert.equal(lock.overrides['metro@0.84.4>image-size'], '2.0.3', 'FIXED-LOCK-REQUESTER');
+  assert.deepEqual(Object.keys(lock.packages).filter(key => key.startsWith('image-size@')), ['image-size@2.0.3'], 'FIXED-PACKAGE-CENSUS');
+  assert.deepEqual(Object.keys(lock.snapshots).filter(key => key.startsWith('image-size@')), ['image-size@2.0.3'], 'FIXED-SNAPSHOT-CENSUS');
+  assert.equal(lock.packages['image-size@2.0.3'].resolution.integrity, 'sha512-9BJAtVCBth+76NwqnEfWr3PiRnYhbquk6K/USuQ1GQajz5NgLzO7tNsnoNjHfO7LuftgkBf+CCH6j28hjMbIYQ==', 'FIXED-INTEGRITY');
+  const patch = '7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434';
+  assert.equal(policy.patchedDependencies['metro@0.84.4'], 'patches/metro-0.84.4.patch', 'FIXED-CALLER-PATCH-PATH');
+  assert.equal(lock.patchedDependencies['metro@0.84.4'], patch, 'FIXED-CALLER-PATCH');
+  assert.ok(!Object.keys(policy.patchedDependencies ?? {}).some(key => key.startsWith('image-size@')), 'RETIRED-PARSER-PATCH');
+  assert.ok(!Object.keys(lock.patchedDependencies ?? {}).some(key => key.startsWith('image-size@')), 'RETIRED-LOCK-PATCH');
+  let edges = 0;
+  for (const [requester, snapshot] of Object.entries(lock.snapshots)) {
+    for (const section of ['dependencies', 'optionalDependencies']) {
+      if (!Object.hasOwn(snapshot[section] ?? {}, 'image-size')) continue;
+      assert.ok(requester.startsWith(`metro@0.84.4(patch_hash=${patch})`), 'FIXED-REQUESTER-SCOPE');
+      assert.equal(snapshot[section]['image-size'], '2.0.3', 'FIXED-REQUESTER-VERSION');
+      edges++;
+    }
+  }
+  assert.equal(edges, 1, 'FIXED-REQUESTER-COUNT');
+  console.log(`fixed-image-size:2.0.3 requesters:${edges} pnpm-audit-exceptions:0 osv-exceptions:0`);
+} catch (error) {
+  console.error(`FAIL [S5 fixed image-size]: ${error.message}`);
+  process.exitCode = 1;
+}
+NODEEOF
+}
+gate_b4 "$WS" pnpm-lock.yaml osv-scanner.toml
 
 # --- Hermetic arms: the amended block-state discrimination ----------------------
 # The SAME gate_a code the live scan used, run against fixtures, proves both
@@ -210,7 +245,19 @@ arm_fixture() { # <case-dir> <expect-rc> <needle>
 # time with computed future dates (one date-form, one timestamp-form stamp, both
 # forms live) — a committed fixed date would rot into a stale-red later.
 ARMTMP="$(mktemp -d)"
-trap 'rm -rf "$ARMTMP"' EXIT
+cleanup() {
+  local status=$?
+  trap - EXIT INT TERM HUP
+  if ! rm -rf -- "$ARMTMP" || [ -e "$ARMTMP" ]; then
+    echo "FAIL [$TEST_NAME]: RATCHET-FIXTURE-CLEANUP" >&2
+    status=1
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 LIVE_DATE="$(date -u -d '+30 days' +%Y-%m-%d)"
 LIVE_TS="$(date -u -d '+30 days' +%Y-%m-%dT%H:%MZ)"
 printf 'minimumReleaseAge: 10080\nminimumReleaseAgeExclude:\n  - fixture-alpha@1.0.0 # remove after %s\n  - fixture-beta@2.0.1 # remove after %s\n' "$LIVE_DATE" "$LIVE_TS" > "$ARMTMP/clean.yaml"
@@ -238,8 +285,39 @@ arm_fixture ratchet-block-missing 1 "block missing/absent"
 # block:present + items=0 and false-green — it proves the amendment discriminates.
 arm_fixture ratchet-unparseable 1 "block unparseable"
 
+# Four benign configuration counterfactuals exercise the same b4 function. No
+# parser payloads, installs, registry calls or repository mutations are involved.
+node - "$ARMTMP" <<'NODEEOF'
+const fs = require('node:fs');
+const path = require('node:path');
+const yaml = require('./node_modules/.pnpm/js-yaml@4.3.2/node_modules/js-yaml');
+for (const mode of ['old-graph', 'requester', 'pnpm-exception', 'osv-exception']) {
+  const directory = path.join(process.argv[2], mode);
+  fs.mkdirSync(directory);
+  const policy = yaml.load(fs.readFileSync('pnpm-workspace.yaml', 'utf8'));
+  const lock = yaml.load(fs.readFileSync('pnpm-lock.yaml', 'utf8'));
+  let osv = fs.readFileSync('osv-scanner.toml', 'utf8');
+  if (mode === 'old-graph') lock.packages['image-size@1.2.1'] = {};
+  if (mode === 'requester') lock.snapshots['fictional-requester@1.0.0'] = {dependencies: {'image-size': '2.0.3'}};
+  if (mode === 'pnpm-exception') policy.auditConfig = {ignoreCves: ['FIXTURE-EXCEPTION']};
+  if (mode === 'osv-exception') osv += '\n[[IgnoredVulns]]\nid = "FIXTURE-EXCEPTION"\n';
+  fs.writeFileSync(path.join(directory, 'policy.yaml'), JSON.stringify(policy));
+  fs.writeFileSync(path.join(directory, 'lock.yaml'), JSON.stringify(lock));
+  fs.writeFileSync(path.join(directory, 'osv.toml'), osv);
+}
+NODEEOF
+for pair in 'old-graph:FIXED-PACKAGE-CENSUS' 'requester:FIXED-REQUESTER-SCOPE' 'pnpm-exception:PNPM-AUDIT-EXCEPTIONS' 'osv-exception:OSV-EXCEPTIONS'; do
+  mode="${pair%%:*}"; needle="${pair#*:}"; fixture="$ARMTMP/$mode"
+  rc=0
+  out="$(gate_b4 "$fixture/policy.yaml" "$fixture/lock.yaml" "$fixture/osv.toml" 2>&1)" || rc=$?
+  [ "$rc" -eq 1 ] || fail "b4 arm $mode expected rc=1, got rc=$rc"
+  [[ "$out" == *"$needle"* ]] || fail "b4 arm $mode missing named invariant $needle"
+  echo "arm b4 $mode: rc=1 invariant:$needle"
+done
+echo "arms-attempted=10 arms-failed=0 (live fixed graph + five expiry/parity/block fixtures + four graph/exception counterfactuals)"
+
 if [ "$RATCHET_STATE" = "terminal-empty" ]; then
-  echo "PASS [$TEST_NAME]: minimumReleaseAgeExclude: terminal-empty (decay complete) — ratchet idle — the decay list is exhausted per its documented plan (\"decays to EMPTY\"); the 7-day cooling period governs every package with no exceptions. (10080 cooling intact; allowlist minimal; overrides preserved; image-size halves dated & unexpired)"
+  echo "PASS [$TEST_NAME]: minimumReleaseAgeExclude: terminal-empty (decay complete) — ratchet idle — the decay list is exhausted per its documented plan (\"decays to EMPTY\"); the 7-day cooling period governs every package with no exceptions. (10080 cooling intact; allowlist minimal; overrides preserved; fixed image-size graph; retired ignores absent)"
 else
-  echo "PASS [$TEST_NAME]: exclusions all dated, none stale; 10080 cooling intact; allowlist minimal; overrides preserved; image-size halves dated & unexpired"
+  echo "PASS [$TEST_NAME]: exclusions all dated, none stale; 10080 cooling intact; allowlist minimal; overrides preserved; fixed image-size graph; retired ignores absent"
 fi
