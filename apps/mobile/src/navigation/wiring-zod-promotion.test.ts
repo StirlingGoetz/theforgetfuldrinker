@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -13,9 +14,25 @@ import { test } from "node:test";
 // first wave — before the taxonomy modules that import it).
 
 const REPO = join(import.meta.dirname, "../../../.."); // worktree root
-const PINNED_ZOD_VERSION = "4.6.5"; // exact workspace promotion; the baseline Expo CLI retains zod 3.25.76
+const HISTORICAL_PROMOTION_VERSION = "4.6.5"; // Wave B promotion; historical receipts remain immutable
 
 test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-resolved version; frozen install green; the workspace zod line is single", () => {
+	// Current maintenance advances the promoted line through its approved receipt,
+	// bound to the complete current lock; it does not rewrite the Wave B promotion.
+	const receipt = JSON.parse(
+		readFileSync(join(REPO, "security/dependency-change-dependency-high-dec09.json"), "utf8"),
+	) as {
+		candidateLockSha256: string;
+		allowedPolicyDelta: { directPins: Record<string, { zod: string }> };
+		packages: { name: string; from: string; to: string }[];
+	};
+	const PINNED_ZOD_VERSION = receipt.allowedPolicyDelta.directPins["packages/validation/package.json"]?.zod;
+	assert.ok(PINNED_ZOD_VERSION, "X1: current receipt must explicitly pin validation's promoted Zod line");
+	assert.deepEqual(
+		receipt.packages.filter(({ name }) => name === "zod").map(({ from, to }) => ({ from, to })),
+		[{ from: HISTORICAL_PROMOTION_VERSION, to: PINNED_ZOD_VERSION }],
+		"X1: current receipt must bind exactly one Zod transition from the historical promotion to its direct pin",
+	);
 	// (a) declaration + exact pinned version — NAMED RED at baseline.
 	const pkg = JSON.parse(readFileSync(join(REPO, "packages/validation/package.json"), "utf8")) as {
 		dependencies?: Record<string, string>;
@@ -37,9 +54,15 @@ test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-r
 	// during this upgrade; the strongest available form of D-25-1's "no
 	// re-resolution surprise on the promoted line" intent is an EXACT resolved-set
 	// assertion plus requester attribution, so any stray zod major (a 4.x other than
-	// the pinned 4.6.5, or a new 5.x) still fails closed.
-	const lock = readFileSync(join(REPO, "pnpm-lock.yaml"), "utf8");
+	// the receipt-pinned current version, or a new 5.x) still fails closed.
+	const lockBytes = readFileSync(join(REPO, "pnpm-lock.yaml"));
+	const lock = lockBytes.toString("utf8");
 	assert.ok(lock.length > 0, "X1: pnpm-lock.yaml haystack non-empty guard (three-guard #a)");
+	assert.equal(
+		createHash("sha256").update(lockBytes).digest("hex"),
+		receipt.candidateLockSha256,
+		"X1: complete current lock must match the approved dependency-maintenance receipt",
+	);
 	const EXPECTED_TRANSITIVE_ZOD_VERSION = "3.25.76";
 	const ZOD_TRANSITIVE_REQUESTER = "@expo/cli@57.0.14"; // exact resolved requester id (name@version)
 	const versions = new Set([...lock.matchAll(/^ {2}zod@([^\s:+]+)(?::)/gm)].map((m) => m[1] ?? ""));

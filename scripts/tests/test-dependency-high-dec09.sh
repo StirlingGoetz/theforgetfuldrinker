@@ -2,6 +2,9 @@
 # Called through scripts/dev/lib-filter.sh run_capped. Ordinary fixtures only.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+if [[ ${1:-} == "$ROOT" ]]; then
+  shift
+fi
 DEPENDENCY_HIGH_DEC09_TMP="$(mktemp -d "${TMPDIR:-/tmp}/dependency-high-dec09.XXXXXXXX")"
 export DEPENDENCY_HIGH_DEC09_TMP
 export IMAGE_SIZE_METRO_TMP="$DEPENDENCY_HIGH_DEC09_TMP"
