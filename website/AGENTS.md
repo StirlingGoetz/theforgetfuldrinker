@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Owns the dependency-free static public website source for the dedicated `gh-pages` GitHub Pages deployment: a product introduction landing page and a hosted privacy page that mirrors the mobile app's policy. The owner approved website publication and the necessary managed Pages deployment on 10 December 2026; this does not authorize an app-store release or audience expansion.
+Owns the dependency-free static public website source for the dedicated `gh-pages` GitHub Pages deployment: a product introduction landing page and a hosted privacy page that mirrors the mobile app's policy. The owner approved website publication and any necessary managed Pages deployment on 10 December 2026. GitHub serves this public repository's `gh-pages` root through its legacy branch-source mechanism, with no repository workflow or ordinary Actions enablement. This does not authorize an app-store release or audience expansion.
 
 ## Ownership
 
@@ -24,7 +24,7 @@ Owns the dependency-free static public website source for the dedicated `gh-page
 - The gate fails closed on missing files, broken local targets (including quoted, unquoted and empty target attributes), prohibited resources, policy drift, missing disclosures and asset drift. Policy diagnostics report block/key metadata and symbolic CONTACT-1 only; actual/expected text never enters output.
 - A separate supervisor owns scratch before copying/scanning, awaits construction and worker exit, and restores it on green, red, INT, TERM and HUP. Cleanup failure is named RED. Bounded descriptor writes preserve child diagnostics; output failure also stays RED without bypassing teardown. No cleanup claim covers uncatchable termination.
 - Focused skip-link text retains the --on-accent/--accent pair even while hovered; both pages keep their shared stylesheet, focus outline and #main activation target.
-- The owner authorized this publication and its necessary managed Pages deployment on 10 December 2026; ordinary Actions remain disabled. The checklist maps exactly five source files relative to `website/` into the `gh-pages` branch root. Automatic redeployment is not configured.
+- The owner authorized this publication on 10 December 2026; ordinary Actions remain disabled. The checklist maps exactly five source files relative to `website/` into the `gh-pages` branch root. Repository `docs/` and contracts stay on `main`; subsequent site changes need a fresh copy and verification before pushing `gh-pages`.
 
 ## Work Guidance
 

@@ -222,8 +222,8 @@ function localLayout(root, home) {
 	);
 	requireProof(
 		checklist.includes("explicitly approved public repository visibility and GitHub Pages publication") &&
-			checklist.includes("the necessary managed deployment") &&
-			checklist.includes("managed Pages deployment") &&
+			checklist.includes("necessary managed-deployment permission") &&
+			checklist.includes("legacy branch-source mechanism") &&
 			checklist.includes("branch root (`/`)"),
 		"recorded owner publication permission and branch-root source",
 	);

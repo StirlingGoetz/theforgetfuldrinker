@@ -89,7 +89,11 @@ API_JSON="$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" | curl -sf -
 unset TOKEN CRED
 printf '%s' "$API_JSON" | grep -q '"full_name": *"StirlingGoetz/theforgetfuldrinker"' \
   || fail "remote repo full_name mismatch"
-printf '%s' "$API_JSON" | grep -q '"private": *true' \
-  || fail "remote repo is not private"
+# The owner explicitly approved public repository visibility on 2026-12-10.
+# Require that approved remote state rather than allowing either visibility silently.
+printf '%s' "$API_JSON" | grep -q '"private": *false' \
+  || fail "remote repo is unexpectedly private; owner-approved public visibility is not in force"
+printf '%s' "$API_JSON" | grep -q '"visibility": *"public"' \
+  || fail "remote repo visibility is not public"
 
-echo "PASS [$TEST_NAME]: state $state — non-interactive auth, no persisted token outside the sanctioned channel, remote exists and is private"
+echo "PASS [$TEST_NAME]: state $state — non-interactive auth, no persisted token outside the sanctioned channel, remote exists with owner-approved public visibility"

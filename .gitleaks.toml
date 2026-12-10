@@ -19,8 +19,8 @@ title = "theforgetfuldrinker gitleaks config (secrets + PII)"
 #     tree is scanned normally
 #   - two exact deleted WDS paths: generated installer fixtures with synthetic role emails
 #   - _bmad/_config/files-manifest.csv: installer-generated hash manifest (hex false-positives)
-#   - CONTACT-1: five exact authorized paths, including the prepared website privacy page;
-#     both the exact root path and the entire match are required
+#   - CONTACT-1: six exact authorized paths, including the website privacy page and its
+#     dedicated publication-branch copy; both the exact root path and entire match are required
 # Residual documented evasion: a determined author with local control can always bypass
 # client-side gates (--no-verify, hand-forged files); the compensating control is the
 # CI full-history scan + PR review gate (see docs/repo-setup.md §3).
@@ -88,7 +88,7 @@ regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]+\.[a-zA-Z]{1,}'''
   ]
 
 
-  # CONTACT-1: public authorized fixture and the four approved product/site surfaces.
+  # CONTACT-1: public authorized fixture plus five approved product/site/publication surfaces.
   # Both the exact root path and the entire match are required.
   [[rules.allowlists]]
   condition = "AND"
@@ -97,7 +97,9 @@ regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]+\.[a-zA-Z]{1,}'''
       '''^apps/mobile/app/settings\.tsx$''',
       '''^apps/mobile/src/strings/en\.ts$''',
       '''^docs/privacy-policy\.md$''',
-      '''^website/privacy/index\.html$''']
+      '''^website/privacy/index\.html$''',
+      # The exact approved hosted policy file on the gh-pages branch root.
+      '''^privacy/index\.html$''']
   regexes = ['''^stirling\.dev@outlook\.com$''']
 
 # --- Homoglyph-domain evasion: any non-ASCII byte inside the domain side of an
