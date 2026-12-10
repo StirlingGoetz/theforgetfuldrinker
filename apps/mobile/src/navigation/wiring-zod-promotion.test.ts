@@ -26,8 +26,12 @@ test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-r
 		allowedPolicyDelta: { directPins: Record<string, { zod: string }> };
 		packages: { name: string; from: string; to: string }[];
 	};
-	const PINNED_ZOD_VERSION = receipt.allowedPolicyDelta.directPins["packages/validation/package.json"]?.zod;
-	assert.ok(PINNED_ZOD_VERSION, "X1: current receipt must explicitly pin validation's promoted Zod line");
+	const PINNED_ZOD_VERSION =
+		receipt.allowedPolicyDelta.directPins["packages/validation/package.json"]?.zod;
+	assert.ok(
+		PINNED_ZOD_VERSION,
+		"X1: current receipt must explicitly pin validation's promoted Zod line",
+	);
 	assert.deepEqual(
 		receipt.packages.filter(({ name }) => name === "zod").map(({ from, to }) => ({ from, to })),
 		[{ from: HISTORICAL_PROMOTION_VERSION, to: PINNED_ZOD_VERSION }],
