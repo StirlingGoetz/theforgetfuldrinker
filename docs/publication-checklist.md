@@ -1,6 +1,6 @@
 # Public website publication checklist
 
-This checklist covers repeatable source and hosting verification. On 10 December 2026 the owner explicitly approved public repository visibility and GitHub Pages publication, including the required managed Pages deployment run. The app remains in private beta; this website approval grants no future deployment, store release or app-audience expansion.
+This checklist covers repeatable source and hosting verification. On 10 December 2026 the owner explicitly approved public repository visibility and GitHub Pages publication, with the necessary managed-deployment permission if required by the chosen hosting mechanism. The app remains in private beta; this website approval grants no unrelated deployment, store release or app-audience expansion.
 
 ## 1. Preconditions
 
@@ -24,7 +24,7 @@ This checklist covers repeatable source and hosting verification. On 10 December
 
 ## 3. Repository and hosting settings
 
-- The owner approved GitHub Pages and its necessary managed deployment on 10 December 2026. Use the dedicated `gh-pages` branch with branch root (`/`) as the publishing source. Never publish from `main`. Hosting eligibility is satisfied by the now-public repository; the GitHub tier is unchanged.
+- The owner approved GitHub Pages and any necessary managed deployment on 10 December 2026. Use the dedicated `gh-pages` branch with branch root (`/`) as the publishing source. Never publish from `main`. Hosting eligibility is satisfied by the public repository; the GitHub tier is unchanged. The observed deployment used GitHub's legacy branch-source mechanism with `build_type=legacy`, HTTPS enforced and no repository workflow added.
 - Ordinary hosted Actions stay disabled under the existing pause. Do not register repository workflows or infer any broader hosted-run, app-release or later-deployment authorization from this website publication.
 
 ## 4. Copy only the explicit website payload
@@ -45,8 +45,8 @@ Exclude `website/AGENTS.md`, all `docs/`, `_bmad-output/`, evidence, fixtures, s
 
 ## 5. Verify after an approved publication
 
-- Expected landing URL: `https://stirlinggoetz.github.io/theforgetfuldrinker/`
-- Expected privacy URL: `https://stirlinggoetz.github.io/theforgetfuldrinker/privacy/`
+- Landing URL: `https://stirlinggoetz.github.io/theforgetfuldrinker/`
+- Privacy URL: `https://stirlinggoetz.github.io/theforgetfuldrinker/privacy/`
 - Confirm HTTPS, readable narrow and wide layouts, keyboard focus, working local links, no horizontal overflow and no external requests.
 - Confirm the complete app policy still appears in order, with operator, effective/update dates and GitHub Pages visitor-IP logging clearly separate.
 - Re-run the website gate against the published source and record the result.

@@ -23,7 +23,7 @@ for hook in pre-commit pre-merge-commit prepare-commit-msg secret-pii-gate.sh; d
   [ -x ".githooks/$hook" ] || fail ".githooks/$hook missing or not executable"
 done
 [ "$(git remote get-url origin 2>/dev/null || true)" = "https://github.com/StirlingGoetz/theforgetfuldrinker.git" ] \
-  || fail "remote 'origin' is not wired to the private repo (got: $(git remote get-url origin 2>/dev/null || echo '<none>'))"
+  || fail "remote 'origin' is not wired to the owner-approved public repo (got: $(git remote get-url origin 2>/dev/null || echo '<none>'))"
 git rev-parse -q --verify HEAD >/dev/null || fail "no initial commit exists"
 
 # .gitignore mandated patterns (RN/Expo/pnpm/Node + secret + credential-material)
