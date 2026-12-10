@@ -221,11 +221,11 @@ function localLayout(root, home) {
 		"five exact payload-root mappings",
 	);
 	requireProof(
-		checklist.includes("separate explicit owner permission") &&
-			checklist.includes("deployment is on HOLD") &&
-			checklist.includes("managed Actions deployment") &&
+		checklist.includes("explicitly approved public repository visibility and GitHub Pages publication") &&
+			checklist.includes("the necessary managed deployment") &&
+			checklist.includes("managed Pages deployment") &&
 			checklist.includes("branch root (`/`)"),
-		"separate managed-run hold and branch-root source",
+		"recorded owner publication permission and branch-root source",
 	);
 	const stage = path.join(home, "layout");
 	for (const rel of expected) {
@@ -262,7 +262,7 @@ function localLayout(root, home) {
 		}
 	}
 	requireProof(links > 0, "staging links non-vacuous");
-	proof(`five exact branch-root destinations; local targets=${links}; hosting hold retained`);
+	proof(`five exact branch-root destinations; local targets=${links}`);
 }
 
 async function regressions(root, home) {
