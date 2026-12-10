@@ -66,12 +66,11 @@ const POLICY_KEYS = [
 ];
 const REQUIRED_DISCLOSURES = [
 	["operator", "Stirling Goetz"],
-	["prepared date", "Prepared 6 December 2026"],
-	["effective date", "Effective on publication"],
-	["last-updated date", "Last updated 6 December 2026"],
+	["effective date", "Effective 10 December 2026"],
+	["last-updated date", "Last updated 10 December 2026"],
 	["GitHub Pages visitor-IP logging", "visitor IP addresses"],
 ];
-const REQUIRED_CLAIM_NEGATIVES = ["not publicly released", "not yet live"];
+const REQUIRED_CLAIM_NEGATIVES = ["not publicly released"];
 const REQUIRED_CHECKLIST_TOKENS = [
 	"open issues",
 	"review",
@@ -834,7 +833,7 @@ async function fixtureCase(realRoot, label, mutate, expected) {
 			c.linksChecked > 0 &&
 			c.anchorsChecked > 0 &&
 			c.policyBlocksChecked === 18 &&
-			c.disclosuresChecked === 5 &&
+			c.disclosuresChecked === REQUIRED_DISCLOSURES.length &&
 			c.assetsChecked === 1;
 		const acceptedForms =
 			label !== "accepted-target-forms" || (c.linksChecked === 18 && c.anchorsChecked === 5);

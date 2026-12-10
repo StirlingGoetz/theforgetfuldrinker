@@ -1,17 +1,16 @@
-# Publication checklist — prepared public website
+# Public website publication checklist
 
-This checklist is preparation only. It does not authorize publication, enable GitHub Pages, change repository visibility or make any launch claim. Publication requires an explicit owner decision.
+This checklist covers repeatable source and hosting verification. On 10 December 2026 the owner explicitly approved public repository visibility and GitHub Pages publication, including the required managed Pages deployment run. The app remains in private beta; this website approval grants no future deployment, store release or app-audience expansion.
 
 ## 1. Preconditions
 
-- Record explicit owner approval for publication.
-- Decide repository visibility separately; publishing the website does not require or authorize changing visibility.
-- Keep the owner-approved GitHub Actions pause unchanged. Do not add workflows or enable hosted runs. GitHub Pages deployment is on HOLD while this pause applies, including branch-source deployment with `.nojekyll`. Publication approval alone does not authorize the managed deployment run; obtain separate explicit owner permission for that run or an owner-approved alternative hosting plan.
+- For this publication, the owner approved public repository visibility, GitHub Pages and the required managed deployment run on 10 December 2026. Repository visibility is now public.
+- Preserve the owner-approved GitHub Actions pause for ordinary CI: keep repository Actions disabled, add no workflow definitions, and do not enable other hosted runs. The owner's explicit Pages instruction authorizes the necessary managed deployment only; branch-source `.nojekyll` remains excluded code rather than a bypass.
 - Do not rewrite history, change the GitHub tier, add an open-source license or add analytics, advertising, forms, trackers or third-party fonts.
 - Confirm the default-copyright decision remains in force for original project material.
 - Confirm the public feature list reflects actual app behavior and platform-neutral product wording, with no unsupported platform, release or availability claim.
 - Confirm the policy dates and operator details are current, that both pages consume `website/styles.css`, and that the app policy text still matches `docs/privacy-policy.md`.
-- If publishing this website, replace its prepared/not-yet-live status and `Effective on publication` wording with the actual publication state and date, updating the page, website gate, `website/AGENTS.md` and `docs/privacy-claims.md` together. Do not present this website publication as an Android public release while the app remains in private beta.
+- Keep publication state and effective/update dates truthful in the pages, website gate, `website/AGENTS.md`, root `AGENTS.md` and `docs/privacy-claims.md`. Do not present this website publication as an app-store public release while the app remains in private beta.
 
 ## 2. Required review before publication
 
@@ -25,9 +24,8 @@ This checklist is preparation only. It does not authorize publication, enable Gi
 
 ## 3. Repository and hosting settings
 
-- Do not enable GitHub Pages, change repository visibility or alter the GitHub tier before the owner decision.
-- After publication approval AND separate explicit owner permission for the necessary managed Actions deployment run, use a dedicated `gh-pages` branch with the branch root (`/`) as the Pages publishing source. Never publish from `main`. Confirm hosting eligibility separately without changing visibility or tier.
-- Manual branch copying and `.nojekyll` do not avoid GitHub Pages' managed Actions deployment. Keep deployment on HOLD until the separate permission is recorded; do not enable hosted runs or change settings during preparation.
+- The owner approved GitHub Pages and its necessary managed deployment on 10 December 2026. Use the dedicated `gh-pages` branch with branch root (`/`) as the publishing source. Never publish from `main`. Hosting eligibility is satisfied by the now-public repository; the GitHub tier is unchanged.
+- Ordinary hosted Actions stay disabled under the existing pause. Do not register repository workflows or infer any broader hosted-run, app-release or later-deployment authorization from this website publication.
 
 ## 4. Copy only the explicit website payload
 
