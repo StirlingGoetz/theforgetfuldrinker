@@ -1259,7 +1259,7 @@
 	},
 	"qualificationBoundary": "No new vulnerability disposition, suppression, hosted rescan, scanner, native, signed-artifact, performance or release qualification. Original OpenVEX statement/qualification provenance remains unchanged. Private evidence paths and hosted alert mappings remain private.",
 	"sourceBindings": {
-		"AGENTS.md": "e068f1c18e7655d2b8be2947744cc8dabd0a44d84205f823070ff03ff25d8237",
+		"AGENTS.md": "96bad7f9821714d127afa185138b5c8770de5f82464d7283a29be9e5d96a43cb",
 		"_bmad-output/implementation-artifacts/dependency-high-dec09.md": "da94446d898e2f6fa900cdf66090379ab7c0417d37affb90fd79a4b13f08d49d",
 		"_bmad-output/test-artifacts/test-design/test-design-story-dependency-high-dec09.md": "77f217e582d0f714121d66f5b988a30b2bbf7dde220fe0145a4501ee5f8b6146",
 		"apps/mobile/THIRD_PARTY_NOTICES.md": "b1095bb491d2957c32bff07dcfcbcbbf492bc3c6403eccf3435838b6fe529f66",
