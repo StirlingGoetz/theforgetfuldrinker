@@ -34,3 +34,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/8-3-create-a-signed-android-store-build-with-durable-update-iden.md`
   summary: Group the existing source-security regression cases under a named suite in future maintenance (tea-m4-security-regression-ungrouped; MEDIUM, pre-existing, nonblocking).
   evidence: Story 8.3 quality packet `9bd329b5ad2eea4e832e4905b88a8a9450c969c6fecab6b189ec652f136f471a`, frozen source `04a3521064cab03cba3b943bf0bb7dd828dd0ae7`, and root consolidated-obligations.json retain severity MEDIUM, origin pre-existing and blocking false. The ungrouped organization predates Story 8.3; the file comment and OpenVEX v14-to-v15 metadata expectations did change. This advisory does not authorize restructuring `scripts/tests/source-security-regression.test.cjs` in this repair.
+- source_spec: `_bmad-output/implementation-artifacts/spec-delete-logged-pour.md`
+  summary: AGENTS.md entry-detail exit contract says "ALL FIVE back sites" but enumerates four (off-by-one carried from the prior THREE-vs-FOUR text).
+  evidence: Review finding (blind #10, triage row 10); fix edits AGENTS.md (agent-context file) → defer per routing; correct during the closeout DOX pass.
+- source_spec: `_bmad-output/implementation-artifacts/spec-delete-logged-pour.md`
+  summary: AGENTS.md has a double blank line before "## Share flow contract" introduced by the delete-logged-pour hunk.
+  evidence: Review finding (blind #11, triage row 11); fix edits AGENTS.md → defer per routing; remove in the closeout DOX pass.
+- source_spec: `_bmad-output/implementation-artifacts/spec-delete-logged-pour.md`
+  summary: AGENTS.md 7.2 emission-seams bullet still says log/new.tsx + entry/[id]/edit.tsx are the auto-snapshot adapter's "ONLY consumers" while entry/[id].tsx is now a third per-mount consumer.
+  evidence: Review finding (verification-gap Other, triage row 25); fix edits AGENTS.md → defer per routing; update in the closeout DOX pass.
+- source_spec: `_bmad-output/planning-artifacts/google-play-product-requirements-compliance-20261210.md`
+  summary: HELD — analyze the app against the new Google Play Product Requirements (memory P90 anonymous RSS/swap and bitmap; DEX over 10 MB requiring at least 25% optimization/shrinking/obfuscation coverage by 2027-02-15) and the government-seals Deceptive Behavior clarification.
+  evidence: User instruction 2026-12-10: record the need and wait for exactly "Ready" before starting because other work in progress must finish first. The record owns the received notice, product context, analysis scope, constraints and deliverable; no analysis has started and no compliance claim exists.
