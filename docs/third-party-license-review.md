@@ -1,14 +1,16 @@
 # Third-party license and proprietary-distribution review
 
-Reviewed 6 December 2026 against the checked-in mobile package manifest, the installed production-dependency graph for that manifest, `THIRD_PARTY_NOTICES.md`, the new `apps/mobile/THIRD_PARTY_NOTICES.md`, the bundled flavor data and local native-module sources. The follow-up added the missing JavaScript notices and verified the specifically identified native-library notices. A 10 December 2026 pass re-derived the graph from the current lockfile, reconciled all 52 declared-only identities against upstream source or embedded package text, resolved the `lightningcss` build-only question and re-inspected the SQLCipher/OpenSSL/DoubleConversion inputs; its evidence is recorded in [third-party-license-reconciliation-20261210.md](third-party-license-reconciliation-20261210.md).
+Reviewed 6 December 2026 against the checked-in mobile package manifest, the installed production-dependency graph for that manifest, `THIRD_PARTY_NOTICES.md`, the new `apps/mobile/THIRD_PARTY_NOTICES.md`, the bundled flavor data and local native-module sources. The follow-up added the missing JavaScript notices and verified the specifically identified native-library notices. A 10 December 2026 pass re-derived the graph from the current lockfile, reconciled all 52 declared-only identities against upstream source or embedded package text, resolved the `lightningcss` build-only question and re-inspected the SQLCipher/OpenSSL/DoubleConversion inputs; its evidence is recorded in [third-party-license-reconciliation-20261210.md](third-party-license-reconciliation-20261210.md). A same-day delivery pass added the in-app notice screen, recorded the owner acceptance for the five no-text packages in [third-party-license-no-text-acceptance-20261210.md](third-party-license-no-text-acceptance-20261210.md), and excluded qualified legal review by owner decision because the project has no counsel.
 
-**Scope and limit:** This is a source-inventory and license-obligation review, not legal advice or a legal clearance. It does not verify the final signed app bundle, its stores, notices rendered inside it, ownership of original contributions, trademark availability or contracts outside this repository. Those points need confirmation before distribution; the final bundle and its notice surfaces must be re-audited whenever dependencies or bundled content change.
+**Scope and limit:** This is a source-inventory and license-obligation review, not legal advice or a legal clearance. It does not verify the final signed app bundle, its stores, ownership of original contributions, trademark availability or contracts outside this repository. The 10 December 2026 delivery pass adds a source-level in-app notice path and a current-build artifact check where recorded; the final signed bundle and its store presentation must still be re-audited whenever dependencies or bundled content change.
 
 ## Conclusion
 
 The reviewed dependency declarations are compatible **in principle** with distributing the app while keeping original project code under default copyright and an all-rights-reserved, non-open-source license. No declared dependency requires the original app as a whole to use an open-source license.
 
-The missing source-level notices identified by the initial review are now supplied in `apps/mobile/THIRD_PARTY_NOTICES.md`. It includes the declared production graph, supplied license/NOTICE texts, explicit license choices and the verified identified native inputs. Fifty-two installed package identities have no standalone license/notice file in their package contents; the document retains their license declarations and package metadata attribution with the applicable standard terms, rather than silently omitting them. The 10 December 2026 pass verified 45 of those 52 against exact-version or default-branch upstream files, license text embedded in the installed package, or a base-project license linked from the installed README; five have no located license text and two show package-metadata drift from the current upstream repository. Those residuals are recorded, not treated as verified terms. Compare the entire app notice against the actual release artifacts before publishing. This is **not a final signed-artifact compliance result**. Retaining attribution, license texts and any required source or change notices is separate from licensing the original app itself.
+The missing source-level notices identified by the initial review are now supplied in `apps/mobile/THIRD_PARTY_NOTICES.md`. It includes the declared production graph, supplied license/NOTICE texts, explicit license choices and the verified identified native inputs. Fifty-two installed package identities have no standalone license/notice file in their package contents; the document retains their license declarations and package metadata attribution with the applicable standard terms, rather than silently omitting them. The 10 December 2026 pass verified 45 of those 52 against exact-version or default-branch upstream files, license text embedded in the installed package, or a base-project license linked from the installed README; five have no located license text and two show package-metadata drift from the current upstream repository. The five no-text identities are now covered by a documented owner acceptance of their published declarations, with the standard fallback terms retained; that is an owner risk decision, not supplier confirmation. Compare the entire app notice against the actual release artifacts before publishing. This is **not a final signed-artifact compliance result**. Retaining attribution, license texts and any required source or change notices is separate from licensing the original app itself.
+
+Qualified legal review is excluded from the release gates by owner decision (2026-12-10) because this project has no legal counsel. That exclusion does not convert this engineering reconciliation into legal clearance, and it does not waive any third-party license term.
 
 ## What the inspected notices cover
 
@@ -54,7 +56,35 @@ No GPL-only, LGPL, AGPL, SSPL or similarly strong network/copyleft declaration a
 - **argparse:** Python-2.0 appears in build tooling, not as a reason to relicense the app.
 - The many MIT/BSD/ISC/Apache components are not “attribution-free.” Their permission allows proprietary licensing of original code, not removal of their own notices.
 
-## Native notices supplied and remaining artifact review
+## In-app notice delivery (2026-12-10)
+
+The app-distribution notice is now reachable inside the app:
+
+- **Settings → ABOUT → Third-party notices →** opens a back-only, scrollable
+  screen. The control is a user-initiated link, not a prompt or telemetry event.
+- `apps/mobile/app/notices.tsx` renders the notice offline. It has no store,
+  network, share, analytics or lifecycle side effects.
+- The delivered source is the exact canonical
+  `apps/mobile/THIRD_PARTY_NOTICES.md`, materialized into
+  `apps/mobile/src/legal/third-party-notices.generated.ts` by
+  `scripts/dev/sync-mobile-third-party-notices-module.mjs`. The Node lane proves
+  byte equality, and `scripts/tests/test-third-party-notice-delivery.sh` fails
+  closed if the module is stale.
+- `apps/mobile/src/legal/notice-markdown.ts` is a display-only projection: it
+  removes the generator's Markdown formatting markers for readability and keeps
+  fenced license and notice line content intact (edge blank lines are trimmed
+  for display). It is not a second legal source.
+
+This resolves the source-level "deliver the notice with the app" step. The
+notice text is now part of the app's JavaScript bundle rather than a
+repository-only document. The 10 December 2026 inspection build confirms the
+compiled APK/AAB bundle contains the complete notice text exactly once and
+compiles the Settings link and `/notices` route; see
+[third-party-license-artifact-inspection-20261210.md](third-party-license-artifact-inspection-20261210.md).
+That build is debug-signed and inspection-only, so a release-identity artifact
+and an on-device check remain separate obligations. Store material may
+additionally point to the in-app screen; no hosted notice URL is required by
+this implementation.
 
 Npm declarations alone do not cover native artifacts. The app notice now includes the following verified inputs, while leaving final bundle reconciliation open:
 
@@ -66,7 +96,7 @@ Npm declarations alone do not cover native artifacts. The app notice now include
 
 These additions do not claim a census of every native object, transitive Maven/CocoaPods artifact or store addition. Compare the final APK/AAB and later iOS archive with the notice file and add any further supplied copyright, license, NOTICE and source-availability notices. The current website has no dependency bundle; this section concerns the mobile app, not the static HTML/CSS payload.
 
-The only available release APK is stale relative to the current candidate: it reports `versionCode 1`/`version 0.0.1` and was built on 2026-11-17, while `apps/mobile/app.json` now declares `versionCode 24`. It is not signed-artifact evidence. It also does not bundle `THIRD_PARTY_NOTICES.md` or the SQLCipher, OpenSSL or DoubleConversion texts; its only license/notice entries are AndroidX `LICENSE.txt` files and an OkHttp `NOTICE`. Delivering the notice with the app or as accompanying store material therefore remains an open release step.
+The previously inspected APK reports `versionCode 1`/`version 0.0.1`, was built on 2026-11-17 and does not bundle the notice texts; it is now stale and is not signed-artifact evidence. The 10 December 2026 inspection build (`versionCode 24`, debug-signed) supersedes it for content review: both its APK and AAB bundles carry the complete canonical notice exactly once, together with the Settings link and `/notices` route. Delivering the notice with the app is therefore closed at source and compiled-bundle level. A release-identity-signed artifact and an on-device screen check remain required before distribution.
 
 ## Bundled flavor content and other non-code material
 
@@ -84,9 +114,9 @@ Short factual descriptors are ordinarily a lower copyright risk than copied pros
 1. Produce the release candidates for every intended platform and resolve the exact bundled JavaScript, native libraries, fonts, images and data.
 2. Compare those resolved artifacts with `apps/mobile/THIRD_PARTY_NOTICES.md`; add anything missing, including copyright attribution, NOTICE files and required change notices. The 52 declared-only fallback entries have now been reconciled at source level in [third-party-license-reconciliation-20261210.md](third-party-license-reconciliation-20261210.md): 45 have located upstream, embedded or README-linked text, five have no located text and two show metadata drift. Preserve the reconciled notice with each release candidate.
 3. Keep the documented MPL and CC BY treatment and BSD/MIT dual-license choices explicit; neither silently exclude them nor publish the whole app under their terms by default. Retain any MPL-covered-file source obligations that apply to shipped material.
-4. Reconcile native AAB/APK and later iOS contents with the notices, especially the OpenSSL POM discrepancy, DoubleConversion podspec discrepancy, SQLCipher/OpenSSL, Hermes and all other React Native support libraries found in those artifacts. The inspected build confirms SQLCipher 4.7.0/SQLite 3.49.1 and 3.50.3, OpenSSL 3.3.2 and the DoubleConversion discrepancy; the current signed candidate remains uninspected.
-5. Make required attribution and licenses available in the distributed app or accompanying distribution material as appropriate to each component.
+4. Reconcile native AAB/APK and later iOS contents with the notices, especially the OpenSSL POM discrepancy, DoubleConversion podspec discrepancy, SQLCipher/OpenSSL, Hermes and all other React Native support libraries found in those artifacts. The inspected build confirms SQLCipher 4.7.0/SQLite 3.49.1 and 3.50.3, OpenSSL 3.3.2 and the DoubleConversion discrepancy; a release-identity-signed candidate remains uninspected.
+5. The source now delivers the full notice inside the app under Settings → ABOUT → Third-party notices, and the 10 December 2026 inspection build confirms the compiled bundle carries the complete text. Confirm the same on a release-identity-signed artifact and that the on-device path opens and reads correctly; store material may also point to it.
 6. Confirm original-code ownership: contributor, contractor, employer or other rights assignments cannot be proved from dependency metadata. Default copyright for original material assumes those rights are secured.
-7. Have qualified counsel review any uncertain flavor-compilation copying, contribution ownership or remaining licensing edge case before commercial or public distribution.
+7. Qualified legal review is excluded by owner decision because the project has no legal counsel. Do not claim legal clearance. Revisit the documented residual questions only if the project scope, dependency set or distribution model materially changes.
 
 Until those artifact-specific checks are completed, describe licensing as **prepared for proprietary distribution but not finally cleared**, not as legally approved.

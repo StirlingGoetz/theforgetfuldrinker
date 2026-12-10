@@ -1472,6 +1472,18 @@ export default function SettingsScreen() {
 					</Text>
 				</Pressable>
 				<Pressable
+					testID="settings-about-notices-link"
+					accessible={true}
+					accessibilityRole="link"
+					accessibilityLabel={strings.settingsAboutNoticesLink}
+					onPress={() => router.push("/notices")}
+					style={styles.aboutFeedbackLink}
+				>
+					<Text accessible={false} style={[styles.aboutFeedbackText, styles.textPrimary]}>
+						{strings.settingsAboutNoticesLink}
+					</Text>
+				</Pressable>
+				<Pressable
 					testID="settings-about-feedback-link"
 					accessible={true}
 					accessibilityRole="link"

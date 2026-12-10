@@ -650,6 +650,7 @@ const ABOUT_PRIVACY_STATEMENT = strings.settingsAboutPrivacyStatement;
 // The arrow is the EXACT U+2192 codepoint (byte-verified against spec L257;
 // the seeded cell carries it — CPIN-7.6a pins the codepoint).
 const FEEDBACK_LABEL = strings.settingsAboutFeedbackLink;
+const NOTICES_LABEL = strings.settingsAboutNoticesLink;
 // R5 W46-1/2 + matcher liveness: admit exactly the new policy link, retain zero-surplus checks.
 const PRIVACY_LABEL = strings.settingsAboutPrivacyLink;
 
@@ -833,14 +834,16 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 		expect(screen.queryByText(ABOUT_SECTION_LABEL)).not.toBeNull();
 		expect(screen.queryByText(ABOUT_PRIVACY_STATEMENT)).not.toBeNull();
 		expect(screen.getByRole("link", { name: FEEDBACK_LABEL })).toBeTruthy();
+		expect(screen.getByRole("link", { name: NOTICES_LABEL })).toBeTruthy();
 		// The EXACTLY side: the button-role census admits EXACTLY the chrome exit
 		// + the FR-49 controls — zero surplus, zero nagging/tracking/upselling;
-		// R5: privacy + feedback are the TWO link-role controls (the 6.2
-		// sparse-note precedent).
+		// R5: privacy + notices + feedback are the THREE link-role controls
+		// (the 6.2 sparse-note precedent).
 		expect(screen.getAllByRole("button")).toHaveLength(4);
 		expect(screen.getAllByRole("link", { name: FEEDBACK_LABEL })).toHaveLength(1);
 		expect(screen.getAllByRole("link", { name: PRIVACY_LABEL })).toHaveLength(1);
-		expect(screen.getAllByRole("link")).toHaveLength(2);
+		expect(screen.getAllByRole("link", { name: NOTICES_LABEL })).toHaveLength(1);
+		expect(screen.getAllByRole("link")).toHaveLength(3);
 		expectNegativeBytesAbsent76();
 		// The tq-2 rendered-text inventory half: EVERY rendered text maps to the
 		// FR-49 inventory (a frozen cell, the 2.4 chrome cells, or a composed
@@ -860,6 +863,7 @@ describe("settings: exhaustive FR-49 assembly (7.6-COMP-001 ATDD RED scaffold)",
 				ABOUT_SECTION_LABEL,
 				ABOUT_PRIVACY_STATEMENT,
 				PRIVACY_LABEL,
+				NOTICES_LABEL,
 				FEEDBACK_LABEL,
 			],
 			[],

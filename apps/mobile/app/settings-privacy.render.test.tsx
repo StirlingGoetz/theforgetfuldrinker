@@ -275,6 +275,13 @@ describe("R5 Settings privacy access and stateless feedback", () => {
 			expect(__control.calls).toEqual([]);
 			await press("link", PRIVACY_LINK);
 			expect(__control.calls).toEqual([{ method: "push", args: ["/privacy"] }]);
+			const notices = screen.getByRole("link", { name: strings.settingsAboutNoticesLink });
+			expect(notices.props.testID).toBe("settings-about-notices-link");
+			await press("link", strings.settingsAboutNoticesLink);
+			expect(__control.calls).toEqual([
+				{ method: "push", args: ["/privacy"] },
+				{ method: "push", args: ["/notices"] },
+			]);
 			await press("link", "Send feedback →");
 			exactMail(1);
 		});

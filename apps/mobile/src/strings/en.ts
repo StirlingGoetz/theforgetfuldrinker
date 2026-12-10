@@ -572,7 +572,14 @@ export const strings = {
 	settingsAboutPrivacyStatement:
 		"No account, tracking or telemetry. Your local record is encrypted. Backups and exports you choose are plain JSON files; shares and feedback use your device's apps.",
 	settingsAboutPrivacyLink: "Privacy policy →",
+	settingsAboutNoticesLink: "Third-party notices →",
 	settingsAboutFeedbackLink: "Send feedback →",
+
+	// App-distribution notice delivery: the in-app screen ships the exact
+	// repository notice text. The page title is separate from the notice's own
+	// document heading; the link is a user-initiated navigation control.
+	thirdPartyNoticesTitle: "Third-party notices",
+	thirdPartyNoticesBullet: "• ",
 
 	// Cask-complete flavors + visual flavor finder (spec 2026-10-31) — the
 	// visual flavor picker's additive cells, shared by capture and edit. One

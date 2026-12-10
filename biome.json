@@ -12,6 +12,7 @@
 			"!**/.turbo",
 			"!**/.expo",
 			"!**/.worktrees",
+			"!apps/mobile/src/legal/third-party-notices.generated.ts",
 			"!**/_bmad",
 			"!**/_bmad-output",
 			"!**/design-artifacts",

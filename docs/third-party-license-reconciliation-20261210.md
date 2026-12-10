@@ -324,3 +324,30 @@ presentation step remains open.
 - DoubleConversion `v1.1.6` LICENSE: `4af93c12062c58058378de2397dc1c92bbff9ddfb1d583a01c84127557ce97ca`
 - React Native/metro Meta MIT text: `da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93`
 - `stream-buffers@2.2.0` `UNLICENSE`: `ca2abdf695884c77ea4b4a5b64ca7b732d9d9dbade4eebc1c2e76c53e9e3bc83`
+
+## Follow-up disposition (2026-12-10)
+
+- **Notice delivery:** the app now exposes the complete notice offline under
+  Settings → ABOUT → Third-party notices. The screen renders the exact
+  canonical notice text through a generated module and is covered by the Node
+  and render lanes. The source-level delivery step is closed, and the current
+  inspection build confirms the compiled bundle; a release-signed artifact and
+  on-device check remain separate.
+- **Five no-text packages:** the owner accepts their published MIT/BSD-3-Clause
+  declarations with the standard fallback terms already in the notice. See
+  [third-party-license-no-text-acceptance-20261210.md](third-party-license-no-text-acceptance-20261210.md).
+  This is neither supplier confirmation nor legal clearance. The two watchman
+  metadata-drift identities retain their installed-version Apache-2.0
+  fallbacks and need no supplier action for this release.
+- **Qualified legal review:** excluded by owner decision because the project has
+  no legal counsel. No legal-clearance claim is made.
+- **MPL-2.0:** the inspected build ships no `lightningcss` file or binary, so no
+  section 3.2 source publication is due. The conditional obligation remains if
+  a future artifact ships MPL-covered material.
+- **OpenSSL and DoubleConversion:** the POM/podspec discrepancies remain
+  recorded with the supplied texts; no inferred replacement was made.
+- **Signed artifact:** the 10 December 2026 inspection build and its signer
+  provenance are recorded in
+  [third-party-license-artifact-inspection-20261210.md](third-party-license-artifact-inspection-20261210.md).
+  The build is debug-signed: it proves the compiled bundle and notice content,
+  but it is an inspection artifact only, never release authorization.

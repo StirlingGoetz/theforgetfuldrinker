@@ -191,6 +191,11 @@ describe("R5 privacy claim behavior proofs", () => {
 			"settingsAboutPrivacyStatement",
 			"palateSharpeningLine",
 			"settingsAboutPrivacyLink",
+			// App-distribution notice delivery (2026-12-10): the About link and
+			// route title are additive cells outside the frozen R5/INF01 inventory.
+			"settingsAboutNoticesLink",
+			"thirdPartyNoticesTitle",
+			"thirdPartyNoticesBullet",
 			...POLICY_KEYS,
 		]);
 		const pairs = Object.entries(strings)

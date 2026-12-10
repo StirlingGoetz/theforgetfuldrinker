@@ -47,6 +47,8 @@ function census(dir: string, base: string, out: string[]): void {
 // Task 3; 4.7/E6 own their bodies).
 // INF01/R5 re-pin: the authorized offline privacy policy adds ONLY privacy.tsx;
 // preserve the ten prior paths and both missing/unexpected route comparisons.
+// App notice delivery re-pin (2026-12-10): the in-app third-party notice adds
+// ONLY notices.tsx; every prior path and both comparisons stay exact.
 const expected = [
 	"_layout.tsx",
 	"index.tsx",
@@ -59,6 +61,7 @@ const expected = [
 	"entry/[id]/share.tsx",
 	"settings.tsx",
 	"privacy.tsx",
+	"notices.tsx",
 ];
 
 const actual: string[] = [];
@@ -71,7 +74,7 @@ assert.ok(
 	"app/ census is EMPTY — the route-corpus arms below are vacuous without it (named emptiness, never a pass)",
 );
 
-test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (11 files, exact paths; R5 privacy addition only)", () => {
+test("S1-route-set: app/ file set is EXACTLY the Structural-Seed table (12 files, exact paths; R5 privacy + app notice additions only)", () => {
 	const missing = expected.filter((p) => !actual.includes(p));
 	const unexpected = actual.filter((p) => !expected.includes(p));
 	assert.deepEqual(
