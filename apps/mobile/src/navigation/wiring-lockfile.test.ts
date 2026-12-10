@@ -103,7 +103,9 @@ const REPO = join(import.meta.dirname, "../../../..");
 // and only cross-spawn 7.0.6 -> 7.1.2 / shell-quote 1.10.0 -> 1.12.0 plus their five requester edges.
 // Image-size source change: security/dependency-change-image-size-20261208.json binds
 // the full prior/current bytes and ordinary Metro compatibility.
-const BASELINE_LOCK_SHA256 = "4eedc8dfd2c07eb5dcc336c3cd98bc5de185ea98bc2115aaed4c9e3b8eb7ea2c";
+// security/dependency-change-dependency-high-dec09.json binds eight exact replacements,
+// two Zod pins and unchanged unrelated peer contexts to these complete lock bytes.
+const BASELINE_LOCK_SHA256 = "c5caee64960dbaf00f97a5013da2c23948a5ce1f4408db3dad841e6c91da933f";
 const LOCKFILE = join(REPO, "pnpm-lock.yaml");
 
 const lockBytes = readFileSync(LOCKFILE);

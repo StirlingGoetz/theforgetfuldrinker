@@ -112,7 +112,12 @@ test("current image-size obligations stay outside generic fixture structure chec
 	for (const file of ["scripts/tests/test-supply-chain-ratchet.sh", "scripts/tests/test-ci-structure.sh", "scripts/tests/source-security-regression.test.cjs", "scripts/tests/test-source-security.sh"])
 		assert.ok(receipt.sourceBindings[file], `SOURCE-BINDING-MISSING:${file}`);
 	for (const [file, digest] of Object.entries(receipt.sourceBindings))
-		assert.equal(sha256(fs.readFileSync(path.join(root, file))), digest, `SOURCE-BINDING-DRIFT:${file}`);
+		assert.equal(sha256(historicalBytes("7d189d7c0d1328e8cb7b8c4335af84032b701e60", file)), digest, `HISTORICAL-SOURCE-BINDING-DRIFT:${file}`);
+	const current = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-dependency-high-dec09.json")));
+	assert.equal(current.baseCommit, "7d189d7c0d1328e8cb7b8c4335af84032b701e60");
+	assert.ok(Object.keys(current.sourceBindings).length > 0, "CURRENT-SOURCE-BINDINGS-EMPTY");
+	for (const [file, digest] of Object.entries(current.sourceBindings))
+		assert.equal(sha256(fs.readFileSync(path.join(root, file))), digest, `CURRENT-SOURCE-BINDING-DRIFT:${file}`);
 });
 
 // Preserve the baseline's two benign handler/public-API checks on the current parser.
@@ -143,9 +148,11 @@ test("current JXL preserves valid dimensions through handler and public API", ()
 
 // Current exact declared-source checks; installation and supply-chain completion are separate.
 test("current OpenVEX binds the exact declared graph and preserves historical provenance", () => {
- const receipt = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-image-size-20261208.json")));
+ const receipt = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-dependency-high-dec09.json")));
+ const imageReceipt = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-image-size-20261208.json")));
  const vex = JSON.parse(fs.readFileSync(path.join(root, "security/project015.openvex.json")));
- const prior = JSON.parse(historicalBytes(receipt.baseCommit, "security/project015.openvex.json"));
+ const prior = JSON.parse(historicalBytes(imageReceipt.baseCommit, "security/project015.openvex.json"));
+ const previous = JSON.parse(historicalBytes(receipt.baseCommit, "security/project015.openvex.json"));
  const evidence = vex["x-project015-evidence"];
  assert.ok(vex.version > prior.version);
  assert.equal(vex.version, receipt.openVexVersion);
@@ -155,6 +162,11 @@ test("current OpenVEX binds the exact declared graph and preserves historical pr
  assert.equal(evidence.lockSha256, receipt.candidateLockSha256);
  assert.equal(sha256(fs.readFileSync(path.join(root, evidence.policyPath))), receipt.candidatePolicySha256);
  assert.equal(evidence.policySha256, receipt.candidatePolicySha256);
+ assert.equal(evidence.receiptPath, "security/dependency-change-dependency-high-dec09.json");
+ assert.deepEqual(vex.statements, previous.statements);
+ assert.deepEqual(evidence.historicalProvenance, previous["x-project015-evidence"].historicalProvenance);
+ assert.ok(vex.version > previous.version);
+ assert.ok(Date.parse(vex.timestamp) > Date.parse(previous.timestamp));
  assert.equal(sha256(fs.readFileSync(path.join(root, evidence.requesterPatchPath))), evidence.requesterPatchSha256);
  assert.deepEqual(evidence.historicalProvenance.statements, prior.statements);
  assert.deepEqual(evidence.historicalProvenance.evidence, prior["x-project015-evidence"]);
@@ -162,10 +174,11 @@ test("current OpenVEX binds the exact declared graph and preserves historical pr
  for (const statement of vex.statements) {
   assert.equal(statement.status, "fixed");
   assert.deepEqual(statement.products, [{"@id": "pkg:npm/image-size@2.0.3"}]);
-  const official = receipt.officialAdvisoryEvidence.advisories.find(a => a.id === statement.vulnerability.name);
+  const official = imageReceipt.officialAdvisoryEvidence.advisories.find(a => a.id === statement.vulnerability.name);
   assert.ok(official.ranges.some(r => r.firstFixedVersion === "2.0.3" && r.candidateAffected === false));
  }
- assert.deepEqual(evidence.qualification, receipt.qualification);
+ assert.deepEqual(evidence.qualification, imageReceipt.qualification);
+ assert.deepEqual(evidence.qualification, previous["x-project015-evidence"].qualification);
 });
 
 test("current js-yaml lines preserve ordinary BMAD YAML reads", () => {
@@ -361,7 +374,7 @@ function historicalReceiptInventory() {
 function assertHistoricalReceipts(directory, inventory) {
 	const expected = new Set(inventory.map(({ file }) => path.basename(file)));
 	for (const file of fs.readdirSync(path.join(directory, "security"))) {
-		if (!file.startsWith("dependency-change-") || file === path.basename(repairPath) || file === "dependency-change-image-size-20261208.json") continue;
+		if (!file.startsWith("dependency-change-") || file === path.basename(repairPath) || file === "dependency-change-image-size-20261208.json" || file === "dependency-change-dependency-high-dec09.json") continue;
 		assert.ok(expected.has(file), `HISTORICAL-RECEIPT-UNEXPECTED:security/${file}`);
 	}
 	for (const { file, digest } of inventory) {

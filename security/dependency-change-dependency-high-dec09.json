@@ -1,0 +1,1287 @@
+{
+	"kind": "dependency-change-receipt",
+	"status": "implementation-prepared-verification-and-review-pending",
+	"recordedAt": "2026-12-09T23:29:27.828441Z",
+	"baseCommit": "7d189d7c0d1328e8cb7b8c4335af84032b701e60",
+	"baseLockSha256": "4eedc8dfd2c07eb5dcc336c3cd98bc5de185ea98bc2115aaed4c9e3b8eb7ea2c",
+	"basePolicySha256": "9d8579f6a4d578d15001c55fd1baebe17980cf9b2241ac04ba95cf4c5d936ec1",
+	"candidateLockSha256": "c5caee64960dbaf00f97a5013da2c23948a5ce1f4408db3dad841e6c91da933f",
+	"candidatePolicySha256": "943a31c229fb7ac215719f1b16950fcff3ccae9bd1eb1bbaa0eaa4e41226c75b",
+	"openVexVersion": 19,
+	"packages": [
+		{
+			"name": "node-forge",
+			"from": "1.4.0",
+			"to": "1.4.4",
+			"integrity": "sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==",
+			"published": "2026-11-23T05:37:27.574Z",
+			"ageMinutesAtAdmission": 22934.0894,
+			"archiveSha256": "937c17038c0a56146b282bbd8e0790579f454718b27251ce34ba0832b6bec273",
+			"metadataEvidenceSha256": "02e53115213a3806d5682d2ddbaf6203c5b853950835939691c74bd51e833a48",
+			"registrySignatureVerifiedByHOST": true,
+			"verifiedSignatureCount": 2,
+			"attestationVerification": null,
+			"lifecycle": []
+		},
+		{
+			"name": "ws",
+			"from": "7.5.13",
+			"to": "7.5.14",
+			"integrity": "sha512-u9Oi2nQ8SZnTUAf6spLLKF5TyqoG3Nbbrd4ai6Sjo4P24bycDewhQqtNMIg4bFpnpH/TD4qk4IuAVhT0HIIqug==",
+			"published": "2026-11-12T21:39:17.986Z",
+			"ageMinutesAtAdmission": 37814.60755,
+			"archiveSha256": "64e7e02ddd98d39a90ced6c9301a4b580102ee1849512fa6cf16c8a5506884bf",
+			"metadataEvidenceSha256": "ba0e5ea62376e3c15d45d55dca9cf950b623f8fb5cf1eea5bb1ed4d96b7665b2",
+			"registrySignatureVerifiedByHOST": true,
+			"verifiedSignatureCount": 2,
+			"attestationVerification": null,
+			"lifecycle": []
+		},
+		{
+			"name": "ws",
+			"from": "8.21.3",
+			"to": "8.23.0",
+			"integrity": "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==",
+			"published": "2026-11-12T21:39:13.861Z",
+			"ageMinutesAtAdmission": 37814.680433333335,
+			"archiveSha256": "b8bd105a274ae9ca114f8c6ce4d9dbb0c764fe5118ba633c557e1703e297c587",
+			"metadataEvidenceSha256": "75450d31bc69678c701e7405f6e5066c8c243cdd32659f1d35cd75cf270dcdd2",
+			"registrySignatureVerifiedByHOST": true,
+			"verifiedSignatureCount": 2,
+			"attestationVerification": null,
+			"lifecycle": []
+		},
+		{
+			"name": "brace-expansion",
+			"from": "1.1.18",
+			"to": "1.1.21",
+			"integrity": "sha512-9zeA+KLZNNzglF2TPKRQEDyx6Yby7daAkuy8MiPzpXPsYDWi/DRM8jmwUDxokQjYqBpv5DgPiwD4h4ZZSy1Ujw==",
+			"published": "2026-09-14T21:59:28.332Z",
+			"ageMinutesAtAdmission": 122754.43545,
+			"archiveSha256": "d56cc19743e0521ebe46964412a5a4b247749036de7af3a9f78dd384f58fdb56",
+			"metadataEvidenceSha256": "82ec8b80408866f75090fcc297e70c4360471c9d1fe14094965582bcd64e9707",
+			"registrySignatureVerifiedByHOST": true,
+			"verifiedSignatureCount": 2,
+			"attestationVerification": null,
+			"lifecycle": []
+		},
+		{
+			"name": "source-map-js",
+			"from": "1.2.1",
+			"to": "1.2.2",
+			"integrity": "sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==",
+			"published": "2026-09-30T14:08:09.382Z",
+			"ageMinutesAtAdmission": 100185.75123333333,
+			"archiveSha256": "05c8cf8e7c3a6b56cada7668fe9342b10f4b625efc92aba9ba05b9e8fe4d71a3",
+			"metadataEvidenceSha256": "5d011b554285936a9fbee0c37135f57b0f29a6477118b3942021d8a0d0f5cbae",
+			"registrySignatureVerifiedByHOST": true,
+			"verifiedSignatureCount": 2,
+			"attestationVerification": null,
+			"lifecycle": []
+		},
+		{
+			"name": "minimatch",
+			"from": "11.0.5",
+			"to": "11.0.10",
+			"integrity": "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==",
+			"published": "2026-11-30T19:39:15.988Z",
+			"ageMinutesAtAdmission": 12014.641616666666,
+			"archiveSha256": "d40cebf4cdc8685dc7d4dad80e9da37e37d40a182d23232a9468062a46304258",
+			"metadataEvidenceSha256": "490850f4867a656123ab95c84292938d8e14691e0a4cf3300619386f1cb26e50",
+			"registrySignatureVerifiedByHOST": true,
+			"verifiedSignatureCount": 1,
+			"attestationVerification": null,
+			"lifecycle": []
+		},
+		{
+			"name": "zod",
+			"from": "4.6.5",
+			"to": "4.6.6",
+			"integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
+			"published": "2026-10-11T16:18:23.878Z",
+			"ageMinutesAtAdmission": 84220.204,
+			"archiveSha256": "312553620ac82cbb25d505100fbb41c1e219b3cd6979cf93c3a1b4dd5b79e039",
+			"metadataEvidenceSha256": "e1155057096c5a2a35babe0250f534824a1ccb684209c7ac2552ef68d90b603d",
+			"registrySignatureVerifiedByHOST": true,
+			"verifiedSignatureCount": 1,
+			"attestationVerification": "declared presence only; not cryptographically verified",
+			"lifecycle": []
+		},
+		{
+			"name": "compression",
+			"from": "1.8.1",
+			"to": "1.8.2",
+			"integrity": "sha512-o8vI5RE5A6EVVOd9o41jKp41aJom+QTEO/Bx8MYNjexMo/Bv2WOjUfZr+aL0WnYSgymUy6zeguqLTsIhV0gMvQ==",
+			"published": "2026-09-11T11:16:47.669Z",
+			"ageMinutesAtAdmission": 127721.80535,
+			"archiveSha256": "15e46c301ad6468d3838cfc0dbfca3024220ef12f8a43b8156846691011537a6",
+			"metadataEvidenceSha256": "30ed22cda850878ee240a8e84364bc42a8402fa67a9e9a31ad778db3177daeb7",
+			"registrySignatureVerifiedByHOST": true,
+			"verifiedSignatureCount": 1,
+			"attestationVerification": "declared presence only; not cryptographically verified",
+			"lifecycle": []
+		}
+	],
+	"packageCount": 1007,
+	"snapshotCount": 1008,
+	"allowedPolicyDelta": {
+		"overrides": {
+			"@expo/cli@57.0.14>compression": "1.8.2",
+			"@expo/cli@57.0.14>node-forge": "1.4.4",
+			"@expo/cli@57.0.14>ws": "8.23.0",
+			"@expo/code-signing-certificates@0.0.6>node-forge": "1.4.4",
+			"@react-native/dev-middleware@0.86.2>ws": "7.5.14",
+			"@tailwindcss/node@4.3.3>source-map-js": "1.2.2",
+			"glob@14.0.3>minimatch": "11.0.10",
+			"jsdom@20.0.3>ws": "8.23.0",
+			"metro@0.84.4>ws": "7.5.14",
+			"minimatch@3.1.5>brace-expansion": "1.1.21",
+			"postcss@8.5.26>source-map-js": "1.2.2",
+			"react-devtools-core@6.1.5>ws": "7.5.14",
+			"react-native@0.86.2>ws": "7.5.14"
+		},
+		"directPins": {
+			"apps/mobile/package.json": {
+				"zod": "4.6.6"
+			},
+			"packages/validation/package.json": {
+				"zod": "4.6.6"
+			}
+		},
+		"preserved": {
+			"minimumReleaseAge": 10080,
+			"minimumReleaseAgeExclude": [],
+			"allowBuilds": {
+				"esbuild": true
+			},
+			"unrelatedPeerContexts": "exact immutable baseline",
+			"patches": "both exact baseline bytes"
+		}
+	},
+	"requesters": [
+		{
+			"requester": "@expo/cli@57.0.14",
+			"dependency": "node-forge",
+			"version": "1.4.4",
+			"requesterManifestSha256": "23099c18775de18e823d6a60349e67bf45a341f44fcf3959eead5872fbad6196",
+			"dependencyManifestSha256": "f164a639d524db5f58c3d564f4da8ad4b651b29706c0a36c5b79a3c649e3d442",
+			"peerDependencies": {
+				"expo": "*",
+				"expo-router": "*",
+				"react-native": "*"
+			}
+		},
+		{
+			"requester": "@expo/code-signing-certificates@0.0.6",
+			"dependency": "node-forge",
+			"version": "1.4.4",
+			"requesterManifestSha256": "9c1d8eab30090d4241bacad2e64507e2ab69e44bb730cbd97578945f5155b328",
+			"dependencyManifestSha256": "f164a639d524db5f58c3d564f4da8ad4b651b29706c0a36c5b79a3c649e3d442",
+			"peerDependencies": null
+		},
+		{
+			"requester": "metro@0.84.4",
+			"dependency": "ws",
+			"version": "7.5.14",
+			"requesterManifestSha256": "cdd533172c7b5167b03ea8b952c597e362484088f3f82e44c775f7c2aa95d166",
+			"dependencyManifestSha256": "084457264fc456ade27a84dcd62b057c02a0f7ea8f4f0f145c08137721d542e8",
+			"peerDependencies": null
+		},
+		{
+			"requester": "react-native@0.86.2",
+			"dependency": "ws",
+			"version": "7.5.14",
+			"requesterManifestSha256": "f80aed8d307fd4500248552133067f3794e48cbd65ed4f44c5934c905a3bf6e0",
+			"dependencyManifestSha256": "084457264fc456ade27a84dcd62b057c02a0f7ea8f4f0f145c08137721d542e8",
+			"peerDependencies": {
+				"@react-native/jest-preset": "0.86.2",
+				"@types/react": "^19.1.1",
+				"react": "^19.2.3"
+			}
+		},
+		{
+			"requester": "@react-native/dev-middleware@0.86.2",
+			"dependency": "ws",
+			"version": "7.5.14",
+			"requesterManifestSha256": "4639bbfe40559b29542ac0ec687a42d6721259f7216ab1ca27bcae788001c766",
+			"dependencyManifestSha256": "084457264fc456ade27a84dcd62b057c02a0f7ea8f4f0f145c08137721d542e8",
+			"peerDependencies": null
+		},
+		{
+			"requester": "react-devtools-core@6.1.5",
+			"dependency": "ws",
+			"version": "7.5.14",
+			"requesterManifestSha256": "ad322347cea0ca8abc82aad23c1b0470af897d2ecdbb7dd66357fc4a89e006f6",
+			"dependencyManifestSha256": "084457264fc456ade27a84dcd62b057c02a0f7ea8f4f0f145c08137721d542e8",
+			"peerDependencies": null
+		},
+		{
+			"requester": "@expo/cli@57.0.14",
+			"dependency": "ws",
+			"version": "8.23.0",
+			"requesterManifestSha256": "23099c18775de18e823d6a60349e67bf45a341f44fcf3959eead5872fbad6196",
+			"dependencyManifestSha256": "3ae4c2b86b06d3d225f2630c12d6897ec9272d5a17fb8d3657f3df74661b47b2",
+			"peerDependencies": {
+				"expo": "*",
+				"expo-router": "*",
+				"react-native": "*"
+			}
+		},
+		{
+			"requester": "jsdom@20.0.3",
+			"dependency": "ws",
+			"version": "8.23.0",
+			"requesterManifestSha256": "9a2b2a263eb5f166f6053f448313f75bdfb0463baa4e7fd455df50b3d917eaa8",
+			"dependencyManifestSha256": "3ae4c2b86b06d3d225f2630c12d6897ec9272d5a17fb8d3657f3df74661b47b2",
+			"peerDependencies": {
+				"canvas": "^2.5.0"
+			}
+		},
+		{
+			"requester": "@expo/ws-tunnel@2.0.0",
+			"dependency": "ws",
+			"version": "8.23.0",
+			"requesterManifestSha256": "9e6b13ea32272bebf28798d8cad23602e27c54b00e8e7646960f0d891cee7d96",
+			"dependencyManifestSha256": "3ae4c2b86b06d3d225f2630c12d6897ec9272d5a17fb8d3657f3df74661b47b2",
+			"peerDependencies": {
+				"ws": "^8.0.0"
+			}
+		},
+		{
+			"requester": "minimatch@3.1.5",
+			"dependency": "brace-expansion",
+			"version": "1.1.21",
+			"requesterManifestSha256": "eefa1c89527d52bbb2e8b053fe8ecf3e3ced399bdba82cf27e0e92edfd833938",
+			"dependencyManifestSha256": "3183ac1fc70f2bdd53b876019fe35fafc25536889529352db26da06e047e8a00",
+			"peerDependencies": null
+		},
+		{
+			"requester": "postcss@8.5.26",
+			"dependency": "source-map-js",
+			"version": "1.2.2",
+			"requesterManifestSha256": "e0f23518d0e8fc0570ac68438eff7ecc7554774de3194af6f54f502e33f0c25b",
+			"dependencyManifestSha256": "9f1ea63b1661d0f6e5fcd50b625d86cddd77de870a0019b23262360987b487f5",
+			"peerDependencies": null
+		},
+		{
+			"requester": "@tailwindcss/node@4.3.3",
+			"dependency": "source-map-js",
+			"version": "1.2.2",
+			"requesterManifestSha256": "2afa932dc85e4edc27126e83f8b31df2d5ec5b15f86b5033182d6a82466ed43f",
+			"dependencyManifestSha256": "9f1ea63b1661d0f6e5fcd50b625d86cddd77de870a0019b23262360987b487f5",
+			"peerDependencies": null
+		},
+		{
+			"requester": "glob@14.0.3",
+			"dependency": "minimatch",
+			"version": "11.0.10",
+			"requesterManifestSha256": "89a2a1a6fe096f20e0a4d3d4817c1c487afd1f0bf80d5f73be9085f8e95f2939",
+			"dependencyManifestSha256": "61fb2aeeb35887e9235d34ac6826005ee347406b93cc859e16d223bfdd2c8cca",
+			"peerDependencies": null
+		},
+		{
+			"requester": "@expo/cli@57.0.14",
+			"dependency": "compression",
+			"version": "1.8.2",
+			"requesterManifestSha256": "23099c18775de18e823d6a60349e67bf45a341f44fcf3959eead5872fbad6196",
+			"dependencyManifestSha256": "0b7fae36342883daa0f2ffeb91de83d702e8e02e7186feb2d6f62e0b25d37f0a",
+			"peerDependencies": {
+				"expo": "*",
+				"expo-router": "*",
+				"react-native": "*"
+			}
+		}
+	],
+	"directImporters": [
+		{
+			"path": "apps/mobile/package.json",
+			"dependency": "zod",
+			"version": "4.6.6",
+			"installedManifestSha256": "cff7e142055a9dd9bc2947a71ca3fb5e3aacdfda966d7728993ff3656245b94a"
+		},
+		{
+			"path": "packages/validation/package.json",
+			"dependency": "zod",
+			"version": "4.6.6",
+			"installedManifestSha256": "cff7e142055a9dd9bc2947a71ca3fb5e3aacdfda966d7728993ff3656245b94a"
+		}
+	],
+	"tunnelPeer": {
+		"originalRange": "^8.0.0",
+		"installedProvider": "8.23.0",
+		"exactPeerOverride": false,
+		"providerManifestSha256": "3ae4c2b86b06d3d225f2630c12d6897ec9272d5a17fb8d3657f3df74661b47b2"
+	},
+	"addedEdges": [
+		{
+			"requester": "compression@1.8.2",
+			"dependency": "destroy",
+			"version": "1.2.0",
+			"newVersion": false
+		}
+	],
+	"destroyCallers": [
+		{
+			"requester": "compression@1.8.2",
+			"version": "1.2.0",
+			"manifestSha256": "f865b50652dc062f43142e01f55db2760cc10d255bd05afd232e738999c58188"
+		},
+		{
+			"requester": "send@0.19.2",
+			"version": "1.2.0",
+			"manifestSha256": "f865b50652dc062f43142e01f55db2760cc10d255bd05afd232e738999c58188"
+		}
+	],
+	"graphDelta": [
+		{
+			"path": [
+				"importers",
+				"apps/mobile",
+				"dependencies",
+				"zod",
+				"specifier"
+			],
+			"before": "4.6.5",
+			"after": "4.6.6"
+		},
+		{
+			"path": [
+				"importers",
+				"apps/mobile",
+				"dependencies",
+				"zod",
+				"version"
+			],
+			"before": "4.6.5",
+			"after": "4.6.6"
+		},
+		{
+			"path": [
+				"importers",
+				"packages/validation",
+				"dependencies",
+				"zod",
+				"specifier"
+			],
+			"before": "4.6.5",
+			"after": "4.6.6"
+		},
+		{
+			"path": [
+				"importers",
+				"packages/validation",
+				"dependencies",
+				"zod",
+				"version"
+			],
+			"before": "4.6.5",
+			"after": "4.6.6"
+		},
+		{
+			"path": [
+				"overrides",
+				"@expo/cli@57.0.14>compression"
+			],
+			"before": null,
+			"after": "1.8.2"
+		},
+		{
+			"path": [
+				"overrides",
+				"@expo/cli@57.0.14>node-forge"
+			],
+			"before": null,
+			"after": "1.4.4"
+		},
+		{
+			"path": [
+				"overrides",
+				"@expo/cli@57.0.14>ws"
+			],
+			"before": null,
+			"after": "8.23.0"
+		},
+		{
+			"path": [
+				"overrides",
+				"@expo/code-signing-certificates@0.0.6>node-forge"
+			],
+			"before": null,
+			"after": "1.4.4"
+		},
+		{
+			"path": [
+				"overrides",
+				"@react-native/dev-middleware@0.86.2>ws"
+			],
+			"before": null,
+			"after": "7.5.14"
+		},
+		{
+			"path": [
+				"overrides",
+				"@tailwindcss/node@4.3.3>source-map-js"
+			],
+			"before": null,
+			"after": "1.2.2"
+		},
+		{
+			"path": [
+				"overrides",
+				"glob@14.0.3>minimatch"
+			],
+			"before": null,
+			"after": "11.0.10"
+		},
+		{
+			"path": [
+				"overrides",
+				"jsdom@20.0.3>ws"
+			],
+			"before": null,
+			"after": "8.23.0"
+		},
+		{
+			"path": [
+				"overrides",
+				"metro@0.84.4>ws"
+			],
+			"before": null,
+			"after": "7.5.14"
+		},
+		{
+			"path": [
+				"overrides",
+				"minimatch@3.1.5>brace-expansion"
+			],
+			"before": null,
+			"after": "1.1.21"
+		},
+		{
+			"path": [
+				"overrides",
+				"postcss@8.5.26>source-map-js"
+			],
+			"before": null,
+			"after": "1.2.2"
+		},
+		{
+			"path": [
+				"overrides",
+				"react-devtools-core@6.1.5>ws"
+			],
+			"before": null,
+			"after": "7.5.14"
+		},
+		{
+			"path": [
+				"overrides",
+				"react-native@0.86.2>ws"
+			],
+			"before": null,
+			"after": "7.5.14"
+		},
+		{
+			"path": [
+				"packages",
+				"brace-expansion@1.1.18"
+			],
+			"before": {
+				"resolution": {
+					"integrity": "sha512-Edep/X9fGqVNmzKBVsDYIOtD+z1tuezV70LBjdCst9Tqu76lsnvRiZ6oTic1n+/BIwX6QDGAO94PN4N2SADvtw=="
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"packages",
+				"brace-expansion@1.1.21"
+			],
+			"before": null,
+			"after": {
+				"resolution": {
+					"integrity": "sha512-9zeA+KLZNNzglF2TPKRQEDyx6Yby7daAkuy8MiPzpXPsYDWi/DRM8jmwUDxokQjYqBpv5DgPiwD4h4ZZSy1Ujw=="
+				}
+			}
+		},
+		{
+			"path": [
+				"packages",
+				"compression@1.8.1"
+			],
+			"before": {
+				"resolution": {
+					"integrity": "sha512-9mAqGPHLakhCLeNyxPkK4xVo746zQ/czLH1Ky+vkitMnWfWZps8r0qXuwhwizagCRttsL4lfG4pIOvaWLpAP0w=="
+				},
+				"engines": {
+					"node": ">= 0.8.0"
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"packages",
+				"compression@1.8.2"
+			],
+			"before": null,
+			"after": {
+				"resolution": {
+					"integrity": "sha512-o8vI5RE5A6EVVOd9o41jKp41aJom+QTEO/Bx8MYNjexMo/Bv2WOjUfZr+aL0WnYSgymUy6zeguqLTsIhV0gMvQ=="
+				},
+				"engines": {
+					"node": ">= 0.8.0"
+				}
+			}
+		},
+		{
+			"path": [
+				"packages",
+				"minimatch@11.0.10"
+			],
+			"before": null,
+			"after": {
+				"resolution": {
+					"integrity": "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw=="
+				},
+				"engines": {
+					"node": "20 || >=22"
+				}
+			}
+		},
+		{
+			"path": [
+				"packages",
+				"minimatch@11.0.5"
+			],
+			"before": {
+				"resolution": {
+					"integrity": "sha512-snPlVppFcYWfLLFQGhDxUyBcHNtMlWmn3jtj7pEaO+DP8pqL0IvAzXhMYmn1z9ASNtgmwLBdFxSf4tMUB0OTKA=="
+				},
+				"engines": {
+					"node": "20 || >=22"
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"packages",
+				"node-forge@1.4.0"
+			],
+			"before": {
+				"resolution": {
+					"integrity": "sha512-LarFH0+6VfriEhqMMcLX2F7SwSXeWwnEAJEsYm5QKWchiVYVvJyV9v7UDvUv+w5HO23ZpQTXDv/GxdDdMyOuoQ=="
+				},
+				"engines": {
+					"node": ">= 6.13.0"
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"packages",
+				"node-forge@1.4.4"
+			],
+			"before": null,
+			"after": {
+				"resolution": {
+					"integrity": "sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg=="
+				},
+				"engines": {
+					"node": ">= 6.13.0"
+				}
+			}
+		},
+		{
+			"path": [
+				"packages",
+				"source-map-js@1.2.1"
+			],
+			"before": {
+				"resolution": {
+					"integrity": "sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA=="
+				},
+				"engines": {
+					"node": ">=0.10.0"
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"packages",
+				"source-map-js@1.2.2"
+			],
+			"before": null,
+			"after": {
+				"resolution": {
+					"integrity": "sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw=="
+				},
+				"engines": {
+					"node": ">=0.10.0"
+				}
+			}
+		},
+		{
+			"path": [
+				"packages",
+				"ws@7.5.13"
+			],
+			"before": {
+				"resolution": {
+					"integrity": "sha512-rsKI6xDBFVf4r/x8XyChGK04QR/XHroxs/jUcoWvtEZM8TPU/X/uIY9B1CsSzYws9ZJb/6bbBu7dPhFW00CAoA=="
+				},
+				"engines": {
+					"node": ">=8.3.0"
+				},
+				"peerDependencies": {
+					"bufferutil": "^4.0.1",
+					"utf-8-validate": "^5.0.2"
+				},
+				"peerDependenciesMeta": {
+					"bufferutil": {
+						"optional": true
+					},
+					"utf-8-validate": {
+						"optional": true
+					}
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"packages",
+				"ws@7.5.14"
+			],
+			"before": null,
+			"after": {
+				"resolution": {
+					"integrity": "sha512-u9Oi2nQ8SZnTUAf6spLLKF5TyqoG3Nbbrd4ai6Sjo4P24bycDewhQqtNMIg4bFpnpH/TD4qk4IuAVhT0HIIqug=="
+				},
+				"engines": {
+					"node": ">=8.3.0"
+				},
+				"peerDependencies": {
+					"bufferutil": "^4.0.1",
+					"utf-8-validate": "^5.0.2"
+				},
+				"peerDependenciesMeta": {
+					"bufferutil": {
+						"optional": true
+					},
+					"utf-8-validate": {
+						"optional": true
+					}
+				}
+			}
+		},
+		{
+			"path": [
+				"packages",
+				"ws@8.21.3"
+			],
+			"before": {
+				"resolution": {
+					"integrity": "sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw=="
+				},
+				"engines": {
+					"node": ">=10.0.0"
+				},
+				"peerDependencies": {
+					"bufferutil": "^4.0.1",
+					"utf-8-validate": ">=5.0.2"
+				},
+				"peerDependenciesMeta": {
+					"bufferutil": {
+						"optional": true
+					},
+					"utf-8-validate": {
+						"optional": true
+					}
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"packages",
+				"ws@8.23.0"
+			],
+			"before": null,
+			"after": {
+				"resolution": {
+					"integrity": "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ=="
+				},
+				"engines": {
+					"node": ">=10.0.0"
+				},
+				"peerDependencies": {
+					"bufferutil": "^4.0.1",
+					"utf-8-validate": ">=5.0.2"
+				},
+				"peerDependenciesMeta": {
+					"bufferutil": {
+						"optional": true
+					},
+					"utf-8-validate": {
+						"optional": true
+					}
+				}
+			}
+		},
+		{
+			"path": [
+				"packages",
+				"zod@4.6.5"
+			],
+			"before": {
+				"resolution": {
+					"integrity": "sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q=="
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"packages",
+				"zod@4.6.6"
+			],
+			"before": null,
+			"after": {
+				"resolution": {
+					"integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA=="
+				}
+			}
+		},
+		{
+			"path": [
+				"snapshots",
+				"@expo/cli@57.0.14(@expo/dom-webview@57.0.1(expo@57.0.12)(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3))(@expo/metro-runtime@57.0.9)(expo-constants@57.0.10)(expo-font@57.0.1)(expo-router@57.0.12)(expo@57.0.12)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1)(typescript@7.0.2)",
+				"dependencies",
+				"@expo/ws-tunnel"
+			],
+			"before": "2.0.0(ws@8.21.3)",
+			"after": "2.0.0(ws@8.23.0)"
+		},
+		{
+			"path": [
+				"snapshots",
+				"@expo/cli@57.0.14(@expo/dom-webview@57.0.1(expo@57.0.12)(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3))(@expo/metro-runtime@57.0.9)(expo-constants@57.0.10)(expo-font@57.0.1)(expo-router@57.0.12)(expo@57.0.12)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1)(typescript@7.0.2)",
+				"dependencies",
+				"compression"
+			],
+			"before": "1.8.1(supports-color@8.1.1)",
+			"after": "1.8.2(supports-color@8.1.1)"
+		},
+		{
+			"path": [
+				"snapshots",
+				"@expo/cli@57.0.14(@expo/dom-webview@57.0.1(expo@57.0.12)(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3))(@expo/metro-runtime@57.0.9)(expo-constants@57.0.10)(expo-font@57.0.1)(expo-router@57.0.12)(expo@57.0.12)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1)(typescript@7.0.2)",
+				"dependencies",
+				"node-forge"
+			],
+			"before": "1.4.0",
+			"after": "1.4.4"
+		},
+		{
+			"path": [
+				"snapshots",
+				"@expo/cli@57.0.14(@expo/dom-webview@57.0.1(expo@57.0.12)(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3))(@expo/metro-runtime@57.0.9)(expo-constants@57.0.10)(expo-font@57.0.1)(expo-router@57.0.12)(expo@57.0.12)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1)(typescript@7.0.2)",
+				"dependencies",
+				"ws"
+			],
+			"before": "8.21.3",
+			"after": "8.23.0"
+		},
+		{
+			"path": [
+				"snapshots",
+				"@expo/code-signing-certificates@0.0.6",
+				"dependencies",
+				"node-forge"
+			],
+			"before": "1.4.0",
+			"after": "1.4.4"
+		},
+		{
+			"path": [
+				"snapshots",
+				"@expo/ws-tunnel@2.0.0(ws@8.21.3)"
+			],
+			"before": {
+				"dependencies": {
+					"ws": "8.21.3"
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"snapshots",
+				"@expo/ws-tunnel@2.0.0(ws@8.23.0)"
+			],
+			"before": null,
+			"after": {
+				"dependencies": {
+					"ws": "8.23.0"
+				}
+			}
+		},
+		{
+			"path": [
+				"snapshots",
+				"@react-native/dev-middleware@0.86.2(supports-color@8.1.1)",
+				"dependencies",
+				"ws"
+			],
+			"before": "7.5.13",
+			"after": "7.5.14"
+		},
+		{
+			"path": [
+				"snapshots",
+				"@tailwindcss/node@4.3.3",
+				"dependencies",
+				"source-map-js"
+			],
+			"before": "1.2.1",
+			"after": "1.2.2"
+		},
+		{
+			"path": [
+				"snapshots",
+				"brace-expansion@1.1.18"
+			],
+			"before": {
+				"dependencies": {
+					"balanced-match": "1.0.2",
+					"concat-map": "0.0.1"
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"snapshots",
+				"brace-expansion@1.1.21"
+			],
+			"before": null,
+			"after": {
+				"dependencies": {
+					"balanced-match": "1.0.2",
+					"concat-map": "0.0.1"
+				}
+			}
+		},
+		{
+			"path": [
+				"snapshots",
+				"compression@1.8.1(supports-color@8.1.1)"
+			],
+			"before": {
+				"dependencies": {
+					"bytes": "3.1.2",
+					"compressible": "2.0.18",
+					"debug": "2.6.9(supports-color@8.1.1)",
+					"negotiator": "0.6.4",
+					"on-headers": "1.1.0",
+					"safe-buffer": "5.2.1",
+					"vary": "1.1.2"
+				},
+				"transitivePeerDependencies": [
+					"supports-color"
+				]
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"snapshots",
+				"compression@1.8.2(supports-color@8.1.1)"
+			],
+			"before": null,
+			"after": {
+				"dependencies": {
+					"bytes": "3.1.2",
+					"compressible": "2.0.18",
+					"debug": "2.6.9(supports-color@8.1.1)",
+					"destroy": "1.2.0",
+					"negotiator": "0.6.4",
+					"on-headers": "1.1.0",
+					"safe-buffer": "5.2.1",
+					"vary": "1.1.2"
+				},
+				"transitivePeerDependencies": [
+					"supports-color"
+				]
+			}
+		},
+		{
+			"path": [
+				"snapshots",
+				"glob@14.0.3",
+				"dependencies",
+				"minimatch"
+			],
+			"before": "11.0.5",
+			"after": "11.0.10"
+		},
+		{
+			"path": [
+				"snapshots",
+				"jsdom@20.0.3(supports-color@8.1.1)",
+				"dependencies",
+				"ws"
+			],
+			"before": "8.21.3",
+			"after": "8.23.0"
+		},
+		{
+			"path": [
+				"snapshots",
+				"metro@0.84.4(patch_hash=7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434)(supports-color@8.1.1)",
+				"dependencies",
+				"ws"
+			],
+			"before": "7.5.13",
+			"after": "7.5.14"
+		},
+		{
+			"path": [
+				"snapshots",
+				"minimatch@11.0.10"
+			],
+			"before": null,
+			"after": {
+				"dependencies": {
+					"@isaacs/nonrecursive-glob-match": "1.1.0",
+					"brace-expansion": "5.0.12"
+				}
+			}
+		},
+		{
+			"path": [
+				"snapshots",
+				"minimatch@11.0.5"
+			],
+			"before": {
+				"dependencies": {
+					"@isaacs/nonrecursive-glob-match": "1.1.0",
+					"brace-expansion": "5.0.12"
+				}
+			},
+			"after": null
+		},
+		{
+			"path": [
+				"snapshots",
+				"minimatch@3.1.5",
+				"dependencies",
+				"brace-expansion"
+			],
+			"before": "1.1.18",
+			"after": "1.1.21"
+		},
+		{
+			"path": [
+				"snapshots",
+				"node-forge@1.4.0"
+			],
+			"before": {},
+			"after": null
+		},
+		{
+			"path": [
+				"snapshots",
+				"node-forge@1.4.4"
+			],
+			"before": null,
+			"after": {}
+		},
+		{
+			"path": [
+				"snapshots",
+				"postcss@8.5.26",
+				"dependencies",
+				"source-map-js"
+			],
+			"before": "1.2.1",
+			"after": "1.2.2"
+		},
+		{
+			"path": [
+				"snapshots",
+				"react-devtools-core@6.1.5",
+				"dependencies",
+				"ws"
+			],
+			"before": "7.5.13",
+			"after": "7.5.14"
+		},
+		{
+			"path": [
+				"snapshots",
+				"react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1)",
+				"dependencies",
+				"ws"
+			],
+			"before": "7.5.13",
+			"after": "7.5.14"
+		},
+		{
+			"path": [
+				"snapshots",
+				"source-map-js@1.2.1"
+			],
+			"before": {},
+			"after": null
+		},
+		{
+			"path": [
+				"snapshots",
+				"source-map-js@1.2.2"
+			],
+			"before": null,
+			"after": {}
+		},
+		{
+			"path": [
+				"snapshots",
+				"ws@7.5.13"
+			],
+			"before": {},
+			"after": null
+		},
+		{
+			"path": [
+				"snapshots",
+				"ws@7.5.14"
+			],
+			"before": null,
+			"after": {}
+		},
+		{
+			"path": [
+				"snapshots",
+				"ws@8.21.3"
+			],
+			"before": {},
+			"after": null
+		},
+		{
+			"path": [
+				"snapshots",
+				"ws@8.23.0"
+			],
+			"before": null,
+			"after": {}
+		},
+		{
+			"path": [
+				"snapshots",
+				"zod@4.6.5"
+			],
+			"before": {},
+			"after": null
+		},
+		{
+			"path": [
+				"snapshots",
+				"zod@4.6.6"
+			],
+			"before": null,
+			"after": {}
+		}
+	],
+	"historicalReceiptCensus": {
+		"security/dependency-change-bmad-20261016.json": "25df71e9ca064485e33107bee8d153272a9580c71b791cbb2472e1c737654957",
+		"security/dependency-change-gate3d.json": "6a050af7e668e0f447622810c1b2d53eff6b2dbeb1e673ee9e213a6501834514",
+		"security/dependency-change-image-size-20261208.json": "2b3141d05a29d3059e1c33502240f56455e56e4f80b9b7242336be6505ce3466",
+		"security/dependency-change-maintenance-20261015.json": "186d1e645a254605a950564b97d43cda2f9bb26e4e072258e9d2012498af5bbd",
+		"security/dependency-change-mobile-branding-20261113.json": "04ca385fb7cf2b686eb824f939b257bf98c71bae174110b464412ecd085d3a1d",
+		"security/dependency-change-pr691-reconciled.json": "71aa92408b9770d59200296e2c5eb7639112c1d2cd9908a5f0e683b9b3669277",
+		"security/dependency-change-pr786-20261208.json": "2a1f151d0eba789ef2dc2ec816c4531b33a3a00f8956e27b6e6a0aa01b20a53a",
+		"security/dependency-change-story4-1-wave6.json": "66a26c11219b8e64a513b9016c71433a788e4254983876d84a6b6fbbe9a76beb",
+		"security/dependency-change-story7-4.json": "205d7134937c5d72ce254cfbf3a6e5e86c6fa9096090c9fc9b8fb3e735b80c07",
+		"security/dependency-change-story7-5.json": "383dc99e4013d8ba14ae64d134f8da210e9d6d7d13f8e46413a0526c9e1f7c90",
+		"security/dependency-change-story83-direct-mobile-20261126.json": "189b9e65659a399cbad7bb0eae0fffa20214ca71875cde7a85120886023ec368"
+	},
+	"currentSourceBridge": {
+		"path": "scripts/tests/source-security-regression.test.cjs",
+		"historicalImageReceiptPath": "security/dependency-change-image-size-20261208.json",
+		"historicalSourceCommit": "7d189d7c0d1328e8cb7b8c4335af84032b701e60",
+		"currentReceiptPath": "security/dependency-change-dependency-high-dec09.json",
+		"unchangedOpenVexStatements": true,
+		"unchangedOriginalQualification": true
+	},
+	"installationEvidence": {
+		"artifactId": "HOST-frozen-install",
+		"receiptSha256": "c317c855e746c7f2701119f8ee9f10b86a3d578eb6361c2aa0a95d47f3d8265d",
+		"logSha256": "5bebc38523e7cb4ea47aad47a0a8a80945109af74fb25911e46dcdcd38b3d0e7",
+		"pnpmVersion": "11.28.2",
+		"command": "pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/",
+		"exitCode": 0,
+		"installedResolutionExitCode": 0,
+		"sourceInputsUnchanged": true,
+		"ordinaryCompatibility": "pending; installation and metadata resolution are not behavioral tests"
+	},
+	"metroImageSourcePreservation": {
+		"kind": "actual-installed-source-hash-comparison-not-runtime-execution",
+		"metroUnchangedCount": 395,
+		"metroUnchangedDigest": "6480ac86276546792ebc58736cce6f9e6b1de56833425dc6015e0881904cc1bd",
+		"imageFiles": 118,
+		"imageBytes": 95250,
+		"imageDigest": "2ffbf735b56281dc42c3a92ea9075c9599e5ca1e7c64cc6c9ab8eb7668a4de88",
+		"patched": {
+			"src/Assets.js": "06349b136a2f78c9e62d5e8aef2428cb8c0bde9543fa46f8038cf40d9c306550",
+			"src/Assets.js.flow": "2695ac9800aa8d5c5c1a068d1ca3f1abe1537b6f3ac81dc2735a18049e587ffb"
+		},
+		"matchesOriginal395SourceOracle": true,
+		"matchesOriginalImageSource": true,
+		"matchesOriginalPatchedSources": true
+	},
+	"restoreSourcePreservation": {
+		"sourceHashes": {
+			"apps/mobile/src/services/backup/restore-admission.ts": "151f3f90f4351a46ef6ed0b7340b773538aba44f232eef1f448ed407aff7e597",
+			"apps/mobile/src/services/backup/restore-decisions.test.ts": "e3dfd52024827570c647e8b47ebfdaa69c724bd45364ce4eb306c2beef208a60",
+			"apps/mobile/src/services/backup/restore-decisions.ts": "c5d50386f40de380e5a81ccebe886984e3bb398c351583f356d297b013a74543",
+			"apps/mobile/src/services/backup/restore-flow.drain.test.ts": "e91b8fd69e9438605372f1135befae7c217f873c7c007247c9fe426faeb59d38",
+			"apps/mobile/src/services/backup/restore-flow.test.helpers.ts": "c2d6ff8de00df79d59d0be4eb1d443dbee3d8a1ab960561929f6505b8709ea25",
+			"apps/mobile/src/services/backup/restore-flow.test.ts": "31f9b22799e2923b1a8f1109bb2eb6c21cb401bcce51d4ae912653b5c4371404",
+			"apps/mobile/src/services/backup/restore-flow.ts": "a296f5ceecd42228b2fc026176fda9d041f1c7b7a72e94fbc146e15dc0182eea",
+			"apps/mobile/src/services/backup/restore-security-automation.test.ts": "c79e0d84b999b982e6211305fd73d325187950443a09e4e84d8bbf08c7624198",
+			"apps/mobile/src/services/backup/restore-security-cleanup.test.ts": "2700eebe959a5f1735d030dfe47c497586f671c1651030db08971abf4186fac4",
+			"apps/mobile/src/services/backup/restore-security-cleanup.test.worker.ts": "550e96c8e60a92f53894fea057fdf7dca47b1a6d16158d4adea19ac43d112f4a",
+			"apps/mobile/src/services/backup/restore-security-remediation.test.helpers.ts": "4d43807edcbec07d1a5254db668d4fd99fbc966efa3206570e54b6777a14de53",
+			"apps/mobile/src/services/backup/restore-security-remediation.test.ts": "efc91b7b40a7346cf27564e698ac172ff02773ae3c1dc8a6632dea5e59c96f7d",
+			"apps/mobile/src/services/backup/restore-security-remediation.test.worker.ts": "30e4128a2212892225ea862ca6841654b5b7aa4fb60905ee9a790e8dc50799df",
+			"apps/mobile/src/services/backup/restore-security-resource.test.helpers.ts": "41b8b9ab15319f5c8547bb24667783ebc56dc96cac3fe017986acb000a66873b",
+			"apps/mobile/src/services/backup/restore-security-resource.test.ts": "3b6bfe962b9ab707366791399803cec6db8f0a2db9fad7780fbffcbaa7974ea3",
+			"apps/mobile/src/services/backup/restore-security-sqlite.test.helpers.ts": "2c0237a58d39fde71826936de72415b23eca6bd26616d7b2ca93266417be7c67",
+			"apps/mobile/src/services/backup/restore-security-sqlite.test.ts": "3911e4955ce2f018e60fa55ecce7f7e45700bbf403c5f13ec4a1a5d599f75a81",
+			"apps/mobile/src/services/backup/restore-security.test.helpers.ts": "211e909611a9bb465be1b360e8381c10a202d127d544baaeb7df145443627869",
+			"apps/mobile/src/services/backup/restore-security.test.ts": "c857f94d4a0627f71660e39dc931e2c764a047ddc0f188ac7262086dc3cddf5e",
+			"apps/mobile/src/services/backup/restore-security.test.worker.ts": "710949dcd25e2e722c708089954b956738dc40708527800b02b8a265f8e05d5f",
+			"apps/mobile/src/services/backup/restore-transport.test.helpers.ts": "e465aa9e7ebc47460dba6bd69c09641956b076908169d09237fb13d56db9b8d7",
+			"apps/mobile/src/services/backup/restore-transport.test.worker.ts": "e7eee6c0e5557d9aebfdc4eb72f37e9607c136ea29d598ab167bd9c3abcd0fdc",
+			"apps/mobile/src/services/backup/serializer.test.ts": "ca725ac07603c57a888a5097cd7704c8797b646c8369b292528b5300397bb0a0",
+			"apps/mobile/src/services/backup/serializer.ts": "08d40686bc7338c582c93f5403f567ca1f37381751a823922b7ceb7250af7e83",
+			"packages/domain/src/entry-name.test.ts": "d3173fadc1f030ef0f9635064c32c4a136765fc614cbcfeed18ee24eb9d96762",
+			"packages/domain/src/entry-name.ts": "e72483247a805b26b74231409fe3d50ba1753c3cc756b57f03e32cff86a08053",
+			"packages/domain/src/errors.test.ts": "32eafe943c25ea8e43dc64b0cd1c6a18a26cfe13cca13fde1d27373155869147",
+			"packages/domain/src/errors.ts": "f105e2081c7d4956224f7adc81ec74df4f56381256791880567b979b457bff69",
+			"packages/domain/src/index.test.ts": "8aba925b32a1b96568129490d216744e0a8dfc4d3d013c8c7d3aff40f0c7002c",
+			"packages/domain/src/index.ts": "eea8910f58e0841a99ce861fd789745d988ad13a202167f361069cc65265c6d5",
+			"packages/domain/src/palate.test.ts": "2275284f989e2badc485ca22aefa246dc4f77d069c1656afc5a1c34bbdf3a4ee",
+			"packages/domain/src/palate.ts": "e07674f0d3fb8397fe1a759691d79bb07b8a4cec4a28d7f0068cc3bfa153ffa1",
+			"packages/domain/src/share-payload-boundary.test.ts": "85944c2c5e8a26426291b5a8229032d2ae8a0ab410f343ac191528261a4ac773",
+			"packages/domain/src/share-payload-fixtures.ts": "c84bcb6f86a40de3e1d8ac57cfc7baf8ba73e4b587313d673fe6fbdffd640dd6",
+			"packages/domain/src/share-payload.test.ts": "286e134ccd4be99231d4e581ce8d75707b5ceb0b6cebbee06e8658269841f2b8",
+			"packages/domain/src/share-payload.ts": "12665cc0491c7491c9972cfedcdb967d25e71bceb41270d1f224ecfbdd45de38",
+			"packages/domain/src/verdict.ts": "a4602ecfd368c99fe8e0c8790d8065f74e0fa70aa68be70afebe98dc8dea10af"
+		},
+		"meaning": "Unchanged source/input bytes preserve original resource/issue obligations; no fresh resource execution or acceptance inferred."
+	},
+	"noticeGeneration": {
+		"artifactId": "HOST-notice-generation",
+		"exitCode": 0,
+		"noticeSha256": "b1095bb491d2957c32bff07dcfcbcbbf492bc3c6403eccf3435838b6fe529f66",
+		"outsideGeneratedBytesPreserved": true,
+		"nativeSuffixSha256": "ae07fcbc4b1a382c87fd6ba902ba3f3c55c9422a532c9b35adb2daf6dfc3878e",
+		"logSha256": "a628667d37491da42d410b25a35210bbfa7d164b86fd0217299e76c7bad62c17"
+	},
+	"noticeVerification": {
+		"command": "node scripts/dev/generate-mobile-third-party-notices.mjs --check",
+		"exitCode": 0,
+		"lockSha256": "c5caee64960dbaf00f97a5013da2c23948a5ce1f4408db3dad841e6c91da933f",
+		"noticeSha256": "b1095bb491d2957c32bff07dcfcbcbbf492bc3c6403eccf3435838b6fe529f66",
+		"generatorSha256": "7de7e2f11520e94900a5ab6ec0233c183dfd4d94a2785de7ad00ffa317eb4e1b",
+		"logSha256": "a628667d37491da42d410b25a35210bbfa7d164b86fd0217299e76c7bad62c17",
+		"entries": 649,
+		"identities": 724,
+		"sourceFiles": 678
+	},
+	"evidence": {
+		"HOST-frozen-install": {
+			"artifactId": "HOST-frozen-install",
+			"sha256": "c317c855e746c7f2701119f8ee9f10b86a3d578eb6361c2aa0a95d47f3d8265d"
+		},
+		"HOST-installed-requester-resolution": {
+			"artifactId": "HOST-installed-requester-resolution",
+			"sha256": "e0e86c11d08e80ba6628173ea4b08c1af1340158324b679f2e6ac4baa2894cc9"
+		},
+		"HOST-narrow-transform": {
+			"artifactId": "HOST-narrow-transform",
+			"sha256": "a6ae31f16c323743df68e43439469c63b212c34a6aaf8618a5a9ce4ccd696774"
+		},
+		"independent-complete-graph-comparison": {
+			"artifactId": "independent-complete-graph-comparison",
+			"sha256": "bca0d5659a80ac7439fb1de38d78f76388bc731bda7e47d234cfac7778762954"
+		},
+		"current-Metro-image-source-comparison": {
+			"artifactId": "current-Metro-image-source-comparison",
+			"sha256": "de32682cd1ff039dd04ab64c5ff64979e8e63eef815082baf6ccb7da3150a89d"
+		},
+		"HOST-notice-generation": {
+			"artifactId": "HOST-notice-generation",
+			"sha256": "787a7ecbb0cd72c987efec1b1d40be0f2c6fb40bc582467b9e7385f8defd696a"
+		},
+		"HOST-target-admission-core": {
+			"artifactId": "HOST-target-admission-core",
+			"sha256": "e42263d888e8f5590a83a2d53106d46492b24e917ca3b0c06315a19eb5fba11a"
+		},
+		"HOST-target-admission-extension": {
+			"artifactId": "HOST-target-admission-extension",
+			"sha256": "bdd64fa2b4627af87c9de49fa7455f57f2eb10994fea5194dcdffd9b90c992de"
+		},
+		"HOST-notice-freshness": {
+			"artifactId": "HOST-notice-freshness",
+			"sha256": "06459983deb040f5931aef5c43737e426bafff524a177641e0f19a8e5aed7f0d"
+		},
+		"first-HOST-notice-check-counter-failure": {
+			"artifactId": "first-HOST-notice-check-counter-failure",
+			"sha256": "acc0e6cb86b83489d1711b94a186c3ba91ba1f96af9f9a3eda2ecf8852b6b5fe",
+			"status": "failed wrapper; generator exit zero did not establish positive execution counters"
+		}
+	},
+	"verification": {
+		"ordinaryCompatibility": "pending",
+		"focusedSourceSecurity": "pending",
+		"supplyChainRatchet": "pending",
+		"canonicalCandidateChecks": "pending exact committed candidate",
+		"independentReviews": "pending",
+		"releaseRuling": "pending",
+		"postMerge": "pending"
+	},
+	"qualificationBoundary": "No new vulnerability disposition, suppression, hosted rescan, scanner, native, signed-artifact, performance or release qualification. Original OpenVEX statement/qualification provenance remains unchanged. Private evidence paths and hosted alert mappings remain private.",
+	"sourceBindings": {
+		"AGENTS.md": "3a074ad44398da0c6a4e7ec90a87c559e5e610414a2496403792dc7790a2c170",
+		"_bmad-output/implementation-artifacts/dependency-high-dec09.md": "da94446d898e2f6fa900cdf66090379ab7c0417d37affb90fd79a4b13f08d49d",
+		"_bmad-output/test-artifacts/test-design/test-design-story-dependency-high-dec09.md": "77f217e582d0f714121d66f5b988a30b2bbf7dde220fe0145a4501ee5f8b6146",
+		"apps/mobile/THIRD_PARTY_NOTICES.md": "b1095bb491d2957c32bff07dcfcbcbbf492bc3c6403eccf3435838b6fe529f66",
+		"apps/mobile/app/settings-matrices-part17.render.test.tsx": "72cf70ba5138cca68954b05f85c51d507f678c42528ec0c706a342e5a0fa8b4f",
+		"apps/mobile/package.json": "9ad702922cffe5fe3c98e742b87a14b1c50bc1ddb0aeba8e234d2163398fa1ac",
+		"apps/mobile/src/navigation/wiring-lockfile.test.ts": "70edff5a1b1fcd2dc61632b51f5605f13a455178250cfa2706e498cee1a8f175",
+		"docs/ci-cd.md": "8e4555ada45c4fcc48eb78adbc86454c962f40ba56f617e4dd91e771d550aeaf",
+		"osv-scanner.toml": "0f25a9ebd048b5d50a66ac71c91a6e8722977b9e61ab02df887c307e2634741e",
+		"packages/validation/package.json": "56e05757530eecdcf64a6e8b5b5c55f9f1c89acc89e17479e18f05c04ebf3e6b",
+		"patches/decode-uri-component-0.5.0.patch": "39f557ceb617b1046917a1daa0901f3ddff56ac700abf88a8824a4c14686756d",
+		"patches/metro-0.84.4.patch": "7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434",
+		"pnpm-lock.yaml": "c5caee64960dbaf00f97a5013da2c23948a5ce1f4408db3dad841e6c91da933f",
+		"pnpm-workspace.yaml": "943a31c229fb7ac215719f1b16950fcff3ccae9bd1eb1bbaa0eaa4e41226c75b",
+		"scripts/dev/generate-mobile-third-party-notices.mjs": "7de7e2f11520e94900a5ab6ec0233c183dfd4d94a2785de7ad00ffa317eb4e1b",
+		"scripts/tests/image-size-metro-compatibility.test.cjs": "97c5ee74d20c4604a22e30559e50b0602ea36b5060d0b67907ebada971f0b34d",
+		"scripts/tests/lib/dependency-high-dec09-context.mjs": "e41b1ae3791182ba38a2aa97ee65a3910f54a770a0a5a3d54b5138d419ae587b",
+		"scripts/tests/source-security-regression.test.cjs": "4c124126b142e5db66c0d461e6129741d7c2d28ae4c707109e1342a96b01c448",
+		"scripts/tests/test-ci-structure.sh": "b91e9d84635c9b36797ec1c33b0a69bb626c60d420a64fb840d2f64688ec13f4",
+		"scripts/tests/test-image-size-metro.sh": "10c8c43f2801888c6b969cf4305e2f8516c1965fd476998bad5fe54ec3ea6441",
+		"scripts/tests/test-source-security.sh": "a8a6e17249adcf5e049ba60e177f9e6ed591453de56d4f58c8473f46d72941cd",
+		"scripts/tests/test-supply-chain-ratchet.sh": "46793bb078d62bde39f8c6bc17e59c23b039280765273e8b7bdcc527e0eb8d58",
+		"security/AGENTS.md": "a8383f53e71cd4bd4f32924a4f4aa39670ee40bb2ceb52a7411324ee6957fa4b",
+		"security/project015.openvex.json": "04cb3997c9926f8dc561d53e998e81b09624857833218bbef4856221f6dd9c62"
+	}
+}
