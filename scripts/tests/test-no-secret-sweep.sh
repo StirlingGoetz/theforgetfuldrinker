@@ -319,6 +319,37 @@ if [ -x "$GATE" ]; then
       && FAILURES+=("legal-notice scope: gate output exposed the planted contact value")
   fi
 
+  # The byte-identical generated in-app copy of the notice inherits ONLY the
+  # same PII exemption for its exact path; lookalike paths stay red.
+  mkdir -p "$scratch/notice-module/apps/mobile/src/legal"
+  ( cd "$scratch/notice-module" && git init -q -b main \
+      && git config user.email tfd@users.noreply.github.com && git config user.name tfd \
+      && printf 'export const NOTICE = "Upstream license contact: notice.author@mail.invalid";\n' > apps/mobile/src/legal/third-party-notices.generated.ts \
+      && git add . && git commit -qm notice-module ) \
+    || FAILURES+=("legal-notice scope: generated in-app module scratch setup failed")
+  if out="$(bash "$GATE" "$scratch/notice-module" 2>&1)"; then :; else
+    FAILURES+=("legal-notice scope: exact generated in-app notice module was not exempt")
+  fi
+
+  mkdir -p "$scratch/notice-module-lookalike/apps/mobile/src/legal/nested"
+  ( cd "$scratch/notice-module-lookalike" && git init -q -b main \
+      && git config user.email tfd@users.noreply.github.com && git config user.name tfd \
+      && printf 'contact: notice.author@mail.invalid\n' > apps/mobile/src/legal/third-party-notices.generated.ts \
+      && printf 'contact: notice.author@mail.invalid\n' > apps/mobile/src/legal/third-party-notices.generated.ts.suffix \
+      && printf 'contact: notice.author@mail.invalid\n' > apps/mobile/src/legal/nested/third-party-notices.generated.ts \
+      && git add . && git commit -qm lookalikes ) \
+    || FAILURES+=("legal-notice scope: generated-module lookalike scratch setup failed")
+  if out="$(bash "$GATE" "$scratch/notice-module-lookalike" 2>&1)"; then
+    FAILURES+=("legal-notice scope: generated-module lookalikes inherited the exact-path exemption")
+  else
+    for finding_path in \
+      apps/mobile/src/legal/third-party-notices.generated.ts.suffix \
+      apps/mobile/src/legal/nested/third-party-notices.generated.ts; do
+      printf '%s' "$out" | grep -qF "pii-personal-email in $finding_path" \
+        || FAILURES+=("legal-notice scope: generated-module lookalike finding missing for $finding_path")
+    done
+  fi
+
   # EC-4: tracked symlinks are never dereferenced (target content is NOT
   # scanned); the link text is what git publishes — a clean repo with a symlink
   # pointing at an external secret must stay clean, with no corpus error.

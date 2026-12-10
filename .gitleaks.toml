@@ -66,6 +66,9 @@ regex = '''[a-zA-Z0-9._%+-]+[@\x{FF20}][a-zA-Z0-9.\x{2024}-]+\.[a-zA-Z]{1,}'''
     # Exact generated legal-notice path only: required upstream license texts may
     # include public maintainer contacts; project/user contacts remain prohibited.
     '''^apps/mobile/THIRD_PARTY_NOTICES\.md$''',
+    # Exact derived in-app copy of the same legal notice. The sync script keeps it
+    # byte-identical; only this generated path inherits the exact-path exemption.
+    '''^apps/mobile/src/legal/third-party-notices\.generated\.ts$''',
     # Exact planted-fixture/test-script paths only (no broad scripts/tests/ exemption).
     '''^scripts/tests/fixtures/secrets-gitconfig$''',
     '''^scripts/tests/fixtures/secrets-gitconfig-evil$''',

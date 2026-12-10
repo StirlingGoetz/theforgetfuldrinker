@@ -222,4 +222,35 @@ describe("story CPIN cell pins: byte-exact seeding + consumption (5.2-7.6)", () 
 		assert.equal(mailtoCells.length, 0, "no strings-table cell carries the mailto: bytes");
 		console.log("[strings] 7.6 consumed cells + vocabulary continuity verified");
 	});
+
+	test("App notice delivery CPIN-NOTICE-1: the About notices link and route title are seeded byte-exact, distinct and consumed by the shipped pages", () => {
+		const table = strings as unknown as Record<string, unknown>;
+		const requiredCells = [
+			["settingsAboutNoticesLink", "Third-party notices →"],
+			["thirdPartyNoticesTitle", "Third-party notices"],
+			["thirdPartyNoticesBullet", "• "],
+		] as const;
+		for (const [key, verbatim] of requiredCells) {
+			assert.equal(table[key], verbatim, `the delivery cell "${key}" must be byte-exact`);
+			assert.doesNotMatch(verbatim, /\p{Nd}/u, `the cell "${key}" carries no digit tokens`);
+		}
+		const noticesLink = table.settingsAboutNoticesLink as string;
+		assert.equal(
+			noticesLink.codePointAt(noticesLink.indexOf("→")),
+			0x2192,
+			"the notices link's arrow is the exact U+2192 codepoint",
+		);
+		assert.equal(
+			ALL_VALUES().filter((value) => value === noticesLink).length,
+			1,
+			"the notices link bytes are a single addition",
+		);
+		const settingsPage = readFileSync(join(import.meta.dirname, "../../app/settings.tsx"), "utf8");
+		assert.ok(settingsPage.includes("settingsAboutNoticesLink"));
+		assert.ok(settingsPage.includes('router.push("/notices")'));
+		const noticesPage = readFileSync(join(import.meta.dirname, "../../app/notices.tsx"), "utf8");
+		assert.ok(noticesPage.includes("thirdPartyNoticesTitle"));
+		assert.ok(noticesPage.includes("THIRD_PARTY_NOTICES_TEXT"));
+		console.log("[strings] app notice delivery cells consumed (U+2192 verified)");
+	});
 });
