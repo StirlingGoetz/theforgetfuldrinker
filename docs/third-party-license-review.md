@@ -1,6 +1,6 @@
 # Third-party license and proprietary-distribution review
 
-Reviewed 6 December 2026 against the checked-in mobile package manifest, the installed production-dependency graph for that manifest, `THIRD_PARTY_NOTICES.md`, the new `apps/mobile/THIRD_PARTY_NOTICES.md`, the bundled flavor data and local native-module sources. The follow-up added the missing JavaScript notices and verified the specifically identified native-library notices.
+Reviewed 6 December 2026 against the checked-in mobile package manifest, the installed production-dependency graph for that manifest, `THIRD_PARTY_NOTICES.md`, the new `apps/mobile/THIRD_PARTY_NOTICES.md`, the bundled flavor data and local native-module sources. The follow-up added the missing JavaScript notices and verified the specifically identified native-library notices. A 10 December 2026 pass re-derived the graph from the current lockfile, reconciled all 52 declared-only identities against upstream source or embedded package text, resolved the `lightningcss` build-only question and re-inspected the SQLCipher/OpenSSL/DoubleConversion inputs; its evidence is recorded in [third-party-license-reconciliation-20261210.md](third-party-license-reconciliation-20261210.md).
 
 **Scope and limit:** This is a source-inventory and license-obligation review, not legal advice or a legal clearance. It does not verify the final signed app bundle, its stores, notices rendered inside it, ownership of original contributions, trademark availability or contracts outside this repository. Those points need confirmation before distribution; the final bundle and its notice surfaces must be re-audited whenever dependencies or bundled content change.
 
@@ -8,7 +8,7 @@ Reviewed 6 December 2026 against the checked-in mobile package manifest, the ins
 
 The reviewed dependency declarations are compatible **in principle** with distributing the app while keeping original project code under default copyright and an all-rights-reserved, non-open-source license. No declared dependency requires the original app as a whole to use an open-source license.
 
-The missing source-level notices identified by the initial review are now supplied in `apps/mobile/THIRD_PARTY_NOTICES.md`. It includes the declared production graph, supplied license/NOTICE texts, explicit license choices and the verified identified native inputs. Fifty-two installed package identities have no standalone license/notice file in their package contents; the document retains their license declarations and package metadata attribution with the applicable standard terms, rather than silently omitting them. Reconcile those distributions with upstream source notices and compare the entire app notice against the actual release artifacts before publishing. This is **not a final signed-artifact compliance result**. Retaining attribution, license texts and any required source or change notices is separate from licensing the original app itself.
+The missing source-level notices identified by the initial review are now supplied in `apps/mobile/THIRD_PARTY_NOTICES.md`. It includes the declared production graph, supplied license/NOTICE texts, explicit license choices and the verified identified native inputs. Fifty-two installed package identities have no standalone license/notice file in their package contents; the document retains their license declarations and package metadata attribution with the applicable standard terms, rather than silently omitting them. The 10 December 2026 pass verified 45 of those 52 against exact-version or default-branch upstream files, license text embedded in the installed package, or a base-project license linked from the installed README; five have no located license text and two show package-metadata drift from the current upstream repository. Those residuals are recorded, not treated as verified terms. Compare the entire app notice against the actual release artifacts before publishing. This is **not a final signed-artifact compliance result**. Retaining attribution, license texts and any required source or change notices is separate from licensing the original app itself.
 
 ## What the inspected notices cover
 
@@ -19,13 +19,13 @@ The missing source-level notices identified by the initial review are now suppli
 
 ## Declared mobile production graph
 
-The audit used `pnpm --filter mobile... licenses list --prod --long --json` with the installed app manifest, excluding devDependencies. This yields a **declared dependency graph**, not proof of which files Metro, the native build or an app store ultimately packages. Some build/configuration tools appear in this graph even when they do not ship on a device. The table's 650 package-name entries resolve to 725 installed name/version identities because the command groups multiple versions under one name; the app notice inventories all 725 identities.
+The audit used `pnpm --filter mobile... licenses list --prod --long --json` with the installed app manifest, excluding devDependencies. This yields a **declared dependency graph**, not proof of which files Metro, the native build or an app store ultimately packages. Some build/configuration tools appear in this graph even when they do not ship on a device. The table's 649 package-name entries resolve to 724 installed name/version identities because the command groups multiple versions under one name; the app notice inventories all 724 identities.
 
 Regenerate the JavaScript portion with `node scripts/dev/generate-mobile-third-party-notices.mjs` and check freshness with the same command plus `--check`. The generator changes only the marked JavaScript section, preserving the verified native notices and remaining obligations.
 
 | Declared license | Package-name entries | Proprietary-distribution treatment |
 |---|---:|---|
-| MIT | 565 | Permissive; retain copyright and license notices. |
+| MIT | 564 | Permissive; retain copyright and license notices. |
 | ISC | 33 | Permissive; retain notices. |
 | Apache-2.0 | 14 | Permissive with license, NOTICE where supplied, and modified-file notice obligations. |
 | BSD-3-Clause | 15 | Permissive; retain notices and endorsement restriction. |
@@ -39,14 +39,14 @@ Regenerate the JavaScript portion with `node scripts/dev/generate-mobile-third-p
 | BSD-3-Clause OR GPL-2.0 | 1 | Choose **BSD-3-Clause**, not the GPL-2.0 branch. |
 | Python-2.0 | 1 | Permissive with notice obligations; identified in build tooling. |
 | CC BY 4.0 | 1 | Attribution and change indication are required when the covered data is distributed. |
-| MPL-2.0 | 2 | File-level weak copyleft, not whole-app copyleft; covered-file source and notice duties apply if shipped. |
-| **Total** | **650** | Package-name entries; **725 installed name/version identities** are separately inventoried in the app notice. |
+| MPL-2.0 | 2 | File-level weak copyleft, not whole-app copyleft; two package names resolve to six installed identities, all build-only in the inspected build. Covered-file source and notice duties apply only if shipped. |
+| **Total** | **649** | Package-name entries; **724 installed name/version identities** are separately inventoried in the app notice. |
 
 No GPL-only, LGPL, AGPL, SSPL or similarly strong network/copyleft declaration appeared in this declared graph. That is an inventory observation, not a guarantee about non-npm native code or arbitrary additions to a release bundle.
 
 ### Items needing deliberate treatment
 
-- **lightningcss / lightningcss-linux-x64-gnu:** MPL-2.0. Local package placement associates this with CSS/native build processing. If it remains build-only, it is not an app-binary obligation. If any MPL-covered file or binary is shipped, comply with MPL notices and make the corresponding covered source available under MPL-2.0. MPL does not generally require unrelated original app files to be disclosed.
+- **lightningcss / lightningcss-linux-x64-gnu:** MPL-2.0. Two package names resolve to six installed identities across versions 1.30.1, 1.32.0 and 1.33.0. `pnpm why lightningcss` resolves them only through `uniwind`, `@tailwindcss/node` and `@expo/metro-config`; the platform package supplies a Node native addon, not an Android/iOS library, and the inspected APK contains no lightningcss entry. They are build-only in the inspected build, so no app-binary obligation attaches. If any MPL-covered file or binary is shipped, comply with MPL notices and make the corresponding covered source available under MPL-2.0. MPL does not generally require unrelated original app files to be disclosed.
 - **node-forge:** declared `(BSD-3-Clause OR GPL-2.0)`. The app notice selects BSD-3-Clause, preserves the supplied attribution and does not select the GPL-2.0 branch.
 - **fb-dotslash / type-fest:** declared MIT alternatives. The app notice selects MIT for fb-dotslash `(MIT OR Apache-2.0)` and type-fest `(MIT OR CC0-1.0)`, without treating those alternatives as an additional copyleft obligation.
 - **caniuse-lite:** CC BY 4.0. Its supplied attribution and complete bundled text are included. It is ordinarily build support data; if distributed inside an app or website payload, apply the license's attribution, link and change-indication requirements.
@@ -59,12 +59,14 @@ No GPL-only, LGPL, AGPL, SSPL or similarly strong network/copyleft declaration a
 Npm declarations alone do not cover native artifacts. The app notice now includes the following verified inputs, while leaving final bundle reconciliation open:
 
 - The installed Expo SQLite package vendors SQLite and SQLCipher and, when SQLCipher is enabled, selects a crypto provider for the target platform. The SQLCipher amalgamation identifies SQLite 3.49.1 and SQLCipher 4.7.0; the ordinary SQLite amalgamation identifies 3.50.3. The actual embedded SQLite public-domain dedication and 2008–2024 Zetetic BSD-3-Clause notice are reproduced.
-- `io.github.ronickg:openssl:3.3.2-1` was inspected as the exact Maven AAR, not inferred from its name. Its ARM64 binary identifies OpenSSL 3.3.2 and its embedded license is byte-identical to the official `openssl-3.3.2` Apache-2.0 text; the app notice records the AAR SHA-256 and includes that text. The POM instead names legacy “Dual OpenSSL and SSLeay License,” so the legacy texts are also retained and the discrepancy is recorded rather than silently resolved. A `compileOnly` declaration in Expo SQLite's build file remains insufficient proof of final app inclusion or exclusion.
+- `io.github.ronickg:openssl:3.3.2-1` was inspected as the exact Maven AAR, not inferred from its name. Its ARM64 binary identifies OpenSSL 3.3.2 and its embedded license is byte-identical to the official `openssl-3.3.2` Apache-2.0 text; the app notice records the AAR SHA-256 and includes that text. The POM instead names legacy “Dual OpenSSL and SSLeay License,” so the legacy texts are also retained and the discrepancy is recorded rather than silently resolved. The built `expo-sqlite` AAR and the inspected APK both contain `libcrypto.so` (the APK copy hashes to `da06ab9b…` and reports OpenSSL 3.3.2), so the earlier `compileOnly` uncertainty is resolved for that built artifact: OpenSSL is present. A future build must be re-inspected rather than assumed.
 - iOS SQLCipher selects the platform CommonCrypto path in the installed podspec; this does not remove SQLite/SQLCipher notice duties.
 - React Native 0.86.2 and Hermes `hermes-v0.17.0` have byte-identical MIT notices, reproduced once. Exact notices for fbjni 0.7.0, Folly 2024.11.18.00, Boost 1.83.0 and boost-for-react-native 1.84.0, fast_float 8.0.0, fmt 12.1.0, glog 0.3.5, nlohmann/json 3.11.2, gflags 2.2.0 and SocketRocket 0.7.1 are included.
-- DoubleConversion 1.1.6's React Native podspec says `MIT`, while its exact upstream `v1.1.6` license is BSD-3-Clause. The actual source text is included and the discrepancy is explicitly retained for final artifact/supplier reconciliation.
+- DoubleConversion 1.1.6's React Native podspec says `MIT`, while its exact upstream `v1.1.6` license is BSD-3-Clause (license SHA-256 `4af93c12062c…`). The actual source text is included and the discrepancy is explicitly retained for final artifact/supplier reconciliation. The inspected APK has no separate `libdouble-conversion.so`; the code is statically linked into React Native support libraries.
 
 These additions do not claim a census of every native object, transitive Maven/CocoaPods artifact or store addition. Compare the final APK/AAB and later iOS archive with the notice file and add any further supplied copyright, license, NOTICE and source-availability notices. The current website has no dependency bundle; this section concerns the mobile app, not the static HTML/CSS payload.
+
+The only available release APK is stale relative to the current candidate: it reports `versionCode 1`/`version 0.0.1` and was built on 2026-11-17, while `apps/mobile/app.json` now declares `versionCode 24`. It is not signed-artifact evidence. It also does not bundle `THIRD_PARTY_NOTICES.md` or the SQLCipher, OpenSSL or DoubleConversion texts; its only license/notice entries are AndroidX `LICENSE.txt` files and an OkHttp `NOTICE`. Delivering the notice with the app or as accompanying store material therefore remains an open release step.
 
 ## Bundled flavor content and other non-code material
 
@@ -80,9 +82,9 @@ Short factual descriptors are ordinarily a lower copyright risk than copied pros
 ## Required pre-distribution checks
 
 1. Produce the release candidates for every intended platform and resolve the exact bundled JavaScript, native libraries, fonts, images and data.
-2. Compare those resolved artifacts with `apps/mobile/THIRD_PARTY_NOTICES.md`; add anything missing, including copyright attribution, NOTICE files and required change notices. Reconcile the 52 declared-only fallback entries with their upstream source distributions. Preserve the reconciled notice with each release candidate.
+2. Compare those resolved artifacts with `apps/mobile/THIRD_PARTY_NOTICES.md`; add anything missing, including copyright attribution, NOTICE files and required change notices. The 52 declared-only fallback entries have now been reconciled at source level in [third-party-license-reconciliation-20261210.md](third-party-license-reconciliation-20261210.md): 45 have located upstream, embedded or README-linked text, five have no located text and two show metadata drift. Preserve the reconciled notice with each release candidate.
 3. Keep the documented MPL and CC BY treatment and BSD/MIT dual-license choices explicit; neither silently exclude them nor publish the whole app under their terms by default. Retain any MPL-covered-file source obligations that apply to shipped material.
-4. Reconcile native AAB/APK and later iOS contents with the notices, especially the OpenSSL POM discrepancy, DoubleConversion podspec discrepancy, SQLCipher/OpenSSL, Hermes and all other React Native support libraries found in those artifacts.
+4. Reconcile native AAB/APK and later iOS contents with the notices, especially the OpenSSL POM discrepancy, DoubleConversion podspec discrepancy, SQLCipher/OpenSSL, Hermes and all other React Native support libraries found in those artifacts. The inspected build confirms SQLCipher 4.7.0/SQLite 3.49.1 and 3.50.3, OpenSSL 3.3.2 and the DoubleConversion discrepancy; the current signed candidate remains uninspected.
 5. Make required attribution and licenses available in the distributed app or accompanying distribution material as appropriate to each component.
 6. Confirm original-code ownership: contributor, contractor, employer or other rights assignments cannot be proved from dependency metadata. Default copyright for original material assumes those rights are secured.
 7. Have qualified counsel review any uncertain flavor-compilation copying, contribution ownership or remaining licensing edge case before commercial or public distribution.
