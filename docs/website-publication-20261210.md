@@ -16,7 +16,7 @@
 ## Public controls follow-up
 
 - Secret scanning and push protection are enabled; Dependabot security updates remain enabled. GitHub refuses to disable forking for this public personal repository (`allow_forking` cannot be changed on personal public repositories). Public code can still be copied; no open-source license is granted.
-- `main` has no enforced pull-request review or required-check protection. This remains a settings choice, not a completed hardening action.
+- The owner approved and enabled PR-only branch protection on `main`: a pull request is required with zero approvals, administrators are included, there are no required checks, merge commits remain allowed, and force pushes and deletion are blocked. This preserves autonomous AI authoring, review and merge without a new human gate. `gh-pages` is unchanged.
 - The Git-auth guardrail now requires this owner-approved public repository state, while retaining all credential-channel assertions. The exact source-binding receipt also advances its `AGENTS.md` hash for these publication controls; its strict comparison and every dependency binding are unchanged. The complete clean-candidate `scripts/dev/test-integration.sh` lane is green, including the full secret/PII sweeps, website controls, credential assertions and source-integrity checks. The final sweep will be rerun at the merged tip; no app release or native qualification follows.
 
 ## Boundaries

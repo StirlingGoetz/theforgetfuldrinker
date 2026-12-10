@@ -26,6 +26,7 @@ This checklist covers repeatable source and hosting verification. On 10 December
 
 - The owner approved GitHub Pages and any necessary managed deployment on 10 December 2026. Use the dedicated `gh-pages` branch with branch root (`/`) as the publishing source. Never publish from `main`. Hosting eligibility is satisfied by the public repository; the GitHub tier is unchanged. The observed deployment used GitHub's legacy branch-source mechanism with `build_type=legacy`, HTTPS enforced and no repository workflow added.
 - Ordinary hosted Actions stay disabled under the existing pause. Do not register repository workflows or infer any broader hosted-run, app-release or later-deployment authorization from this website publication.
+- Preserve the owner-approved PR-only protection on `main`: pull request required, zero approvals, administrators included, no required checks, merge commits allowed, and force pushes and deletion blocked. Keep `gh-pages` outside this rule. Do not add required checks without dependable producers, and verify actual repository settings rather than inferring them from plan or visibility.
 
 ## 4. Copy only the explicit website payload
 
