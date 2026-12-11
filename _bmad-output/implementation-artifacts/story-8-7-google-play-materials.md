@@ -12,19 +12,22 @@ An offline tasting journal for adults to remember whiskey and other spirits
 
 **Full description**
 
-The Forgetful Drinker is a personal tasting journal for adults. Save tasting notes and flavor impressions for whiskey and other spirits, then look them up when you want to remember what you thought.
+The Forgetful Drinker is an offline tasting journal for adults who enjoy whiskey and other spirits. Remember what you tasted, discover the flavors you love, and use what you learn to decide what to try next.
 
-- Keep a catalog of your tastings. Search your catalog by details such as name, origin, or flavor and revisit, edit, or delete individual entries.
-- Explore the Palate view to see patterns in the tastings you have recorded.
-- Keep your journal on your Android device. Core journal features work offline, and the app requires no account.
-- Back up your journal to a folder you choose, export a copy, or restore from a compatible backup. Backups and exports are readable JSON files. Choose a destination you trust.
+- Capture each pour. Record the maker and bottling, flavors, intensity, tasting notes, price paid, and your verdict.
+- Build your personal flavor profile. See which flavor families you return to and whether you lean sweet or dry, light or full, smooth or punchy. Your Palate profile grows from your own tastings, with counts for each pattern and a way back to the pours behind it.
+- Explore flavors by cask. Browse six cask-inspired ways to explore flavor and choose from 70 flavors across seven families. Add your own tasting notes when you want to describe a pour in your own words.
+- Find favorites again. Search your Catalog by bottle, maker, origin, flavor, flavor family, or notes. Filter by verdict, then revisit, edit, or delete individual entries.
+- Share with a friend or an AI of your choice. Draft an editable tasting summary for a friend or prepare a prompt to ask an AI about similar bottles or a possible purchase. You review the text and choose where to share it.
+- Pick up where you left off. Your unfinished entry saves as you go, so you can return after an interruption.
+- Keep your journal with you. Back up to a folder you choose, export a readable JSON copy, or restore from a compatible backup. Core journal features work offline. Your journal stays on your device, and the app has no account, ads, analytics, or tracking.
 
 ### Claim and asset checks
 
 | Draft claim | Current source evidence | Build 25 evidence and remaining check |
 |---|---|---|
 | Log, recall, edit and delete | [Catalog search facts](../../apps/mobile/src/data/catalog-search.ts#L46-L70) and Catalog and entry routes under `apps/mobile/app/`, including Entry Detail deletion | Offline save, name search and deletion were exercised on build 25. The approved Catalog image shows the search field and verdict filters. The supported origin, flavor, family and notes predicates are source-tested. Direct origin and flavor queries were outside this candidate walkthrough. |
-| Palate observations | Palate tab and `apps/mobile/src/strings/en.ts` | The approved Palate capture shows multiple populated flavor-family patterns with their supporting counts. The sparse state is source-tested and was outside the approved captures. |
+| Personal flavor profile and links to supporting pours | Palate tab and `apps/mobile/src/strings/en.ts` | The approved Palate capture shows multiple populated flavor-family patterns with their supporting counts. The sparse state is source-tested and was outside the approved captures. |
 | Offline core, no app account | [Privacy claims](../../docs/privacy-claims.md) and the local data path | The disposable installation completed offline journal flows without an app account. Play, email, and remote file providers are separate services. |
 | Backup, export and restore | `apps/mobile/src/services/backup/` and Settings | A disposable upgrade retained the backup folder and existing entry. A new save and delete changed the automatic backup as expected, and restoring an earlier readable snapshot recovered the deleted fictional entry. The guide walkthrough verified a separately saved and restored manual JSON export. A share-sheet handoff alone does not prove an export was saved. |
 | Current notices and privacy | Settings, `apps/mobile/app/notices.tsx`, bundled notices, and the published policy | Build 25 contains all 18 approved policy blocks and the complete existing notice. The notice screen opened offline. A private notice packet now covers the identified native attribution gaps. Verification of delivery with the actual distribution is open. |
