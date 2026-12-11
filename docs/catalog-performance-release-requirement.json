@@ -36,5 +36,16 @@
 		"path": "_bmad-output/test-artifacts/perfetto-performance-20261116.json",
 		"sha256": "b26b316be36fe45ef0a209509f95cb87ae8f9e8173ac2c1c8b2217214c516a26",
 		"claims": ["time-to-initial-display", "scroll-percentiles-and-deadlines"]
+	},
+	"build25Arm": {
+		"versionCode": 25,
+		"scope": "exact-reviewed-signed-candidate-and-representative-arm-target",
+		"catalog": "QUALIFIED",
+		"interactiveStartup": "QUALIFIED",
+		"startupScope": "returning-user-process-cold",
+		"startupConservativeUpperBoundMs": 1416.820069,
+		"startupLaunchToEndpointMs": 1355.633627,
+		"androidFullyDrawnMs": null,
+		"combined": "SCOPED_PASS"
 	}
 }

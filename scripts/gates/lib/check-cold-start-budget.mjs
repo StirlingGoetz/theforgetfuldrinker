@@ -24,6 +24,23 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+	archiveMemberProblem,
+	BUILD25,
+	BUILD25_SCROLL,
+	BUILD25_STARTUP,
+	build25Arguments,
+	build25Result,
+	candidateProblem,
+	fileDigestProblem,
+	readArchiveCsv,
+	readArchiveRecord,
+	readReplayRow,
+	reviewBindingProblem,
+	SAVED_STARTUP,
+	SHA256,
+	withVerifiedArchive,
+} from "./build25-arm-evidence.mjs";
 
 export const BUDGET_MS = 2000; // strict less-than (NFR-11 "< 2 s") — a measurement of exactly 2000 is RED
 const BASELINE_REL = "docs/performance-baseline.json";
@@ -516,7 +533,174 @@ function selftest() {
 	process.exit(ok ? 0 : 1);
 }
 
+export function judgeBuild25Startup(directory, candidate, review) {
+	const savedArchive = fileDigestProblem(
+		directory,
+		"build25-arm-physical-evidence.zip",
+		BUILD25_SCROLL.archive,
+		"saved-arm-archive",
+	);
+	const savedObservations = savedArchive === null ? SAVED_STARTUP : null;
+	const refuse = (reason) => ({ accepted: false, reason, savedObservations });
+	if (!review) return refuse("startup-reviewed-correlated-capture-missing");
+	const binding = reviewBindingProblem(review, candidate);
+	if (binding) return refuse(binding);
+	return withVerifiedArchive(
+		directory,
+		"build25-arm-targeted-startup.zip",
+		review.archive,
+		"startup-archive",
+		refuse,
+		(descriptor) => judgeArchivedStartup(descriptor, review, refuse, savedObservations, candidate),
+	);
+}
+
+function judgeArchivedStartup(descriptor, review, refuse, savedObservations, candidate) {
+	const record = readArchiveRecord(descriptor, "qualification.json");
+	const exceptions = [
+		"package namespace",
+		"receiver permission namespace",
+		"three provider authority namespaces",
+		"deep link scheme",
+		"OS backup disabled",
+	];
+	if (
+		record?.candidate?.sourceCommit !== review.source ||
+		record.candidate.sourceTree !== candidate.tree ||
+		record.candidate.versionCode !== candidate.versionCode ||
+		record.candidate.aabSha256 !== review.aab ||
+		record.candidate.apkSha256 !== review.apk ||
+		record.members?.["isolated-build25.apk"] !== review.isolatedApk ||
+		record.startup?.package !== review.isolatedPackage ||
+		record.isolation?.samePayloadMembers !== review.payloadComparison.matchedMembers ||
+		record.isolation?.comparison !==
+			"Exact member names and SHA-256 for every non-manifest, non-APK-signature member" ||
+		JSON.stringify(record.isolation?.manifestChanges) !== JSON.stringify(exceptions) ||
+		`Google ${record.target?.model}` !== review.target.model ||
+		record.target?.abi !== review.target.abi ||
+		record.target?.androidApi !== 37
+	)
+		return refuse("startup-archived-provenance");
+	const { trace, probe, clock, launch, action, observer } = review;
+	const timestamp = /^[0-9]{1,20}$/;
+	const members = [
+		["startup.pftrace", trace, "startup-trace"],
+		["startup-probe.apk", probe, "startup-probe"],
+		["isolated-build25.apk", review.isolatedApk, "startup-isolated-apk"],
+		["startup.sql", review.query, "startup-query"],
+		["trace-integrity.sql", review.integrityQuery, "startup-integrity-query"],
+	];
+	for (const [member, digest, label] of members) {
+		if (!SHA256.test(digest ?? "")) return refuse(`${label}-linkage`);
+		const problem = archiveMemberProblem(descriptor, member, digest, label);
+		if (problem) return refuse(problem);
+	}
+	const replay = readArchiveCsv(
+		descriptor,
+		"startup-results.csv",
+		review.queryOutput,
+		"startup-query-output",
+	);
+	if (replay.problem) return refuse(replay.problem);
+	const integrity = readArchiveCsv(
+		descriptor,
+		"trace-integrity.csv",
+		review.integrityOutput,
+		"startup-integrity-output",
+	);
+	if (integrity.problem) return refuse(integrity.problem);
+	if (clock !== "perfetto-trace") return refuse("startup-clock-linkage");
+	if (
+		review.traceIntegrityErrors !== 0 ||
+		integrity.text !== '"name","idx","severity","source","value"'
+	)
+		return refuse("startup-trace-integrity");
+	const stamps = [
+		observer?.startNs,
+		launch?.tsNs,
+		launch?.completedNs,
+		action?.dispatchedNs,
+		action?.tsNs,
+		observer?.endNs,
+	];
+	if (
+		launch?.kind !== "cold-launch-request" ||
+		action?.kind !== "enabled-destination-after-successful-action" ||
+		stamps.some((value) => typeof value !== "string" || !timestamp.test(value))
+	)
+		return refuse("startup-interactive-endpoint");
+	if (
+		launch.package !== review.isolatedPackage ||
+		action.package !== launch.package ||
+		launch.process !== review.isolatedPackage ||
+		action.process !== launch.process ||
+		observer.package !== "lab.armstartup25" ||
+		!Number.isSafeInteger(observer.uid) ||
+		!Number.isSafeInteger(launch.uid) ||
+		observer.uid <= 0 ||
+		launch.uid <= 0 ||
+		launch.uid === observer.uid ||
+		action.uid !== launch.uid
+	)
+		return refuse("startup-isolated-process-linkage");
+	const [start, launched, launchCompleted, dispatched, endpoint, end] = stamps.map(BigInt);
+	if (
+		start > launched ||
+		launched >= launchCompleted ||
+		launchCompleted >= dispatched ||
+		dispatched >= endpoint ||
+		endpoint > end
+	)
+		return refuse("startup-clock-order");
+	const elapsedNs = end - start;
+	const measuredMs = Number(elapsedNs) / 1e6;
+	if (elapsedNs >= BigInt(BUDGET_MS) * 1_000_000n)
+		return { ...refuse("startup-interactive-budget"), measuredMs, budgetMs: BUDGET_MS };
+	const recorded = readReplayRow(replay.text);
+	const projection = {
+		startup_type: "cold",
+		package: launch.package,
+		cold_launch_ns: launch.tsNs,
+		launch_complete_ns: launch.completedNs,
+		android_fully_drawn_ns: "[NULL]",
+		observer_start_ns: observer.startNs,
+		observer_end_ns: observer.endNs,
+		action_ns: action.dispatchedNs,
+		endpoint_ns: action.tsNs,
+		probe_process: observer.package,
+		probe_uid: String(observer.uid),
+		target_uid: String(launch.uid),
+		process_count: "1",
+	};
+	if (Object.entries(projection).some(([name, value]) => recorded[name] !== value))
+		return refuse("startup-replay-projection");
+	return {
+		accepted: true,
+		reason: "cold-start-to-successful-action",
+		scope: "returning-user-process-cold",
+		measuredMs,
+		launchToEndpointMs: Number(endpoint - launched) / 1e6,
+		budgetMs: BUDGET_MS,
+		androidFullyDrawnMs: null,
+		savedObservations,
+	};
+}
+
 function main(argv) {
+	if (argv[0] === "--build25-arm") {
+		const inputs = build25Arguments(
+			argv,
+			"check-cold-start-budget --build25-arm evidence-dir [repo-root]",
+		);
+		if (!inputs) process.exit(2);
+		const { directory, root } = inputs;
+		const problem = candidateProblem(root, directory, BUILD25);
+		const startup = problem
+			? { accepted: false, reason: problem }
+			: judgeBuild25Startup(directory, BUILD25, BUILD25_STARTUP);
+		process.exitCode = build25Result(BUILD25, { startup }, ["startup"]);
+		return;
+	}
 	const defaultRoot = fileURLToPath(new URL("../../..", import.meta.url));
 	if (argv[0] === "--selftest") {
 		if (argv.length !== 1) {
