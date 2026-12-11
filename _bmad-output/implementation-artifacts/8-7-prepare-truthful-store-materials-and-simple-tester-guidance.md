@@ -25,12 +25,12 @@ Dependency completion does not qualify a newer binary or its screenshots.
 
 - [x] Create the exact five-AC story context and readiness checkpoint; move only Story 8.7 to ready-for-dev, updating sprint timestamps.
 - [ ] Prepare the adult offline tasting-journal listing and a claim-to-source/candidate matrix (AC1).
-  - [x] Draft the adult-journal text, map supported source claims and plan use of the established branding. Final-binary comparison is open.
-  - [x] Inventory retained historical capture sets privately, record available provenance and redaction limits, and exclude them from final listing use. Final screenshot capture and review remain open.
-- [x] Draft source-backed declaration proposals and record each Console task, its observed status and its Internal-track disposition (AC2, AC5). Final verification and approvals remain open.
+  - [x] Draft the adult-journal text, map supported source claims and plan use of the established branding. Build 25 claim evidence is recorded in the worksheet. Preserve the specific remaining limits.
+  - [x] Inventory retained historical capture sets privately, record available provenance and redaction limits, and exclude them from final listing use. The owner approved six build-25 captures. The selected images and provenance remain private.
+- [x] Draft source-backed declaration proposals and record each Console task, its observed status and its Internal-track disposition (AC2, AC5). Build 25 privacy evidence is verified. Distribution notices, live forms and owner declarations remain open.
   - [x] Separate proposed values, source facts, observed Console requirements, unresolved decisions and founder submission checkpoints.
 - [ ] Reconcile hosted privacy, approved contact, support fallback and their precise evidence limits (AC3).
-- [x] Draft a short welcome/checklist for the approved private roster with safe recovery behavior (AC4). Final-build walkthrough remains open.
+- [x] Draft a short welcome/checklist for the approved private roster with safe recovery behavior (AC4). The disposable offline guide walkthrough is verified. Play delivery and inbox arrival remain open.
 - [ ] Parent validates evidence, assigns remaining work, obtains required independent judgment and owns acceptance/lifecycle. Readiness alone completes no AC.
 
 ### Review Findings
@@ -59,8 +59,7 @@ The prior readiness phase created the story and initial evidence. The owner then
 materials and guide as bounded documentation work under existing root ownership.
 No library, schema, runtime, dependency, workflow, loop, skill or control change is needed.
 
-HOLD uploads, invitations, releases, declaration submissions/attestations and all device
-activity, including Pixel. Story 8.8 delivery, production eligibility, broader Play policy
+The initial draft pass held all device activity. The later candidate pass used an isolated disposable emulator. Hold Play uploads, invitations, releases and declaration submissions or attestations. Story 8.8 delivery, production eligibility, broader Play policy
 analysis, public/open distribution and iPhone/TestFlight are excluded. Do not convert
 the published informational website into app-distribution authority.
 
@@ -68,10 +67,10 @@ the published informational website into app-distribution authority.
 
 | AC / strategy row / risk | Required implementation evidence and current boundary |
 |---|---|
-| AC1 / 8.7-INT-001 / E8-R10,R12 | Claim-by-claim comparison to the selected binary and actual UI; original synthetic captures, branding and provenance. The earlier upload-key-signed code 24 was verified as historical Story 8.6 evidence. Selection and verification of the final candidate and screenshots remain open. |
-| AC2 / 8.7-INT-002 / E8-R02,R07,R10 | Existing dependency inventory, privacy claim map, policy and actual candidate behavior underpin factual proposals. Exact-binary reconciliation and owner-reviewed declarations remain pending. No inferred age rating or legal clearance. |
-| AC3 / 8.7-E2E-003 / E8-R02,R10 | Anonymous HTTPS policy reachability and the saved Console policy URL and approved CONTACT-1 email are verified. Existing composer/cancellation evidence proves handoff. Inbox arrival and exact binary parity remain open. |
-| AC4 / 8.7-INT-004 / E8-R01,R05,R10 | Journey walkthrough against current UI and private eligibility; retain the approved initial roster without copying identities into Git. Guide drafted. Candidate walkthrough remains open. |
+| AC1 / 8.7-INT-001 / E8-R10,R12 | Build 25 is the verified local candidate. The owner approved six original captures from the exact upload-signed build and authorized journal data for this set. The proposed copy, remaining listing assets and distribution readiness still require review. |
+| AC2 / 8.7-INT-002 / E8-R02,R07,R10 | Existing dependency inventory, privacy claim map, policy and actual candidate behavior underpin factual proposals. Exact compiled policy and bounded SDK checks support the proposals. Full distribution notices and owner-reviewed declarations remain pending. No inferred age rating or legal clearance. |
+| AC3 / 8.7-E2E-003 / E8-R02,R10 | Anonymous HTTPS policy reachability and the saved Console policy URL and approved CONTACT-1 email are verified. Existing composer/cancellation evidence proves handoff. All 18 policy blocks match the signed artifacts and the anonymous hosted response matches source. Inbox arrival remains open. |
+| AC4 / 8.7-INT-004 / E8-R01,R05,R10 | Journey walkthrough against current UI and private eligibility; retain the approved initial roster without copying identities into Git. The signed-build guide rehearsal covers save, search, edit, rejected and cancelled restore, manually saved export, successful replacement and offline privacy access. Play and inbox verification remain open. |
 | AC5 / 8.7-INT-005 / E8-R01,R02,R10 | Verified Console readback reports the existing draft and 1 of 11 setup tasks complete. Category remains unselected. Record each live task as observed, required-now, later material or unknown; task visibility alone does not prove an Internal-track prerequisite. No submission or audience expansion. |
 
 ### Candidate and screenshot truth
@@ -79,15 +78,9 @@ the published informational website into app-distribution authority.
 The T3 Story 8.6 code-24 bundle and December 10 notice inspection are distinct. The upload-key-signed code-24 artifact predates the current notices screen. The debug-signed inspection verifies the compiled notice on that artifact. Neither establishes the final candidate. Story 8.6 closure does not transfer native, privacy, performance or update proof
 to changed source/binary inputs. Preserve original evidence attribution and open gates.
 
-Recover exact source/tree, artifact digest, signing/build provenance and relevant input
-equivalence privately before marking a claim candidate-verified. A source-only claim may
-be drafted with its limitation; it must not be labeled exact-candidate verified.
-No fresh build, remote build search, raw T3-state access or device capture is authorized here.
+Build 25 is the verified local upload-signed candidate. Its AAB and derived APK identities are preserved in the private evidence alongside the six screenshot hashes. Earlier code 24, the debug inspection, the separate Pixel reference and any mockups remain excluded from the listing. The owner approved the exact six images on December 11, 2026 and specifically permitted their journal data for this set. This is the recorded owner-authorized variance from AC1's synthetic-data rule for this exact set. Synthetic records remain the default for other verification and future captures. AC1 remains open for final listing copy, any additional required assets and candidate release reconciliation.
 
-Only retained synthetic-record captures with exact original provenance and assessed
-equivalence can be proposed as candidate screenshots. A designed storyboard/mockup is
-never an actual candidate screenshot. If captures or newer candidate proof are missing,
-leave that obligation OPEN; do not substitute generated UI or founder-device content.
+The signed bundle contains the complete canonical notice and the app opened it offline. A native inventory identified additional shipped components with incomplete attribution evidence. The worksheet preserves this distribution blocker without changing the build, screenshot binding or published materials.
 
 ### Privacy, contact and Console fields
 
@@ -99,8 +92,7 @@ Keep all tester identities, build identifiers and raw receipts in private eviden
 
 Root's saved observation establishes anonymous HTTPS reachability, without redirects,
 outside the network sandbox; sandbox DNS failure and the inaccessible web reader were
-environment limits. Reuse that observation without another fetch. App/Markdown/website
-policy parity has existing source evidence; exact newer-binary parity remains separate.
+environment limits. The December 11 anonymous HTTPS check returned 200 and matched the checked page byte for byte. The signed bundle and APK contain all 18 approved policy blocks including CONTACT-1.
 CONTACT-1 approval/configuration is independent of actual mail delivery. Use the tester's
 own mail app as the fallback if Settings → Send feedback opens no composer.
 
@@ -167,6 +159,7 @@ test totals remain historical; static checks are not executable product verifica
 - `docs/privacy-policy.md` and `docs/privacy-claims.md`: actual data flows and P01–P14 boundaries.
 - `docs/third-party-license-artifact-inspection-20261210.md`: debug-signed inspection-only boundary.
 - Root `AGENTS.md`: branding, private beta, privacy/feedback, public website and publication hygiene.
+- Private build-25 evidence: within the private signed-build evidence directory, use story87-owner-approved-assets.json, story87-guide-walkthrough.json and candidate-provenance.json for the approval, walkthrough and artifact binding. The project keeps the exact evidence outside the repository's tracked files.
 - Private readiness provenance: `.git/implementation-loop-015/story87-native-20261211/readiness/`;
   root observation receipt is its sibling `root-observations.json`. Exact private inputs stay private.
 
@@ -187,8 +180,8 @@ artifact destinations were resolved locally. No other skill or independent revie
 
 ### Completion Notes List
 
-- Direct BMAD Build prepared the listing copy, declaration worksheet and tester guide. Exact candidate, original screenshots, inbox check, owner decisions, walkthrough and final acceptance remain open.
-- No app build, device action, Console mutation, submission or rollout was performed during draft preparation.
+- Initial direct BMAD Build draft pass prepared the listing copy, declaration worksheet and tester guide. It performed no build, device action, Console mutation, submission or rollout.
+- December 11 candidate pass recorded owner approval of the six build-25 screenshots, confirmed the hosted and compiled policy, and verified the offline guide. Exact listing copy approval, notices reconciliation, inbox delivery, live release prerequisites and final acceptance remain open.
 
 ### File List
 
@@ -197,3 +190,4 @@ artifact destinations were resolved locally. No other skill or independent revie
 - `_bmad-output/implementation-artifacts/story-8-7-google-play-materials.md`
 - `_bmad-output/implementation-artifacts/spec-8-7-store-and-tester-drafts.md`
 - `_bmad-output/implementation-artifacts/epic-8-context.md`
+- `_bmad-output/implementation-artifacts/spec-bmad-store-candidate-reconciliation.md`
