@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { base, root, receiptPath, read, json, hash, historical, cli, dependency } from './lib/dependency-high-dec09-context.mjs';
+import { build26Base as base, root, receiptPath, read, json, hash, historical as at, cli, dependency } from './lib/dependency-high-dec09-context.mjs';
 
+const historical = file => at(file, base);
 test('A07 AC5 unchanged restore resource and issue-allocation sources and proving inputs', () => {
   const files = execFileSync('git', ['ls-tree', '-r', '--name-only', base,
     'apps/mobile/src/services/backup', 'packages/domain/src'], { cwd: root, encoding: 'utf8' })
@@ -24,13 +25,14 @@ test('A09 AC7 new additive receipt binds actual full lock, policy, patches and c
   assert.equal(receipt.basePolicySha256, hash(historical('pnpm-workspace.yaml')));
   assert.equal(receipt.candidateLockSha256, hash(read('pnpm-lock.yaml')));
   assert.equal(receipt.candidatePolicySha256, hash(read('pnpm-workspace.yaml')));
-  for (const file of ['patches/metro-0.84.4.patch', 'patches/decode-uri-component-0.5.0.patch']) {
+  for (const file of ['patches/metro-0.84.4.patch', 'patches/decode-uri-component-0.5.1.patch',
+    'patches/jest-reporters-29.7.0.patch', 'patches/jest-runtime-29.7.0.patch']) {
     assert.equal(receipt.sourceBindings[file], hash(read(file)), `CURRENT-PATCH-BINDING:${file}`);
-    assert.equal(hash(read(file)), hash(historical(file)));
+    if (file.includes('metro-')) assert.equal(hash(read(file)), hash(historical(file)));
   }
   const files = execFileSync('git', ['ls-tree', '-r', '--name-only', base, 'security/'],
     { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(p => /^security\/dependency-change-[^/]+\.json$/.test(p));
-  assert.ok(files.length >= 11, 'HISTORICAL-CENSUS-EMPTY');
+  assert.ok(files.length >= 12, 'HISTORICAL-CENSUS-EMPTY');
   for (const file of files) assert.equal(hash(read(file)), hash(historical(file)), `HISTORICAL-RECEIPT-DRIFT:${file}`);
   const bridge = read('scripts/tests/source-security-regression.test.cjs').toString();
   assert.ok(bridge.includes(path.basename(receiptPath)), 'SOURCE-SECURITY-CURRENT-BRIDGE-MISSING');
@@ -45,7 +47,7 @@ test('A09 AC7 new additive receipt binds actual full lock, policy, patches and c
 test('A09 AC7 OpenVEX advances metadata/current binding while preserving all dispositions and provenance', () => {
   const before = JSON.parse(historical('security/project015.openvex.json'));
   const current = json('security/project015.openvex.json');
-  assert.ok(current.version > 18, 'OPENVEX-CURRENT-REBIND-PENDING');
+  assert.ok(current.version > 19, 'OPENVEX-CURRENT-REBIND-PENDING');
   assert.ok(Date.parse(current.timestamp) > Date.parse(before.timestamp));
   assert.equal(current['@context'], before['@context']);
   assert.equal(current['@id'], before['@id']);
@@ -110,7 +112,7 @@ test('A11 AC9 notices use current versions, supplied forge terms and unchanged n
   assert.equal(receipt.sourceBindings[file], hash(read(file)), 'NOTICE-CANDIDATE-BINDING');
   assert.equal(hash(read('scripts/dev/generate-mobile-third-party-notices.mjs')),
     hash(historical('scripts/dev/generate-mobile-third-party-notices.mjs')), 'NOTICE-GENERATOR-DRIFT');
-  // HOST alone runs the existing generator --check (it invokes pnpm licenses).
+  // Keep the recorded generator check bound to this exact lock and notice.
   const proof = receipt.noticeVerification;
   assert.equal(proof.command, 'node scripts/dev/generate-mobile-third-party-notices.mjs --check');
   assert.equal(proof.exitCode, 0);

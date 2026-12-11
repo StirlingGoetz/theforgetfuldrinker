@@ -2,8 +2,8 @@
 	"@context": "https://openvex.dev/ns/v0.2.0",
 	"@id": "urn:uuid:cf8f035c-2856-4658-b677-67bcaf70164d",
 	"author": "Project 015 source security maintenance",
-	"timestamp": "2026-12-09T23:29:27.828441Z",
-	"version": 19,
+	"timestamp": "2026-12-11T22:45:09.519Z",
+	"version": 20,
 	"statements": [
 		{
 			"timestamp": "2026-12-09T01:02:02.328156Z",
@@ -38,8 +38,8 @@
 		"scope": "Exact upstream image-size 2.0.3 source graph at the bound lock/patch; an uncommitted implementation candidate, with no scanner/native/release or acceptance claim.",
 		"sourceBaseCommit": "6d9667e9a7750777abe7a83a7f20ebc541f68995",
 		"lockPath": "pnpm-lock.yaml",
-		"lockSha256": "c5caee64960dbaf00f97a5013da2c23948a5ce1f4408db3dad841e6c91da933f",
-		"receiptPath": "security/dependency-change-dependency-high-dec09.json",
+		"lockSha256": "eae6280974918d32cd05480d84c14601341650aab2eb279de45bbe052e870ee6",
+		"receiptPath": "security/dependency-change-build26.json",
 		"advisorySourceSha256": "c57c92f2e1c3a6759b382ddb1959c126af0d0b39a54928f55b0fc70668d87c41",
 		"requesterPatchPath": "patches/metro-0.84.4.patch",
 		"requesterPatchSha256": "7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434",
@@ -99,7 +99,7 @@
 			"reason": "HOST completed frozen installation at the exact unchanged lock/patch. Final policy only removes dated ignores; no registry policy/graph weakening. HOST retains final-policy install, commit and acceptance."
 		},
 		"policyPath": "pnpm-workspace.yaml",
-		"policySha256": "943a31c229fb7ac215719f1b16950fcff3ccae9bd1eb1bbaa0eaa4e41226c75b",
+		"policySha256": "d111d40f0634474a11f5ba971c84ce9887cf6e038bebb3a15f50d8f338175726",
 		"officialMetroSourceReceiptSha256": "43725bb4d75bdb742c36f8a5760c4d481ee7375dea55ddb97b3337bd7d23dcde",
 		"ordinaryCompatibility": {
 			"tests": 24,
