@@ -144,6 +144,8 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 const root = path.resolve(process.argv[2]), scratch = process.argv[3];
+const libUrl = pathToFileURL(path.join(root, 'scripts/gates/lib/')).href;
+const resolveLocalImports = source => source.replaceAll('from "./', 'from "' + libUrl);
 const rel = '_bmad-output/test-artifacts/perfetto-performance-20261116.json';
 const bytes = fs.readFileSync(path.join(root, rel));
 const record = JSON.parse(bytes);
@@ -261,7 +263,7 @@ for (const [field,value,reason,positions] of [
         'if (!judged.accepted) return { reason: judged.reason };','// DIAGNOSTIC TEST ONLY: removed failed-verdict return');
       if (control === 'masked input') source = replaceOnce(source,converted,anchor);
       const library = path.join(scratch,`caller-${field}-${index}-${control.replaceAll(' ','-')}.mjs`);
-      fs.writeFileSync(library,source);
+      fs.writeFileSync(library,resolveLocalImports(source));
       const result = invoke(()=>{},{library});
       if (control === 'failed input') refused(result,reason);
       else {
@@ -286,7 +288,7 @@ for (const [label,guard,reason,options] of [
 ]) test(`G04 ${label} regression control detects removed production guard`,()=>{
   assert.match(production,guard,'exact guard mutation applied');
   const library = path.join(scratch,`mutant-${label.replaceAll(' ','-')}.mjs`);
-  fs.writeFileSync(library,production.replace(guard,''));
+  fs.writeFileSync(library,resolveLocalImports(production.replace(guard,'')));
   const result = invoke(()=>{},{...options,library});
   assert.equal(result.status,0,'guard removal incorrectly admits authentic measured-only receipt');
   assert.deepEqual(result.summary,accepted);
@@ -404,7 +406,7 @@ for (const [label,search,replacement] of [
 ]) test(`G06 production aggregation regression control ${label}`,async()=>{
   assert.ok(production.includes(search),'exact production aggregation mutation applied');
   const library = path.join(scratch,`aggregation-${label.replaceAll(' ','-')}.mjs`);
-  fs.writeFileSync(library,production.replace(search,replacement));
+  fs.writeFileSync(library,resolveLocalImports(production.replace(search,replacement)));
   const mutant = await import(pathToFileURL(library));
   const input = structuredClone(passingTrials);
   input[2].p95Ms = 16.6668;
@@ -413,5 +415,7 @@ for (const [label,search,replacement] of [
   assert.throws(()=>assert.deepEqual(result,{accepted:false,reason:'scroll-p95-budget'}),assert.AssertionError);
 });
 STORY84_CATALOG
+node "$REPO_ROOT/scripts/tests/lib/build25-arm-fixtures.mjs" catalog "$tmpdir" \
+	|| failures+=("Build 25 ARM Catalog acceptance RED")
 if [ "${#failures[@]}" -gt 0 ]; then printf 'FAIL [catalog-performance]: %s\n' "${failures[@]}" >&2; exit 1; fi
 echo "PASS [catalog-performance]: receipts=1 selftest-arms=6 flow-shape-arms=3 provenance-arms=3 native-paths=5 reset-arms=4 deferral-release-shape-arms=19 obsolete-assertions=0"

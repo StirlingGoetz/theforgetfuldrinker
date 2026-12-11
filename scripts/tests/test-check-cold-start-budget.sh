@@ -506,4 +506,11 @@ test('G10 future genuine endpoint admission remains pending HOST', () => {
 });
 STORY84_STARTUP
 
+if [ -n "${TMP_FIX:-}" ]; then
+	node "$REPO_ROOT/scripts/tests/lib/build25-arm-fixtures.mjs" startup "$TMP_FIX" \
+		|| FAILURES+=("Build 25 ARM startup acceptance RED")
+else
+	FAILURES+=("Build 25 ARM startup gate and fallback are absent")
+fi
+
 summarize "cold-start budget gate (D-26-1; B1–B6 + X4a)"
