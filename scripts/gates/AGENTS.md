@@ -10,6 +10,7 @@ Owns the local static verification gates: each `check-*.sh` wrapper delegates to
 
 ## Local Contracts
 
+- Explicit local `--build25-arm evidence-dir [repo-root]` evaluation binds the independently reviewed Catalog or startup capture to the exact Build 25 source, actual signed AAB and derived APK bytes, representative ARM target, archived payload comparison and trace identities. Catalog also owns `--build25-arm-combined`, which requires both independent gate passes on the same signed candidate. RQ-4.1 owns the documented evidence and release holds. Keep private archives and user data outside tracked files. Existing legacy and dormant release entry points retain their contracts.
 - Wrapper+lib shape: `.sh` parses nothing — `exec node lib/<gate>.mjs "$@"`; `[target-root]` optional positional, `--selftest` closed cases with a positive `checked=N` counter, planted-violation arms (`--plant …` or `--derivation …`) must FAIL non-zero with a named `VIOLATION:` that names the planted offender and never the sanctioned surface.
 - Non-vacuous: a zero-cell table, zero-file scan, or zero-work run can never pass; counters are printed and positive.
 - Fail-closed whitelists bind only to REAL keys/surfaces (a missing whitelisted key is itself a violation).

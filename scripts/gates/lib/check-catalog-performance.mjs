@@ -5,6 +5,22 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import {
+	archiveMemberProblem,
+	BUILD25,
+	BUILD25_SCROLL,
+	BUILD25_STARTUP,
+	build25Arguments,
+	build25Result,
+	candidateProblem,
+	readArchiveCsv,
+	readArchiveRecord,
+	readReplayRow,
+	reviewBindingProblem,
+	SHA256,
+	withVerifiedArchive,
+} from "./build25-arm-evidence.mjs";
+import { judgeBuild25Startup } from "./check-cold-start-budget.mjs";
 
 const BUDGET_MS = 1000 / 60;
 const SCROLL_CRITERIA = {
@@ -399,6 +415,162 @@ export function judgePerfettoTrials(trials) {
 	return { accepted: true, reason: "accepted", frames };
 }
 
+export function judgeBuild25Catalog(directory, candidate, review) {
+	const refuse = (reason) => ({ accepted: false, reason });
+	if (!review) return refuse("scroll-independent-replay-missing");
+	const binding = reviewBindingProblem(review, candidate);
+	if (binding) return refuse(binding);
+	return withVerifiedArchive(
+		directory,
+		"build25-arm-physical-evidence.zip",
+		review.archive,
+		"scroll-archive",
+		refuse,
+		(descriptor) => judgeArchivedCatalog(descriptor, review, refuse, candidate.versionCode),
+	);
+}
+
+function judgeArchivedCatalog(descriptor, review, refuse, versionCode) {
+	if (!Number.isSafeInteger(review.entries) || review.entries < 500)
+		return refuse("scroll-fixture-count");
+	const summary = readArchiveRecord(descriptor, "summary.json");
+	if (
+		summary?.sourceCommit !== review.source ||
+		summary.versionCode !== versionCode ||
+		summary.signedAabSha256 !== review.aab ||
+		summary.derivedApkSha256 !== review.apk ||
+		summary.isolatedApkSha256 !== review.isolatedApk ||
+		summary.isolatedPackage !== review.isolatedPackage ||
+		summary.payload?.verifiedEqualNonManifestMembers !== review.payloadComparison.matchedMembers ||
+		summary.payload?.isolatedSigning !== review.payloadComparison.isolatedSigning ||
+		!isDeepStrictEqual(
+			summary.payload?.manifestChanges,
+			review.payloadComparison.manifestExceptions,
+		) ||
+		summary.workload?.entries !== review.entries ||
+		summary.device?.model !== review.target.model ||
+		summary.device?.platform !== review.target.platform ||
+		summary.device?.abi !== review.target.abi ||
+		summary.device?.physical !== review.target.physical
+	)
+		return refuse("scroll-archived-provenance");
+	const query = archiveMemberProblem(descriptor, "frames.sql", review.query, "scroll-query");
+	if (query) return refuse(query);
+	const { trials } = review;
+	if (!Array.isArray(trials) || trials.length !== 3) return refuse("scroll-trial-census");
+	const trialIds = new Set();
+	const traces = new Set();
+	const outputs = new Set();
+	const projections = [];
+	for (const trial of trials) {
+		if (!trial || ![1, 2, 3].includes(trial.trial) || trialIds.has(trial.trial))
+			return refuse("scroll-trial-census");
+		if (
+			!SHA256.test(trial.trace ?? "") ||
+			!SHA256.test(trial.queryOutput ?? "") ||
+			traces.has(trial.trace) ||
+			outputs.has(trial.queryOutput)
+		)
+			return refuse("scroll-trace-linkage");
+		const trace = archiveMemberProblem(
+			descriptor,
+			`scroll-${trial.trial}.pftrace`,
+			trial.trace,
+			"scroll-trace",
+		);
+		if (trace) return refuse(trace);
+		const { problem, text } = readArchiveCsv(
+			descriptor,
+			`scroll-${trial.trial}-results.csv`,
+			trial.queryOutput,
+			"scroll-query-output",
+		);
+		if (problem) return refuse(problem);
+		projections.push(text);
+		trialIds.add(trial.trial);
+		traces.add(trial.trace);
+		outputs.add(trial.queryOutput);
+		if (
+			trial.expectedFrameCount !== trial.frameCount ||
+			trial.expectedWithoutActual !== 0 ||
+			trial.droppedFrames !== 0
+		)
+			return refuse("scroll-frame-census");
+		if (
+			[trial.formulaMisses, trial.platformLateFinishes, trial.deadlineFlagOverlap].some(
+				(count) => !Number.isSafeInteger(count) || count < 0,
+			) ||
+			trial.deadlineFlagOverlap > Math.min(trial.formulaMisses, trial.platformLateFinishes)
+		)
+			return refuse("scroll-malformed");
+	}
+	const judgedTrials = trials.map((trial) => ({
+		...trial,
+		deadlineMisses: trial.formulaMisses + trial.platformLateFinishes - trial.deadlineFlagOverlap,
+	}));
+	const verdict = judgePerfettoTrials(judgedTrials);
+	if (!verdict.accepted) return refuse(verdict.reason);
+	for (const [index, trial] of trials.entries()) {
+		const [initial, , census, integrity] = projections[index].split(/\r?\n\r?\n/);
+		const recorded = { ...readReplayRow(initial ?? ""), ...readReplayRow(census ?? "") };
+		const projection = {
+			joined_rows: trial.frameCount,
+			distinct_actual_frames: trial.matchedFrameCount,
+			missing_expected: trial.missingExpected,
+			invalid_durations: trial.invalidDurations,
+			p95_ms: trial.p95Ms,
+			max_ms: trial.maxMs,
+			computed_deadline_misses: trial.formulaMisses,
+			reported_late_finishes: trial.platformLateFinishes,
+			expected_frames: trial.expectedFrameCount,
+			expected_without_actual: trial.expectedWithoutActual,
+		};
+		if (
+			Object.entries(projection).some(
+				([name, value]) => !recorded[name] || Number(recorded[name]) !== value,
+			)
+		)
+			return refuse("scroll-replay-projection");
+		if (integrity !== '"name","severity","value"') return refuse("scroll-frame-census");
+	}
+	return {
+		accepted: true,
+		reason: "all-three-catalog-trials-within-budget",
+		entries: review.entries,
+		frames: verdict.frames,
+		trials: judgedTrials.map(({ trial, frameCount, p95Ms, deadlineMisses }) => ({
+			trial,
+			frameCount,
+			p95Ms,
+			deadlineMisses,
+			deadlineMissRatio: deadlineMisses / frameCount,
+		})),
+	};
+}
+
+export function evaluateBuild25Catalog(
+	root,
+	directory,
+	{
+		candidate = BUILD25,
+		scroll = BUILD25_SCROLL,
+		startup = BUILD25_STARTUP,
+		combined = false,
+	} = {},
+) {
+	const problem = candidateProblem(root, directory, candidate);
+	const result = {
+		catalog: problem
+			? { accepted: false, reason: problem }
+			: judgeBuild25Catalog(directory, candidate, scroll),
+	};
+	if (combined)
+		result.startup = problem
+			? { accepted: false, reason: problem }
+			: judgeBuild25Startup(directory, candidate, startup);
+	return result;
+}
+
 function performanceResult(reason, record = null) {
 	const result = {
 		schemaVersion: 1,
@@ -618,6 +790,21 @@ function lineageProblem(root, requirement, requireDocument) {
 
 function main() {
 	const args = process.argv.slice(2);
+	if (args[0] === "--build25-arm" || args[0] === "--build25-arm-combined") {
+		const inputs = build25Arguments(
+			args,
+			"check-catalog-performance --build25-arm or --build25-arm-combined, then evidence-dir [repo-root]",
+		);
+		if (!inputs) process.exit(2);
+		const combined = inputs.mode === "--build25-arm-combined";
+		const result = evaluateBuild25Catalog(inputs.root, inputs.directory, { combined });
+		process.exitCode = build25Result(
+			BUILD25,
+			result,
+			combined ? ["catalog", "startup"] : ["catalog"],
+		);
+		return;
+	}
 	if (args[0] === "--selftest") {
 		if (!selftest() || !flowShapeControlsPass()) {
 			console.error("catalog-performance selftest: FAIL");
