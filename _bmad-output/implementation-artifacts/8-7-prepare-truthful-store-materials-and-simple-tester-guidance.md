@@ -26,12 +26,29 @@ Dependency completion does not qualify a newer binary or its screenshots.
 - [x] Create the exact five-AC story context and readiness checkpoint; move only Story 8.7 to ready-for-dev, updating sprint timestamps.
 - [ ] Prepare the adult offline tasting-journal listing and a claim-to-source/candidate matrix (AC1).
   - [x] Draft the adult-journal text, map supported source claims and plan use of the established branding. Final-binary comparison is open.
-  - [ ] Inventory retained synthetic-record captures with original provenance, redaction assessment and candidate-equivalence decision. Keep unavailable screenshot verification OPEN.
-- [x] Prepare factual declaration proposals and record the last verified Console task inventory (AC2, AC5).
+  - [x] Inventory retained historical capture sets privately, record available provenance and redaction limits, and exclude them from final listing use. Final screenshot capture and review remain open.
+- [x] Draft source-backed declaration proposals and record each Console task, its observed status and its Internal-track disposition (AC2, AC5). Final verification and approvals remain open.
   - [x] Separate proposed values, source facts, observed Console requirements, unresolved decisions and founder submission checkpoints.
 - [ ] Reconcile hosted privacy, approved contact, support fallback and their precise evidence limits (AC3).
 - [x] Draft a short welcome/checklist for the approved private roster with safe recovery behavior (AC4). Final-build walkthrough remains open.
 - [ ] Parent validates evidence, assigns remaining work, obtains required independent judgment and owns acceptance/lifecycle. Readiness alone completes no AC.
+
+### Review Findings
+
+The owner approved all ten direct BMAD draft patches after four independent review layers. These fixes are scoped to the draft packet. Candidate acceptance remains open.
+
+- [x] [Review][Patch] Require a readable independent backup before Play Update or restore.
+- [x] [Review][Patch] Check the invited account if Play actions are missing and preserve the existing installation.
+- [x] [Review][Patch] Exercise Catalog search and explain the scope of deletion.
+- [x] [Review][Patch] Verify successful, cancelled and rejected restore outcomes and stop on missing post-update records.
+- [x] [Review][Patch] State Console task status, applicable Internal-track evidence and the exclusive-Internal Data safety form exemption.
+- [x] [Review][Patch] Trace hosted privacy and support evidence and preserve inbox and exact-binary gaps.
+- [x] [Review][Patch] Source declaration proposals and distinguish app behavior and OS handoffs.
+- [x] [Review][Patch] Record private capture provenance and redaction limits and exclude historical captures.
+- [x] [Review][Patch] Verify automatic backup independently of export and restore on the selected build.
+- [x] [Review][Patch] Cite the Catalog search fields in source.
+
+Rejected suggestion: rewriting the frozen direct Build specification is unnecessary. The canonical story and draft worksheet now distinguish drafting from final verification.
 
 ## Dev Notes
 
