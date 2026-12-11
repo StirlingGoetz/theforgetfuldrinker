@@ -1,6 +1,6 @@
 # Story 8.7: Prepare truthful store materials and simple tester guidance
 
-Status: ready-for-dev
+Status: in-progress
 
 ## Story
 
@@ -25,20 +25,19 @@ Dependency completion does not qualify a newer binary or its screenshots.
 
 - [x] Create the exact five-AC story context and readiness checkpoint; move only Story 8.7 to ready-for-dev, updating sprint timestamps.
 - [ ] Prepare the adult offline tasting-journal listing and a claim-to-source/candidate matrix (AC1).
-  - [ ] Use existing tumbler/amber/memory-spark branding; describe implemented capture, recall/search, edit/delete, Palate and chosen backup/restore behavior only where supported.
+  - [x] Draft the adult-journal text, map supported source claims and plan use of the established branding. Final-binary comparison is open.
   - [ ] Inventory retained synthetic-record captures with original provenance, redaction assessment and candidate-equivalence decision. Keep unavailable screenshot verification OPEN.
-- [ ] Prepare factual declaration proposals and the actual Console task inventory (AC2, AC5).
-  - [ ] Separate proposed values, source facts, observed Console requirements, unresolved decisions and founder submission checkpoints.
+- [x] Prepare factual declaration proposals and record the last verified Console task inventory (AC2, AC5).
+  - [x] Separate proposed values, source facts, observed Console requirements, unresolved decisions and founder submission checkpoints.
 - [ ] Reconcile hosted privacy, approved contact, support fallback and their precise evidence limits (AC3).
-- [ ] Prepare a short welcome/checklist matching the approved private roster and safe recovery behavior (AC4).
+- [x] Draft a short welcome/checklist for the approved private roster with safe recovery behavior (AC4). Final-build walkthrough remains open.
 - [ ] Parent validates evidence, assigns remaining work, obtains required independent judgment and owns acceptance/lifecycle. Readiness alone completes no AC.
 
 ## Dev Notes
 
 ### Phase and write scope
 
-This phase creates the story and private readiness artifacts only. It does not implement
-the listing, guide, declarations, assets, product or website. Source baseline is
+The prior readiness phase created the story and initial evidence. The owner then approved direct BMAD Build and independent review for this story only. Draft documents are in [Google Play materials](story-8-7-google-play-materials.md). Source baseline for readiness was
 `c7befef16ad54975c0627faa2d4563c304b97c8f`. Parent may subsequently assign the
 materials and guide as bounded documentation work under existing root ownership.
 No library, schema, runtime, dependency, workflow, loop, skill or control change is needed.
@@ -52,18 +51,15 @@ the published informational website into app-distribution authority.
 
 | AC / strategy row / risk | Required implementation evidence and current boundary |
 |---|---|
-| AC1 / 8.7-INT-001 / E8-R10,R12 | Claim-by-claim comparison to the selected binary and actual UI; original synthetic captures, branding and provenance. A newer user-reported candidate receipt has not been recovered in bounded discovery. Candidate/screenshot verification is OPEN. |
+| AC1 / 8.7-INT-001 / E8-R10,R12 | Claim-by-claim comparison to the selected binary and actual UI; original synthetic captures, branding and provenance. The earlier upload-key-signed code 24 was verified as historical Story 8.6 evidence. Selection and verification of the final candidate and screenshots remain open. |
 | AC2 / 8.7-INT-002 / E8-R02,R07,R10 | Existing dependency inventory, privacy claim map, policy and actual candidate behavior underpin factual proposals. Exact-binary reconciliation and owner-reviewed declarations remain pending. No inferred age rating or legal clearance. |
-| AC3 / 8.7-E2E-003 / E8-R02,R10 | Root recorded anonymous HTTPS privacy GET 200 on 11 December 2026. Approved CONTACT-1 matches private intake. Existing app-origin composer/cancellation evidence proves handoff only; inbox arrival remains unproven. Saved Console field values require a separate Desktop receipt. |
-| AC4 / 8.7-INT-004 / E8-R01,R05,R10 | Journey walkthrough against current UI and private eligibility; retain the approved initial roster without copying identities into Git. Guide preparation and walkthrough remain pending. |
-| AC5 / 8.7-INT-005 / E8-R01,R02,R10 | Latest owner intake reports the existing draft and incomplete setup. Record each live task as observed, required-now, later material or unknown; task visibility alone does not prove an Internal-track prerequisite. No submission or audience expansion. |
+| AC3 / 8.7-E2E-003 / E8-R02,R10 | Anonymous HTTPS policy reachability and the saved Console policy URL and approved CONTACT-1 email are verified. Existing composer/cancellation evidence proves handoff. Inbox arrival and exact binary parity remain open. |
+| AC4 / 8.7-INT-004 / E8-R01,R05,R10 | Journey walkthrough against current UI and private eligibility; retain the approved initial roster without copying identities into Git. Guide drafted. Candidate walkthrough remains open. |
+| AC5 / 8.7-INT-005 / E8-R01,R02,R10 | Verified Console readback reports the existing draft and 1 of 11 setup tasks complete. Category remains unselected. Record each live task as observed, required-now, later material or unknown; task visibility alone does not prove an Internal-track prerequisite. No submission or audience expansion. |
 
 ### Candidate and screenshot truth
 
-Keep historical signed evidence, the older signed artifact, the 10 December debug-signed
-notice inspection and the newer user-reported T3 build separate. The notice inspection
-proves only its documented compiled content; it is not release signing or a newer-candidate
-receipt. Story 8.6 closure does not transfer native, privacy, performance or update proof
+The T3 Story 8.6 code-24 bundle and December 10 notice inspection are distinct. The upload-key-signed code-24 artifact predates the current notices screen. The debug-signed inspection verifies the compiled notice on that artifact. Neither establishes the final candidate. Story 8.6 closure does not transfer native, privacy, performance or update proof
 to changed source/binary inputs. Preserve original evidence attribution and open gates.
 
 Recover exact source/tree, artifact digest, signing/build provenance and relevant input
@@ -102,7 +98,7 @@ Root's official Google help observation supports only these narrow distinctions:
 testing may begin before setup is complete; Internal-track apps are excluded from Data
 safety inclusion; an unreviewed app may show a temporary name; first artifact upload fixes
 the package name. It does not determine the current draft's remaining required tasks.
-Preserve the reported incomplete privacy/setup state until a new saved-value receipt exists.
+A private Desktop receipt confirms the public policy URL and approved email persisted after reload. Play marks the privacy task complete and keeps the category/contact task open.
 
 Inventory privacy, app access, ads, content rating, target audience, Data safety, government,
 financial, health, category, contact and listing tasks without inventing answers. Use actual
@@ -174,10 +170,13 @@ artifact destinations were resolved locally. No other skill or independent revie
 
 ### Completion Notes List
 
-- Readiness/spec prepared; material implementation and all acceptance evidence remain pending.
-- Parent owns subsequent assignments, validation, lifecycle, publishing and worker closure.
+- Direct BMAD Build prepared the listing copy, declaration worksheet and tester guide. Exact candidate, original screenshots, inbox check, owner decisions, walkthrough and final acceptance remain open.
+- No app build, device action, Console mutation, submission or rollout was performed during draft preparation.
 
 ### File List
 
 - `_bmad-output/implementation-artifacts/8-7-prepare-truthful-store-materials-and-simple-tester-guidance.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/implementation-artifacts/story-8-7-google-play-materials.md`
+- `_bmad-output/implementation-artifacts/spec-8-7-store-and-tester-drafts.md`
+- `_bmad-output/implementation-artifacts/epic-8-context.md`
