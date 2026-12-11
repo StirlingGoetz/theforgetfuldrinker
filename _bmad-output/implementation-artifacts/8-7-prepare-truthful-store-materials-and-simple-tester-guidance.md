@@ -67,7 +67,7 @@ the published informational website into app-distribution authority.
 
 | AC / strategy row / risk | Required implementation evidence and current boundary |
 |---|---|
-| AC1 / 8.7-INT-001 / E8-R10,R12 | Build 25 is the verified local candidate. The owner approved six original captures from the exact upload-signed build and authorized journal data for this set. The proposed copy, remaining listing assets and distribution readiness still require review. |
+| AC1 / 8.7-INT-001 / E8-R10,R12 | Build 25 is the verified local candidate. The owner approved six original captures from the exact upload-signed build and authorized journal data for this set. The current copy still requires exact approval. Full listing assets and distribution readiness remain open. |
 | AC2 / 8.7-INT-002 / E8-R02,R07,R10 | Existing dependency inventory, privacy claim map, policy and actual candidate behavior underpin factual proposals. Exact compiled policy and bounded SDK checks support the proposals. Full distribution notices and owner-reviewed declarations remain pending. No inferred age rating or legal clearance. |
 | AC3 / 8.7-E2E-003 / E8-R02,R10 | Anonymous HTTPS policy reachability and the saved Console policy URL and approved CONTACT-1 email are verified. Existing composer/cancellation evidence proves handoff. All 18 policy blocks match the signed artifacts and the anonymous hosted response matches source. Inbox arrival remains open. |
 | AC4 / 8.7-INT-004 / E8-R01,R05,R10 | Journey walkthrough against current UI and private eligibility; retain the approved initial roster without copying identities into Git. The signed-build guide rehearsal covers save, search, edit, rejected and cancelled restore, manually saved export, successful replacement and offline privacy access. Play and inbox verification remain open. |
@@ -183,6 +183,9 @@ artifact destinations were resolved locally. No other skill or independent revie
 - Initial direct BMAD Build draft pass prepared the listing copy, declaration worksheet and tester guide. It performed no build, device action, Console mutation, submission or rollout.
 - December 11 candidate pass recorded owner approval of the six build-25 screenshots, confirmed the hosted and compiled policy, and verified the offline guide. Exact listing copy approval, notices reconciliation, inbox delivery, live release prerequisites and final acceptance remain open.
 
+- December 11 readiness recheck synchronized the Story 8.7 branch with the merged ARM gates. Bundletool validated the exact signed build 25, the approved certificate and artifact identities matched, and the six approved phone images matched their recorded hashes and format. The scoped ARM pass was reproduced from saved evidence. The hosted policy again matched source. The declaration worksheet is for owner review. The offline guide is rehearsed for later authorized tester delivery.
+- Story acceptance remains in progress. The current exact copy lacks a bound owner approval. Full listing artwork and any app-specific first-release requirements remain open. The existing contact and mail-app handoff are verified. Inbox receipt, applicable owner-reviewed declarations, notice-packet access for eligible testers and Play-side validation still require evidence. These checks remain distinct from local artifact and screenshot readiness.
+
 ### File List
 
 - `_bmad-output/implementation-artifacts/8-7-prepare-truthful-store-materials-and-simple-tester-guidance.md`
@@ -191,3 +194,4 @@ artifact destinations were resolved locally. No other skill or independent revie
 - `_bmad-output/implementation-artifacts/spec-8-7-store-and-tester-drafts.md`
 - `_bmad-output/implementation-artifacts/epic-8-context.md`
 - `_bmad-output/implementation-artifacts/spec-bmad-store-candidate-reconciliation.md`
+- `_bmad-output/implementation-artifacts/spec-story87-internal-readiness.md`
