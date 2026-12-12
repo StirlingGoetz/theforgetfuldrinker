@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { registerHooks } from 'node:module';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
-import { appRequire, cli, dependency, requester, requesters } from './lib/dependency-high-dec09-context.mjs';
+import { appRequire, cli, dependency, json, receiptPath, requester, requesters } from './lib/dependency-high-dec09-context.mjs';
 import { Owner } from './lib/dependency-high-dec09-owner.mjs';
 
 test('build 26 Router keeps routes and query semantics with one decoding pass', () => {
@@ -22,6 +25,41 @@ test('build 26 Router keeps routes and query semantics with one decoding pass', 
     assert.equal(route.name, 'settings');
     assert.equal(route.params.label, expected);
     assert.deepEqual(route.params.tag, ['one', 'two']);
+  }
+});
+
+test('build 26 installed Expo linking fork preserves route, escaped and repeated query values', () => {
+  const router = dependency(appRequire, 'expo-router');
+  const fork = router.require.resolve('./build/fork/getStateFromPath.js');
+  // The native barrel initializes React Native. Resolve only its actual path
+  // validator re-export so the installed fork and URL parser run in Node.
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (specifier === '../react-navigation/native' && context.parentURL === pathToFileURL(fork).href) {
+        return nextResolve('../react-navigation/core/validatePathConfig.js', context);
+      }
+      return nextResolve(specifier, context);
+    },
+  });
+  const cached = router.require.cache[fork];
+  try {
+    const { getStateFromPath } = router.require(fork);
+    const config = { screens: { 'entry/[id]': 'entry/:id' } };
+    for (const [input, expected] of [
+      ['juniper', 'juniper'], ['a%2Fb%3Fc+note', 'a/b?c note'], ['%ZZ%20note', '%ZZ note'],
+      ['%2520%ZZ', '%20%ZZ'], ['caf%C3%A9', 'café'],
+    ]) {
+      const state = getStateFromPath('/entry/sample-1?label=' + input + '&tag=one&tag=two', config);
+      assert.equal(state.routes.length, 1);
+      const [route] = state.routes;
+      assert.equal(route.name, 'entry/[id]');
+      assert.equal(route.params.id, 'sample-1');
+      assert.equal(route.params.label, expected);
+      assert.deepEqual(route.params.tag, ['one', 'two']);
+    }
+  } finally {
+    hooks.deregister();
+    if (!cached) delete router.require.cache[fork];
   }
 });
 
@@ -70,8 +108,14 @@ test('build 26 glob callers enumerate, filter and instrument ordinary fixtures',
   assert.deepEqual((await everyMatchAsync('**/keep.js', { cwd })).sort(), ['keep.js', 'nested/keep.js']);
   assert.deepEqual(await anyMatchAsync('*.txt', { cwd }), ['notes.txt']);
   assert.deepEqual(await anyMatchAsync('*.ts', { cwd }), []);
-  for (const config of requesters('jest-config', '29.7.0')) {
+  for (const name of ['alpha', 'beta']) fs.mkdirSync(path.join(cwd, 'projects', name), { recursive: true });
+  const configs = requesters('jest-config', '29.7.0');
+  assert.equal(configs.length, 2);
+  for (const config of configs) {
     assert.deepEqual(config.require('glob').sync('*.txt', { cwd }), ['notes.txt']);
+    const { normalize } = config.require(config.directory);
+    const { options } = await normalize({ rootDir: cwd, projects: ['<rootDir>/projects/*'] }, {});
+    assert.deepEqual(options.projects.sort(), ['alpha', 'beta'].map(name => path.join(cwd, 'projects', name)));
   }
   const plugin = requester('babel-plugin-istanbul', '6.1.1');
   const TestExclude = plugin.require('test-exclude');
@@ -81,6 +125,40 @@ test('build 26 glob callers enumerate, filter and instrument ordinary fixtures',
   assert.deepEqual((await filter.glob()).sort(), expected);
   assert.ok(filter.shouldInstrument(path.join(cwd, 'keep.js')));
   assert.equal(filter.shouldInstrument(path.join(cwd, 'skip.js')), false);
+});
+
+test('build 26 Babel Jest instruments TSX inside its project and excludes outside files', t => {
+  const scratch = new Owner(t).scratch();
+  const cwd = path.join(scratch, 'project');
+  fs.mkdirSync(cwd);
+  const babelJest = requester('babel-jest', '29.7.0');
+  const plugin = dependency(babelJest.require, 'babel-plugin-istanbul');
+  assert.equal(plugin.version, '6.1.1');
+  assert.equal(dependency(plugin.require, 'test-exclude').version, '8.0.0');
+  const transform = babelJest.require(babelJest.directory).createTransformer({
+    configFile: false, babelrc: false,
+    plugins: [
+      [requester('@babel/plugin-transform-typescript', '7.29.7').directory, { isTSX: true }],
+      [requester('@babel/plugin-transform-react-jsx', '7.29.7').directory, { runtime: 'classic' }],
+    ],
+  });
+  const source = "const View = (label: string) => <span>{label}</span>; globalThis.value = View('Juniper').props.children;";
+  for (const directory of [cwd, scratch]) {
+    const file = path.join(directory, 'view.tsx');
+    fs.writeFileSync(file, source);
+    // babel-jest injects its installed Istanbul plugin with { cwd, exclude: [] }.
+    const { code } = transform.process(source, file, { instrument: true, config: { cwd, rootDir: cwd } });
+    const sandbox = { React: appRequire('react') };
+    runInNewContext(code, sandbox, { filename: file, timeout: 1000 });
+    assert.equal(sandbox.value, 'Juniper');
+    if (directory === cwd) {
+      assert.deepEqual(Object.keys(sandbox.__coverage__), [file]);
+      const counters = Object.values(sandbox.__coverage__[file].s);
+      assert.ok(counters.length > 0 && counters.every(n => n > 0));
+    } else {
+      assert.equal(sandbox.__coverage__, undefined);
+    }
+  }
 });
 
 test('build 26 Jest runtime suggests sibling files and reporter enforces glob thresholds', t => {
@@ -114,10 +192,28 @@ test('build 26 applies one Android constraints block and rejects unsupported or 
   };
   const original = 'dependencies { implementation("example:sample:1.0") }\n';
   const once = await apply(original);
-  assert.ok(once.startsWith(original));
+  const coordinates = json(receiptPath).androidConstraints;
+  assert.deepEqual(coordinates, { 'com.google.code.gson:gson': '2.11.0', 'commons-io:commons-io': '2.16.1' });
+  const expected = original + `
+// Project 015 Android dependency constraints
+dependencies {
+    constraints {
+        implementation("com.google.code.gson:gson") {
+            version { strictly("${coordinates['com.google.code.gson:gson']}") }
+        }
+        implementation("commons-io:commons-io") {
+            version { strictly("${coordinates['commons-io:commons-io']}") }
+        }
+    }
+}
+`;
+  const checkConstraints = output => assert.equal(output, expected, 'CONSTRAINTS-ONLY-DELTA');
+  checkConstraints(once);
   assert.equal(await apply(once), once);
-  assert.match(once, /implementation\("com.google.code.gson:gson"\)\s*\{\s*version \{ strictly\("2\.11\.0"\)/);
-  assert.match(once, /implementation\("commons-io:commons-io"\)\s*\{\s*version \{ strictly\("2\.16\.1"\)/);
+  const unwrapped = once.replace('    constraints {\n', '').replace('    }\n}\n', '}\n');
+  assert.throws(() => checkConstraints(unwrapped), /CONSTRAINTS-ONLY-DELTA/);
+  const direct = once.replace('    constraints {', '    implementation("extra:direct:1")\n    constraints {');
+  assert.throws(() => checkConstraints(direct), /CONSTRAINTS-ONLY-DELTA/);
   await assert.rejects(apply(original, 'kotlin'), /require Groovy/);
   await assert.rejects(apply(once + once), /Conflicting/);
   await assert.rejects(apply(once.replace('2.11.0', '2.10.0')), /Conflicting/);

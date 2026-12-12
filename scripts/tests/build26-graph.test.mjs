@@ -38,6 +38,28 @@ const addedOverrides = Object.fromEntries(Object.entries(targets).flatMap(([dep,
   callers.map(id => [id + '>' + dep, target])));
 const prior = file => yaml().load(historical(file, build26Base).toString());
 
+function checkJestContexts(configs, lock) {
+  const expected = ['24.13.3', '24.19.1'].map(version =>
+    'jest-config@29.7.0(@types/node@' + version + ')(supports-color@8.1.1)');
+  const locked = Object.keys(lock.snapshots).filter(key => key.startsWith('jest-config@29.7.0('));
+  assert.deepEqual(locked.sort(), expected, 'JEST-CONFIG-LOCK-CONTEXTS');
+  const installed = configs.map(config => {
+    const types = dependency(config.require, '@types/node');
+    const context = 'jest-config@29.7.0(@types/node@' + types.version + ')(supports-color@8.1.1)';
+    const directory = context.replaceAll('(', '_').replaceAll(')', '').replace('/', '+');
+    assert.equal(config.directory, path.join(root, 'node_modules/.pnpm', directory, 'node_modules/jest-config'));
+    return context;
+  });
+  assert.deepEqual(installed.sort(), expected, 'JEST-CONFIG-INSTALLED-CONTEXTS');
+}
+
+test('build 26 retains both reachable Jest configuration peer contexts', () => {
+  const configs = requesters('jest-config', '29.7.0');
+  const lock = loadYaml('pnpm-lock.yaml');
+  checkJestContexts(configs, lock);
+  assert.throws(() => checkJestContexts(configs.slice(1), lock), /JEST-CONFIG-INSTALLED-CONTEXTS/);
+});
+
 for (const [key, version] of Object.entries(addedOverrides)) {
   test('build 26 installed caller ' + key + ' resolves ' + version, () => {
     const [caller, name] = key.split('>');
@@ -50,7 +72,30 @@ for (const [key, version] of Object.entries(addedOverrides)) {
   });
 }
 
-test('build 26 binds policy, all patches and verified registry admission', () => {
+function checkPatchTargets(id, files) {
+  const required = [...read(patches[id]).toString().matchAll(/^\+\+\+ b\/(.+)$/gm)].map(m => m[1]);
+  assert.ok(required.length > 0, 'PATCH-TARGETS-EMPTY:' + id);
+  assert.deepEqual(Object.keys(files).sort(), required.sort(), 'APPLIED-FILE-CENSUS:' + id);
+}
+
+test('build 26 rejects an omitted decoder file even with the other digest intact', () => {
+  const decoder = json(receiptPath).packages.find(item => item.name === 'decode-uri-component');
+  const partial = { ...decoder.appliedFiles };
+  delete partial['index.js'];
+  assert.throws(() => checkPatchTargets('decode-uri-component@0.5.1', partial), /APPLIED-FILE-CENSUS/);
+});
+
+test('build 26 preserves the recorded registry admission independently of live file checks', () => {
+  const receipt = json(receiptPath);
+  // Digest of the ten verified admission rows at b77cc329. This offline test
+  // detects evidence drift and does not repeat any registry signature verification.
+  assert.equal(receipt.registry, 'https://registry.npmjs.org/');
+  assert.equal(receipt.recordedAt, '2026-12-11T22:45:09.519Z');
+  assert.equal(hash(JSON.stringify(receipt.packages)),
+    'ea0c750f0985cbbdb9fac0464881412ca59b312874cc1fb28fa001d2df7e1520', 'ADMISSION-METADATA-DRIFT');
+});
+
+test('build 26 binds policy and complete applied patches to installed bytes', () => {
   const receipt = json(receiptPath);
   const policy = prior('pnpm-workspace.yaml');
   for (const [key, value] of Object.entries(removedOverrides)) {
@@ -84,7 +129,7 @@ test('build 26 binds policy, all patches and verified registry admission', () =>
     }
     if (patches[id]) {
       assert.equal(lock.patchedDependencies[id], hash(read(patches[id])));
-      assert.ok(Object.keys(item.appliedFiles).length > 0);
+      checkPatchTargets(id, item.appliedFiles);
       for (const pkg of requesters(item.name, item.to)) {
         for (const [file, expected] of Object.entries(item.appliedFiles)) {
           assert.equal(hash(fs.readFileSync(path.join(pkg.directory, file))), expected, 'APPLIED-PATCH:' + id + '/' + file);

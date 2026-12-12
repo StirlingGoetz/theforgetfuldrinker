@@ -119,7 +119,53 @@ test("current image-size obligations stay outside generic fixture structure chec
 	assert.equal(current.baseCommit, "cb663161a8aa6235f7458dab3abe4cfa4d94cd9b");
 	for (const [file, digest] of Object.entries(dec09.sourceBindings))
 		assert.equal(sha256(historicalBytes(current.baseCommit, file)), digest, `DEC09-SOURCE-BINDING-DRIFT:${file}`);
-	assert.ok(Object.keys(current.sourceBindings).length > 0, "CURRENT-SOURCE-BINDINGS-EMPTY");
+	// The expected census is independent of the candidate receipt.
+	const requiredBindings = [
+		"AGENTS.md",
+		"apps/mobile/THIRD_PARTY_NOTICES.md",
+		"apps/mobile/app.json",
+		"apps/mobile/app/settings-matrices-part17.render.test.tsx",
+		"apps/mobile/package.json",
+		"apps/mobile/src/legal/third-party-notices.generated.ts",
+		"apps/mobile/src/navigation/wiring-config.test.ts",
+		"apps/mobile/src/navigation/wiring-lockfile.test.ts",
+		"apps/mobile/src/navigation/wiring-zod-promotion.test.ts",
+		"apps/mobile/with-android-dependency-constraints.js",
+		"docs/ci-cd.md",
+		"osv-scanner.toml",
+		"packages/validation/package.json",
+		"patches/decode-uri-component-0.5.1.patch",
+		"patches/jest-reporters-29.7.0.patch",
+		"patches/jest-runtime-29.7.0.patch",
+		"patches/metro-0.84.4.patch",
+		"pnpm-lock.yaml",
+		"pnpm-workspace.yaml",
+		"scripts/dev/generate-mobile-third-party-notices.mjs",
+		"scripts/dev/sync-mobile-third-party-notices-module.mjs",
+		"scripts/tests/build26-compatibility.test.mjs",
+		"scripts/tests/build26-graph.test.mjs",
+		"scripts/tests/dependency-high-dec09-data.test.mjs",
+		"scripts/tests/dependency-high-dec09-evidence.test.mjs",
+		"scripts/tests/dependency-high-dec09-graph.test.mjs",
+		"scripts/tests/image-size-metro-compatibility.test.cjs",
+		"scripts/tests/lib/dependency-high-dec09-context.mjs",
+		"scripts/tests/lib/dependency-high-dec09-suite.mjs",
+		"scripts/tests/source-security-regression.test.cjs",
+		"scripts/tests/test-ci-structure.sh",
+		"scripts/tests/test-dependency-high-dec09.sh",
+		"scripts/tests/test-image-size-metro.sh",
+		"scripts/tests/test-source-security.sh",
+		"scripts/tests/test-supply-chain-ratchet.sh",
+		"security/AGENTS.md",
+		"security/dependency-change-dependency-high-dec09.json",
+		"security/project015.openvex.json",
+	];
+	const checkBindings = bindings =>
+		assert.deepEqual(Object.keys(bindings).sort(), requiredBindings, "CURRENT-SOURCE-BINDING-CENSUS");
+	checkBindings(current.sourceBindings);
+	const partial = { ...current.sourceBindings };
+	delete partial["scripts/tests/test-dependency-high-dec09.sh"];
+	assert.throws(() => checkBindings(partial), /CURRENT-SOURCE-BINDING-CENSUS/);
 	for (const [file, digest] of Object.entries(current.sourceBindings))
 		assert.equal(sha256(fs.readFileSync(path.join(root, file))), digest, `CURRENT-SOURCE-BINDING-DRIFT:${file}`);
 });
