@@ -1,11 +1,180 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { leafRoutes, rootRoute, storyRoute, verifyCanaryTrace } from "../dev/codex-loop-canary.mjs";
-import { effectiveIdentity, runShutdownCanary, verifyPrimaryResidue, verifyReceipt, verifyRoleLayers } from "../dev/codex-loop-launch.mjs";
+import { checkReleaseWindow, effectiveIdentity, runShutdownCanary, verifyPrimaryResidue, verifyReceipt, verifyRoleLayers, verifySourceAdmission } from "../dev/codex-loop-launch.mjs";
 import { listModels, NativeShutdownError, NativeThreadNotLoadedError, sha256, withCodexStdio } from "../dev/codex-loop-transport.mjs";
+
+const cutoff = Date.parse("2026-12-18T23:37:55.658Z");
+const preCutoffCheck = Date.parse("2026-12-11T23:44:47.864Z");
+const tools = new URL("../../.devcontainer/tools/", import.meta.url);
+
+async function admissionFixture(checkedAt = preCutoffCheck) {
+	const review = await readFile(new URL("codex-0.177.3-review.json", tools));
+	const { packages, sourceRelease } = JSON.parse(review);
+	const early = checkedAt < cutoff;
+	const reviewSha256 = sha256(review);
+	const receipt = {
+		status: "PASS",
+		binarySha256: "09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e",
+		launcherSha256: "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+	};
+	const approval = {
+		version: "0.177.3",
+		artifactReview: { path: "codex-0.177.3-review.json", sha256: reviewSha256 },
+		[early ? "preCutoffReview" : "postCutoffRefresh"]: {
+			sourceCommit: sourceRelease.sourceCommit,
+			checkedAt: new Date(checkedAt).toISOString(),
+			completeClosureEligibleAt: new Date(cutoff).toISOString(),
+			exactTuples: packages.map(({ version, published }) => ({
+				version, observedAgeMilliseconds: checkedAt - Date.parse(published),
+				verifiedRegistrySignatures: 2, verifiedAttestations: 2,
+			})),
+		},
+		decision: { preparationStatus: "ADMITTED for Project 015 source preparation" },
+		compatibilityReceipt: receipt,
+	};
+	if (early) {
+		approval.decision.liveActivationApproved = true;
+		approval.decision.releaseAgeException = {
+			authority: "owner-approved",
+			scope: "@openai/codex@0.177.3 and its six reviewed optional platform packages",
+			reviewSha256, expiresAt: new Date(cutoff).toISOString(),
+		};
+		Object.assign(receipt, {
+			mode: "ephemeral read-only exec", platform: "linux-x64", model: "gpt-6-astra", reasoningEffort: "xhigh",
+			command: "sha256sum nonce.txt", commandsCompleted: 1, commandMatched: true, otherToolCount: 0,
+			replyMatched: true, turnCompleted: true, exit: 0, temporaryWorkspaceRemoved: true,
+		});
+	}
+	return { review, packages, approval };
+}
+
+test("Codex admission binds the reviewed package, exact launcher and native binary to the current clock", async () => {
+	const { review, approval } = await admissionFixture(Date.now() < cutoff ? preCutoffCheck : cutoff);
+	const verify = (record) => verifySourceAdmission(review, JSON.stringify(record));
+	const expected = { nativeSha256: approval.compatibilityReceipt.binarySha256,
+		packageLauncherSha256: approval.compatibilityReceipt.launcherSha256 };
+	assert.deepEqual(verify(approval), expected);
+	const tracked = JSON.parse(await readFile(new URL("codex-0.177.3-admission.json", tools)));
+	assert.equal(tracked.compatibilityReceipt.status, "PASS");
+	if (tracked.preCutoffReview && Date.now() >= cutoff) {
+		assert.throws(() => verify(tracked), /expired.*postCutoffRefresh/u);
+	} else {
+		assert.deepEqual(verify(tracked), expected);
+	}
+	for (const change of [
+		(a) => { a.version += "-alpha.1"; },
+		(a) => { a.artifactReview.path = "codex-0.171.0-review.json"; },
+		(a) => { a.artifactReview.sha256 = "0".repeat(64); },
+		(a) => { a.decision.preparationStatus = "PENDING"; },
+		(a) => { a.compatibilityReceipt.status = "PENDING"; },
+		(a) => { a.compatibilityReceipt.status = "FAIL"; },
+		(a) => { a.compatibilityReceipt.launcherSha256 = a.compatibilityReceipt.binarySha256; },
+		(a) => { a.compatibilityReceipt.binarySha256 = a.compatibilityReceipt.launcherSha256; },
+	]) {
+		const changed = structuredClone(approval);
+		change(changed);
+		assert.throws(() => verify(changed), /source admission|identities disagree/u, change.toString());
+	}
+});
+
+test("changing any of seven Codex archives cannot be authorized by rehashing both approval references", async () => {
+	const { review, packages, approval } = await admissionFixture();
+	for (const { version } of packages) {
+		const changed = JSON.parse(review);
+		changed.packages.find((tuple) => tuple.version === version).archive.sha256 = "0".repeat(64);
+		const bytes = JSON.stringify(changed);
+		const copy = structuredClone(approval);
+		copy.artifactReview.sha256 = sha256(bytes);
+		copy.decision.releaseAgeException.reviewSha256 = sha256(bytes);
+		assert.throws(() => verifySourceAdmission(bytes, JSON.stringify(copy)), /source admission/u, version);
+	}
+});
+
+test("Codex exception ends at the exact final package cutoff and requires an ordinary fresh review", async () => {
+	const { packages, approval } = await admissionFixture();
+	const { approval: refreshed } = await admissionFixture(cutoff);
+	const check = (record, instant) => checkReleaseWindow(packages, record, instant);
+	assert.throws(() => check(approval, preCutoffCheck - 1), /package ages/u);
+	check(approval, preCutoffCheck);
+	check(approval, cutoff - 1);
+	assert.throws(() => check(approval, cutoff), /expired.*postCutoffRefresh/u);
+	assert.throws(() => check(approval, cutoff + 1), /expired.*postCutoffRefresh/u);
+	assert.throws(() => check(refreshed, cutoff - 1), /package ages/u);
+	check(refreshed, cutoff);
+	check(refreshed, cutoff + 1);
+	refreshed.decision.releaseAgeException = false;
+	check(refreshed, cutoff);
+	refreshed.decision.releaseAgeException = approval.decision.releaseAgeException;
+	assert.throws(() => check(refreshed, cutoff), /without an exception/u);
+	const premature = (await admissionFixture(cutoff - 1)).approval;
+	premature.postCutoffRefresh = premature.preCutoffReview;
+	delete premature.preCutoffReview;
+	delete premature.decision.releaseAgeException;
+	assert.throws(() => check(premature, cutoff), /package ages/u);
+});
+
+test("both Codex review paths reject ambiguous, unrelated, unverified or inaccurately aged tuples", async () => {
+	for (const instant of [preCutoffCheck, cutoff]) {
+		const { packages, approval } = await admissionFixture(instant);
+		const key = instant === cutoff ? "postCutoffRefresh" : "preCutoffReview";
+		const review = approval[key];
+		const check = (record) => checkReleaseWindow(packages, record, instant);
+		assert.throws(() => check({ ...approval, [key]: undefined }), /package ages/u);
+		assert.throws(() => check({ ...approval, preCutoffReview: review, postCutoffRefresh: review }), /exactly one/u);
+		assert.throws(() => check({ decision: approval.decision }), /exactly one/u);
+		for (const change of [
+			(r) => { r.sourceCommit = "0".repeat(40); },
+			(r) => { r.checkedAt = "invalid"; },
+			(r) => { r.completeClosureEligibleAt = new Date(cutoff - 1).toISOString(); },
+			(r) => { r.exactTuples.pop(); },
+			(r) => { r.exactTuples.push(r.exactTuples[0]); },
+			(r) => { r.exactTuples[1] = r.exactTuples[0]; },
+			(r) => { r.exactTuples[0].version = "0.177.2-linux-x64"; },
+		]) {
+			const changed = structuredClone(review);
+			change(changed);
+			assert.throws(() => check({ ...approval, [key]: changed }), /package ages/u, change.toString());
+		}
+		for (const i of review.exactTuples.keys()) {
+			for (const field of ["observedAgeMilliseconds", "verifiedRegistrySignatures", "verifiedAttestations"]) {
+				const changed = structuredClone(review);
+				changed.exactTuples[i][field] -= 1;
+				assert.throws(() => check({ ...approval, [key]: changed }), /package ages/u, field + " at " + i);
+			}
+		}
+	}
+});
+
+test("the early Codex review requires explicit owner scope, expiry and a successful single-command probe", async () => {
+	const { packages, approval } = await admissionFixture();
+	const check = (record) => checkReleaseWindow(packages, record, cutoff - 1);
+	for (const change of [
+		undefined, false, { authority: "unapproved" }, { scope: "*" }, { reviewSha256: "0".repeat(64) },
+		{ expiresAt: new Date(cutoff + 1).toISOString() }, { additionalPackages: ["other"] },
+	]) {
+		const changed = structuredClone(approval);
+		changed.decision.releaseAgeException = change && { ...changed.decision.releaseAgeException, ...change };
+		assert.throws(() => check(changed), /owner-approved/u);
+	}
+	for (const liveActivationApproved of [false, undefined, "true"]) {
+		const decision = { ...approval.decision, liveActivationApproved };
+		assert.throws(() => check({ ...approval, decision }), /live activation approval/u);
+	}
+	const { approval: retimed } = await admissionFixture(preCutoffCheck + 1);
+	assert.throws(() => check(retimed), /owner-approved/u);
+	for (const [field, value] of Object.entries({
+		mode: "workspace-write exec", platform: "linux-arm64", model: "unverified", reasoningEffort: "low", command: "true",
+		commandsCompleted: 2, commandMatched: false, otherToolCount: 1, replyMatched: false,
+		turnCompleted: false, exit: 1, temporaryWorkspaceRemoved: false,
+	})) {
+		const receipt = { ...approval.compatibilityReceipt, [field]: value };
+		assert.throws(() => check({ ...approval, compatibilityReceipt: receipt }), /compatibility probe/u, field);
+	}
+});
 
 test("model list follows all pages and rejects truncation and cursor loops", async () => {
 	const calls = [];
@@ -60,7 +229,7 @@ function canaryFixture(leafRoute, seed = 0) {
 	const rootTurn = oid(seed + 4);
 	const skillSha256 = "e".repeat(64);
 	const started = [rootRoute, storyRoute, leafRoute].map(({ model, effort }, depth, _routes) => ({
-		id: [epic, story, leaf][depth], cwd, cliVersion: "0.171.0", ephemeral: true, path: null,
+		id: [epic, story, leaf][depth], cwd, cliVersion: "0.177.3", ephemeral: true, path: null,
 		forkedFromId: null, parentThreadId: [null, epic, story][depth], model, reasoningEffort: effort,
 		modelProvider: "openai", agentRole: depth ? "default" : null, source: depth ? { subAgent: { thread_spawn: {
 			parent_thread_id: [null, epic, story][depth], depth, agent_role: "default",
@@ -162,7 +331,7 @@ async function fakeNative(t, behavior, requestCondition = "msg.method === 'check
 		"const send = (msg) => console.log(JSON.stringify(msg));",
 		"readline.createInterface({input:process.stdin}).on('line', line => {",
 		" const msg = JSON.parse(line);",
-		" if (msg.method === 'initialize') send({ id: msg.id, result: { userAgent: 'codex/0.171.0' } });",
+		" if (msg.method === 'initialize') send({ id: msg.id, result: { userAgent: 'codex/0.177.3' } });",
 		" if (" + requestCondition + ") { " + behavior + " }",
 		"});",
 	].join("\n"));

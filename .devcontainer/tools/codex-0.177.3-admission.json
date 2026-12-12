@@ -1,0 +1,86 @@
+{
+  "version": "0.177.3",
+  "artifactReview": {
+    "path": "codex-0.177.3-review.json",
+    "sha256": "1c42dff23b3dd81a769f604d561be7c10c25ae31281d8b6b0ddf9c5ce02c0eee"
+  },
+  "preCutoffReview": {
+    "checkedAt": "2026-12-11T23:44:47.864+00:00",
+    "sourceCommit": "58a34cdec07973026e933ce8ee6d436df11d22b9",
+    "completeClosureEligibleAt": "2026-12-18T23:37:55.658000+00:00",
+    "exactTuples": [
+      {
+        "version": "0.177.3-darwin-arm64",
+        "observedAgeMilliseconds": 525616,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.177.3-darwin-x64",
+        "observedAgeMilliseconds": 674668,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.177.3-linux-arm64",
+        "observedAgeMilliseconds": 638866,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.177.3-linux-x64",
+        "observedAgeMilliseconds": 545421,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.177.3-win32-arm64",
+        "observedAgeMilliseconds": 412206,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.177.3-win32-x64",
+        "observedAgeMilliseconds": 615853,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.177.3",
+        "observedAgeMilliseconds": 814483,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      }
+    ],
+    "verification": "All seven npm archives matched signed SHA-512 integrity. Both registry signatures, npm publication and SLSA statements were verified per tuple, including the exact subject digest and GitHub Actions release workflow, tag and source commit. All archives had regular files, expected paths and manifests, exact file counts and expanded sizes, and no lifecycle scripts. Native Linux x64 codex, bwrap and codex-code-mode-host also passed verification against their release Sigstore signatures."
+  },
+  "compatibilityReceipt": {
+    "status": "PASS",
+    "startedAt": "2026-12-12T04:10:35.535Z",
+    "platform": "linux-x64",
+    "model": "gpt-6-astra",
+    "reasoningEffort": "xhigh",
+    "mode": "ephemeral read-only exec",
+    "command": "sha256sum nonce.txt",
+    "commandsCompleted": 1,
+    "commandMatched": true,
+    "otherToolCount": 0,
+    "replyMatched": true,
+    "turnCompleted": true,
+    "exit": 0,
+    "elapsedSeconds": 10.221,
+    "launcherSha256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "binarySha256": "09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e",
+    "temporaryWorkspaceRemoved": true
+  },
+  "decision": {
+    "preparationStatus": "ADMITTED for Project 015 source preparation",
+    "liveActivationApproved": true,
+    "releaseAgeException": {
+      "authority": "owner-approved",
+      "scope": "@openai/codex@0.177.3 and its six reviewed optional platform packages",
+      "reviewSha256": "1c42dff23b3dd81a769f604d561be7c10c25ae31281d8b6b0ddf9c5ce02c0eee",
+      "expiresAt": "2026-12-18T23:37:55.658Z"
+    }
+  }
+}

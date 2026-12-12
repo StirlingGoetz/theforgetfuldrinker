@@ -69,7 +69,7 @@ function normalizeThread(thread, cwd, route, parent, depth) {
 		(reportedRole === null || reportedRole === "default") && sourceRole === reportedRole,
 	"Native canary role metadata disagrees at depth " + depth + " (thread " +
 		String(reportedRole).slice(0, 32) + ", source " + String(sourceRole).slice(0, 32) + ")");
-	demand(thread && nativeIdPattern.test(thread.id) && thread.cwd === cwd && thread.cliVersion === "0.171.0" &&
+	demand(thread && nativeIdPattern.test(thread.id) && thread.cwd === cwd && thread.cliVersion === "0.177.3" &&
 		thread.ephemeral === true && thread.path === null && thread.forkedFromId === null &&
 		thread.parentThreadId === parent && thread.modelProvider === "openai" && thread.model === route.model &&
 		thread.reasoningEffort === route.effort &&

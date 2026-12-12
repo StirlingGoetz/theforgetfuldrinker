@@ -15,10 +15,10 @@ import { demand, listModels, nativeIdPattern, NativeShutdownError, readTypedCata
 
 const project = fileURLToPath(new URL("../../", import.meta.url));
 const uid = process.getuid?.();
-const version = "0.171.0";
-const releaseCommit = "ccf9be8cc458bd6b8336fe84d68d8893f2691a5e";
-const boundFiles = [".codex/config.toml", "AGENTS.md", ".devcontainer/tools/codex-0.171.0-review.json",
-	".devcontainer/tools/codex-0.171.0-admission.json", ".devcontainer/tools/verify-codex-install.mjs", "scripts/implementation-loop-preflight.mjs",
+const version = "0.177.3";
+const releaseCommit = "58a34cdec07973026e933ce8ee6d436df11d22b9";
+const boundFiles = [".codex/config.toml", "AGENTS.md", ".devcontainer/tools/codex-0.177.3-review.json",
+	".devcontainer/tools/codex-0.177.3-admission.json", ".devcontainer/tools/verify-codex-install.mjs", "scripts/implementation-loop-preflight.mjs",
 	"catalog", "stdio", "transport", "canary", "launch", "product",
 ].map((path) => path.includes("/") || path === "AGENTS.md" ? path : "scripts/dev/codex-loop-" + path + ".mjs");
 const selectedSlugs = [...new Set(frozenRoutes.map(({ model }) => model))].sort();
@@ -113,27 +113,82 @@ async function boundedFile(path, limit, privateFile = false) {
 	return bytes;
 }
 
+const reviewedReleaseSha256 = "1c42dff23b3dd81a769f604d561be7c10c25ae31281d8b6b0ddf9c5ce02c0eee";
+const releaseAgeMs = 7 * 86_400_000;
+
+// Accept UTC records with whole seconds, milliseconds, or zero-padded microseconds.
+function utcMilliseconds(value) {
+	if (typeof value !== "string") return NaN;
+	const iso = value.replace(/\+00:00$/u, "Z").replace(/(\.\d{3})000Z$/u, "$1Z").replace(/(:\d{2})Z$/u, "$1.000Z");
+	const time = Date.parse(iso);
+	return Number.isSafeInteger(time) && new Date(time).toISOString() === iso ? time : NaN;
+}
+
+// Pure policy evaluation keeps cutoff boundary tests independent of the machine clock.
+// Only verifySourceAdmission admits a runtime, using the current time and the pinned review bytes.
+export function checkReleaseWindow(packages, approval, now) {
+	const published = new Map(packages.map((tuple) => [tuple.version, utcMilliseconds(tuple.published)]));
+	const cutoff = Math.max(...published.values()) + releaseAgeMs;
+	const early = Object.hasOwn(approval, "preCutoffReview");
+	demand(early !== Object.hasOwn(approval, "postCutoffRefresh"), "Expected exactly one Codex release review");
+	const refresh = early ? approval.preCutoffReview : approval.postCutoffRefresh;
+	const checkedAt = utcMilliseconds(refresh?.checkedAt);
+	const tuples = refresh?.exactTuples;
+	demand(Number.isSafeInteger(now) && checkedAt <= now && refresh?.sourceCommit === releaseCommit &&
+		utcMilliseconds(refresh.completeClosureEligibleAt) === cutoff &&
+		packages.length === 7 && published.size === 7 && Array.isArray(tuples) && tuples.length === 7 &&
+		new Set(tuples.map((tuple) => tuple?.version)).size === 7 &&
+		tuples.every((tuple) => tuple?.verifiedRegistrySignatures === 2 && tuple.verifiedAttestations === 2 &&
+			tuple.observedAgeMilliseconds === checkedAt - published.get(tuple.version) &&
+			tuple.observedAgeMilliseconds >= (early ? 0 : releaseAgeMs)),
+	"Codex requires seven exact verified package ages from its reviewed release");
+
+	const exception = approval.decision?.releaseAgeException;
+	if (!early) {
+		demand(checkedAt >= cutoff && (exception === undefined || exception === false),
+			"Post-cutoff Codex refresh requires seven full days without an exception");
+		return;
+	}
+	demand(now < cutoff, "Codex 0.177.3 release-age exception expired. Refresh signatures, attestations and ages for all seven packages and record postCutoffRefresh.");
+	demand(checkedAt === Date.parse("2026-12-11T23:44:47.864Z") && isDeepStrictEqual(exception, {
+		authority: "owner-approved",
+		scope: "@openai/codex@0.177.3 and its six reviewed optional platform packages",
+		reviewSha256: reviewedReleaseSha256,
+		expiresAt: new Date(cutoff).toISOString(),
+	}), "Missing exact owner-approved Codex 0.177.3 release-age exception");
+	demand(approval.decision.liveActivationApproved === true, "Codex early admission requires explicit live activation approval");
+	const receipt = approval.compatibilityReceipt;
+	demand(receipt?.mode === "ephemeral read-only exec" && receipt.platform === "linux-x64" &&
+		receipt.model === "gpt-6-astra" && receipt.reasoningEffort === "xhigh" &&
+		receipt.command === "sha256sum nonce.txt" && receipt.commandsCompleted === 1 && receipt.commandMatched === true &&
+		receipt.otherToolCount === 0 && receipt.replyMatched === true && receipt.turnCompleted === true &&
+		receipt.exit === 0 && receipt.temporaryWorkspaceRemoved === true,
+	"Codex early admission requires a successful exact compatibility probe");
+}
+
+export function verifySourceAdmission(review, admission) {
+	const reviewName = "codex-" + version + "-review.json";
+	const record = JSON.parse(review);
+	const approval = JSON.parse(admission);
+	demand(process.platform === "linux" && process.arch === "x64" && record.version === version && approval.version === version &&
+		record.sourceRelease.sourceCommit === releaseCommit && sha256(review) === reviewedReleaseSha256 &&
+		approval.decision?.preparationStatus === "ADMITTED for Project 015 source preparation" &&
+		approval.artifactReview?.path === reviewName && approval.artifactReview.sha256 === reviewedReleaseSha256 &&
+		approval.compatibilityReceipt?.status === "PASS", "Codex release is missing its exact reviewed source admission");
+	checkReleaseWindow(record.packages, approval, Date.now());
+	const { binarySha256: nativeSha256, launcherSha256: packageLauncherSha256 } = approval.compatibilityReceipt;
+	demand(record.packages.find((tuple) => tuple.version === version + "-linux-x64")?.archive?.launcherOrExecutable?.sha256 === nativeSha256 &&
+		record.packages.find((tuple) => tuple.version === version)?.archive?.launcherOrExecutable?.sha256 === packageLauncherSha256,
+		"Runtime and launcher identities disagree with admitted archive bytes");
+	return { nativeSha256, packageLauncherSha256 };
+}
+
 async function reviewedRuntime(cwd, signal) {
 	const artifact = join(cwd, ".devcontainer/tools");
 	const reviewName = "codex-" + version + "-review.json";
 	const review = await boundedFile(join(artifact, reviewName), 192 * 1024);
 	const admission = await boundedFile(join(artifact, "codex-" + version + "-admission.json"), 32 * 1024);
-	const record = JSON.parse(review);
-	const approval = JSON.parse(admission);
-	const refresh = approval.postCutoffRefresh;
-	demand(process.platform === "linux" && process.arch === "x64" && record.version === version && approval.version === version &&
-		record.sourceRelease.sourceCommit === releaseCommit && refresh?.sourceCommit === releaseCommit &&
-		approval.decision?.preparationStatus === "ADMITTED for Project 015 source preparation" &&
-		approval.artifactReview?.path === reviewName && approval.artifactReview.sha256 === sha256(review) &&
-		Date.parse(refresh.checkedAt) >= Date.parse(refresh.completeClosureEligibleAt) &&
-		refresh.exactTuples?.length === 7 && new Set(refresh.exactTuples.map(({ version }) => version)).size === 7 &&
-		refresh.exactTuples.every((tuple) => tuple.observedAgeMilliseconds >= 7 * 86_400_000 &&
-			tuple.verifiedRegistrySignatures === 2 && tuple.verifiedAttestations === 2) &&
-		approval.compatibilityReceipt?.status === "PASS", "Codex release is missing its exact reviewed source admission");
-	const { binarySha256: nativeSha256, launcherSha256: packageLauncherSha256 } = approval.compatibilityReceipt;
-	demand(record.packages.find((tuple) => tuple.version === version + "-linux-x64")?.archive?.launcherOrExecutable?.sha256 === nativeSha256 &&
-		record.packages.find((tuple) => tuple.version === version)?.archive?.launcherOrExecutable?.sha256 === packageLauncherSha256,
-		"Runtime and launcher identities disagree with admitted archive bytes");
+	const { nativeSha256, packageLauncherSha256 } = verifySourceAdmission(review, admission);
 	const checked = spawnSync(process.execPath, [join(artifact, "verify-codex-install.mjs"), version,
 		"/home/node/.local/share/pnpm/bin/codex", "--paths"], { cwd, encoding: "utf8", timeout: 15_000, maxBuffer: 16_384 });
 	demand(checked.status === 0, "Installed pnpm launcher and native package differ from the admitted release");
