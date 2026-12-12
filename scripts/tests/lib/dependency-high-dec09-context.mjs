@@ -8,12 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 export const base = '7d189d7c0d1328e8cb7b8c4335af84032b701e60';
-export const receiptPath = 'security/dependency-change-dependency-high-dec09.json';
+export const build26Base = 'cb663161a8aa6235f7458dab3abe4cfa4d94cd9b';
+export const receiptPath = 'security/dependency-change-build26.json';
 export const read = p => fs.readFileSync(path.join(root, p));
 export const json = p => JSON.parse(read(p));
 export const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-export function historical(p) {
-  try { return execFileSync('git', ['show', `${base}:${p}`], { cwd: root, maxBuffer: 32 * 1024 * 1024 }); }
+export function historical(p, commit = base) {
+  try { return execFileSync('git', ['show', `${commit}:${p}`], { cwd: root, maxBuffer: 32 * 1024 * 1024 }); }
   catch (error) { throw new Error(`BASELINE-READ-FAILED:${p}:${error.code ?? error.status}`, { cause: error }); }
 }
 export const appRequire = createRequire(path.join(root, 'apps/mobile/package.json'));

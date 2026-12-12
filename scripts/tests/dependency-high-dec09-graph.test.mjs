@@ -1,9 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { appRequire, validationRequire, dependency, requesters, replacements, edges,
-  overrides, loadYaml, yaml, historical, json, read, hash } from './lib/dependency-high-dec09-context.mjs';
+  overrides, loadYaml, yaml, historical, json, hash, build26Base } from './lib/dependency-high-dec09-context.mjs';
 
+// Two requesters were retired in build 26. Preserve their prior graph checks
+// against the last immutable candidate and exercise their replacements separately.
+const prior = file => historical(file, build26Base);
+const priorYaml = file => yaml().load(prior(file).toString());
 for (const [parent, version, name, target] of edges) {
+  if (parent === 'minimatch' || parent === 'glob') {
+    test(`A01 AC1 ${parent}@${version} historical edge retired in build 26`, () => {
+      const key = `${parent}@${version}`;
+      assert.equal(priorYaml('pnpm-lock.yaml').snapshots[key].dependencies[name], target);
+      assert.equal(Object.hasOwn(loadYaml('pnpm-lock.yaml').packages, key), false);
+    });
+    continue;
+  }
   test(`A01 AC1 ${parent}@${version} actually resolves ${name}@${target}`, () => {
     for (const caller of requesters(parent, version)) {
       assert.equal(dependency(caller.require, name).version, target, `REQUESTER-VERSION:${parent}>${name}`);
@@ -39,8 +51,8 @@ function rename(value, key = '') {
   return value;
 }
 
-test('A01 AC1 complete semantic lock delta contains only admitted versions, edges and propagated peers', () => {
-  const actual = loadYaml('pnpm-lock.yaml');
+test('Dec 09 historical A01 AC1 complete semantic lock delta contains only admitted versions, edges and propagated peers', () => {
+  const actual = priorYaml('pnpm-lock.yaml');
   assert.ok(actual.packages['node-forge@1.4.4'], 'APPROVED-NODE-FORGE-MISSING');
   const before = yaml().load(historical('pnpm-lock.yaml').toString());
   const expected = rename(before);
@@ -69,11 +81,11 @@ test('A01 AC1 complete semantic lock delta contains only admitted versions, edge
   }
 });
 
-test('A02 AC2 dependency controls, unrelated policy and both patches remain exact', () => {
-  const policy = loadYaml('pnpm-workspace.yaml');
+test('Dec 09 historical A02 AC2 dependency controls, unrelated policy and both patches remain exact', () => {
+  const policy = priorYaml('pnpm-workspace.yaml');
   assert.equal(policy.minimumReleaseAge, 10080);
   assert.deepEqual(policy.minimumReleaseAgeExclude, []);
-  assert.match(read('pnpm-workspace.yaml').toString(), /^minimumReleaseAgeExclude: \[\]$/m);
+  assert.match(prior('pnpm-workspace.yaml').toString(), /^minimumReleaseAgeExclude: \[\]$/m);
   assert.deepEqual(policy.allowBuilds, { esbuild: true });
   const expected = yaml().load(historical('pnpm-workspace.yaml').toString());
   // Compare preservation separately from the intentionally pending target pins.
@@ -81,23 +93,23 @@ test('A02 AC2 dependency controls, unrelated policy and both patches remain exac
     Object.entries(value.overrides).filter(([key]) => !Object.hasOwn(overrides, key))) });
   assert.deepEqual(unrelated(policy), unrelated(expected), 'UNRELATED-POLICY-DRIFT');
   for (const p of ['patches/metro-0.84.4.patch', 'patches/decode-uri-component-0.5.0.patch']) {
-    assert.equal(hash(read(p)), hash(historical(p)), `PATCH-DRIFT:${p}`);
+    assert.equal(hash(prior(p)), hash(historical(p)), `PATCH-DRIFT:${p}`);
   }
-  const lock = loadYaml('pnpm-lock.yaml');
+  const lock = priorYaml('pnpm-lock.yaml');
   assert.deepEqual(lock.patchedDependencies, yaml().load(historical('pnpm-lock.yaml').toString()).patchedDependencies);
   assert.deepEqual(json('package.json').pnpm, JSON.parse(historical('package.json')).pnpm);
   expected.overrides = { ...expected.overrides, ...overrides };
   assert.deepEqual(policy, expected, 'TARGET-POLICY-OVERRIDES-PENDING');
 });
 
-test('A02 AC2 retained Expo CLI Zod 3 caller', () => {
+test('A02 AC2 Expo CLI joins the exact workspace Zod 4 pin', () => {
   for (const caller of requesters('@expo/cli', '57.0.14')) {
-    assert.equal(dependency(caller.require, 'zod').version, '3.25.76');
+    assert.equal(dependency(caller.require, 'zod').version, '4.6.6');
   }
 });
 
-test('A02 AC2 minimatch 3/10 and brace 5 retain every baseline caller edge', () => {
-  const actual = loadYaml('pnpm-lock.yaml');
+test('Dec 09 historical A02 AC2 minimatch 3/10 and brace 5 retain every baseline caller edge', () => {
+  const actual = priorYaml('pnpm-lock.yaml');
   const before = yaml().load(historical('pnpm-lock.yaml').toString());
   // The same requester can still have its old identity during the RED baseline.
   // A01 independently requires its replacement and rejects superseded nodes.

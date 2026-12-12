@@ -6,10 +6,10 @@ import { test } from 'node:test';
 import { appRequire, validationRequire, requester, dependency, root, read } from './lib/dependency-high-dec09-context.mjs';
 import { Owner } from './lib/dependency-high-dec09-owner.mjs';
 
-test('A05 AC4 minimatch 3 caller preserves ordinary callable brace expansion and nobrace', () => {
-  const caller = requester('minimatch', '3.1.5');
-  const braces = caller.require('brace-expansion');
-  const match = caller.require(caller.directory);
+test('A05 AC4 minimatch 11 caller preserves ordinary named brace expansion and nobrace', () => {
+  const caller = requester('minimatch', '11.0.10');
+  const { expand: braces } = caller.require('brace-expansion');
+  const { minimatch: match } = caller.require(caller.directory);
   assert.equal(typeof braces, 'function');
   assert.deepEqual(braces('juniper-{one,two}'), ['juniper-one', 'juniper-two']);
   assert.deepEqual(braces('note-{1..3}'), ['note-1', 'note-2', 'note-3']);
@@ -26,7 +26,7 @@ test('A05 AC4 glob 14 consumes named Minimatch/set/globParts and ordinary traver
     fs.mkdirSync(path.dirname(path.join(directory, name)), { recursive: true });
     fs.writeFileSync(path.join(directory, name), 'ordinary fictional fixture\n');
   }
-  const caller = requester('glob', '14.0.3');
+  const caller = requester('glob', '14.0.6');
   const { Minimatch } = caller.require('minimatch');
   const pattern = new Minimatch('src/*.{js,ts}', { nocase: true, dot: true });
   assert.ok(pattern.set.length > 0, 'MINIMATCH-SET-EMPTY');
@@ -39,7 +39,7 @@ test('A05 AC4 glob 14 consumes named Minimatch/set/globParts and ordinary traver
     ignore: 'ignored/**' }).sort(), ['src/.hidden.ts', 'src/one.js', 'src/two.TS']);
   assert.deepEqual(globSync('src/*.ts', { cwd: directory, nocase: true }), ['src/two.TS']);
   assert.deepEqual(globSync('{one,two}.txt', { cwd: directory, nobrace: true }), ['{one,two}.txt']);
-  assert.equal(requester('minimatch', '10.2.5').require(requester('minimatch', '10.2.5').directory)
+  assert.equal(requester('minimatch', '11.0.10').require(requester('minimatch', '11.0.10').directory)
     .minimatch('src/one.js', 'src/*.js'), true);
 });
 

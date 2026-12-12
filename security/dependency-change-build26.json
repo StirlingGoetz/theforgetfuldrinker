@@ -1,0 +1,305 @@
+{
+	"kind": "dependency-change-receipt",
+	"status": "Source binding only. Signed artifact, advisory results and qualification require separate private evidence.",
+	"recordedAt": "2026-12-11T22:45:09.519Z",
+	"baseCommit": "cb663161a8aa6235f7458dab3abe4cfa4d94cd9b",
+	"baseLockSha256": "c5caee64960dbaf00f97a5013da2c23948a5ce1f4408db3dad841e6c91da933f",
+	"basePolicySha256": "943a31c229fb7ac215719f1b16950fcff3ccae9bd1eb1bbaa0eaa4e41226c75b",
+	"candidateLockSha256": "eae6280974918d32cd05480d84c14601341650aab2eb279de45bbe052e870ee6",
+	"candidatePolicySha256": "d111d40f0634474a11f5ba971c84ce9887cf6e038bebb3a15f50d8f338175726",
+	"openVexVersion": 20,
+	"packageCount": 987,
+	"snapshotCount": 988,
+	"registry": "https://registry.npmjs.org/",
+	"packages": [
+		{
+			"name": "@jest/reporters",
+			"to": "29.7.0",
+			"integrity": "sha512-DApq0KJbJOEzAFYjHADNNxAE3KbhxQB1y5Kplb5Waqw6zVbuWatSnMjE5gs8FUgEPmNsnZA3NCWl9NG0ia04Pg==",
+			"published": "2023-09-12T06:43:52.691Z",
+			"ageMinutesAtAdmission": 1708790,
+			"archiveSha256": "eaba4580f6ab6083d9a1170c33d75933da3393205b8746776b52a5abb950ffec",
+			"verifiedSignatureCount": 1,
+			"verifiedAttestations": null,
+			"lifecycle": [],
+			"appliedFiles": {
+				"build/CoverageReporter.js": "d969e99c79b4e1787948d24682977cfdb0d4b0ddb6f05c6c3632cd69d106d4c6"
+			},
+			"from": [
+				"29.7.0"
+			]
+		},
+		{
+			"name": "decode-uri-component",
+			"to": "0.5.1",
+			"integrity": "sha512-vWHQkXgg2cE3BB4rR0c+PYw9BCQzLoNIRMI7AunIkZst74tw/vpPp7VLoYtsR/cy1f55g3XDWUslfeCZjiZJyA==",
+			"published": "2026-10-23T12:48:46.830Z",
+			"ageMinutesAtAdmission": 71145,
+			"archiveSha256": "68747a955bbb6a700d758155cf5ff15595c0dfa38504d385abdb249c688bfb15",
+			"verifiedSignatureCount": 2,
+			"verifiedAttestations": null,
+			"lifecycle": [],
+			"appliedFiles": {
+				"package.json": "21b9de825f50631950b9c8c72200bd463b105361562665b6e3f5f6ae3675ed9b",
+				"index.js": "abffac493e5ead966576653d2ff046eee095996ba43904ff10afc6dae574a199"
+			},
+			"from": [
+				"0.5.0"
+			]
+		},
+		{
+			"name": "glob",
+			"to": "14.0.6",
+			"integrity": "sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==",
+			"published": "2026-11-12T12:02:26.469Z",
+			"ageMinutesAtAdmission": 42392,
+			"archiveSha256": "25783530017d408140b709492053f419379b272ecd6ec36b09e23b65bc2e7467",
+			"verifiedSignatureCount": 1,
+			"verifiedAttestations": [
+				"https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+				"https://slsa.dev/provenance/v1"
+			],
+			"lifecycle": [],
+			"from": [
+				"11.1.0",
+				"13.0.6",
+				"14.0.3",
+				"7.2.3"
+			]
+		},
+		{
+			"name": "image-size",
+			"to": "2.0.3",
+			"integrity": "sha512-9BJAtVCBth+76NwqnEfWr3PiRnYhbquk6K/USuQ1GQajz5NgLzO7tNsnoNjHfO7LuftgkBf+CCH6j28hjMbIYQ==",
+			"published": "2026-09-14T15:57:47.615Z",
+			"ageMinutesAtAdmission": 127116,
+			"archiveSha256": "d69c04f1a100fc76ff8898cf76d448d311982710263ee7dc9117acf9836bee7f",
+			"verifiedSignatureCount": 2,
+			"verifiedAttestations": null,
+			"lifecycle": [],
+			"from": [
+				"2.0.3"
+			]
+		},
+		{
+			"name": "jest-runtime",
+			"to": "29.7.0",
+			"integrity": "sha512-gUnLjgwdGqW7B4LvOIkbKs9WGbn+QLqRQQ9juC6HndeDiezIwhDP+mhMwHWCEcfQ5RUXa6OPnFF8BJh5xegwwQ==",
+			"published": "2023-09-12T06:43:55.692Z",
+			"ageMinutesAtAdmission": 1708790,
+			"archiveSha256": "f38faa30aba59b6ac1a0a632db0919604795fdfc05a813056edb2d799cfb4eb6",
+			"verifiedSignatureCount": 1,
+			"verifiedAttestations": null,
+			"lifecycle": [],
+			"appliedFiles": {
+				"build/helpers.js": "efce0a2fde7cf8338f8f47696b5b3b844164df0e70e730a0f3d4ef27c75e8d13"
+			},
+			"from": [
+				"29.7.0"
+			]
+		},
+		{
+			"name": "metro",
+			"to": "0.84.4",
+			"integrity": "sha512-8ETTubqfD6ornDy2zYDvRcKnVDOXdFJsjetYDBsY4oAsb6NJkiwFR+FaMESyGppFmQUyBQA4H4sFGxzcQSGtFA==",
+			"published": "2026-04-30T11:42:34.764Z",
+			"ageMinutesAtAdmission": 324652,
+			"archiveSha256": "4f91c5026b1df98a2688d4c0dd8484fb609c842807cde9e413fee4f2f6b40050",
+			"verifiedSignatureCount": 1,
+			"verifiedAttestations": [
+				"https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+				"https://slsa.dev/provenance/v1"
+			],
+			"lifecycle": [],
+			"appliedFiles": {
+				"src/Assets.js.flow": "2695ac9800aa8d5c5c1a068d1ca3f1abe1537b6f3ac81dc2735a18049e587ffb",
+				"src/Assets.js": "06349b136a2f78c9e62d5e8aef2428cb8c0bde9543fa46f8038cf40d9c306550"
+			},
+			"from": [
+				"0.84.4"
+			]
+		},
+		{
+			"name": "minimatch",
+			"to": "11.0.10",
+			"integrity": "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==",
+			"published": "2026-11-30T19:39:15.988Z",
+			"ageMinutesAtAdmission": 16015,
+			"archiveSha256": "d40cebf4cdc8685dc7d4dad80e9da37e37d40a182d23232a9468062a46304258",
+			"verifiedSignatureCount": 1,
+			"verifiedAttestations": [
+				"https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+				"https://slsa.dev/provenance/v1"
+			],
+			"lifecycle": [],
+			"from": [
+				"10.2.5",
+				"11.0.10",
+				"3.1.5"
+			]
+		},
+		{
+			"name": "terser",
+			"to": "5.51.3",
+			"integrity": "sha512-j5jPZZ6Sz0Eg2unusKhdRzUhUlHXJ3Bw2AkIXyJ6AqajWwihUlZOdJS+KSnZzmtVk6mFGdm3hHg0+M2sgyEz5Q==",
+			"published": "2026-11-20T08:40:45.672Z",
+			"ageMinutesAtAdmission": 31073,
+			"archiveSha256": "bf500ca484fcb552b4d46dab9a8a7f473559ff7a486389a4889e4d12f47e1373",
+			"verifiedSignatureCount": 2,
+			"verifiedAttestations": null,
+			"lifecycle": [],
+			"from": [
+				"5.49.2"
+			]
+		},
+		{
+			"name": "test-exclude",
+			"to": "8.0.0",
+			"integrity": "sha512-ZOffsNrXYggvU1mDGHk54I96r26P8SyMjO5slMKSc7+IWmtB/MQKnEC2fP51imB3/pT6YK5cT5E8f+Dd9KdyOQ==",
+			"published": "2026-02-22T17:10:34.067Z",
+			"ageMinutesAtAdmission": 420804,
+			"archiveSha256": "d0444550c28a1ea11c831c8a035e70c9c0bc1ecc24b03750aa9ecfa8631796dd",
+			"verifiedSignatureCount": 1,
+			"verifiedAttestations": null,
+			"lifecycle": [],
+			"from": [
+				"6.0.0"
+			]
+		},
+		{
+			"name": "zod",
+			"to": "4.6.6",
+			"integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
+			"published": "2026-10-11T16:18:23.878Z",
+			"ageMinutesAtAdmission": 88216,
+			"archiveSha256": "312553620ac82cbb25d505100fbb41c1e219b3cd6979cf93c3a1b4dd5b79e039",
+			"verifiedSignatureCount": 1,
+			"verifiedAttestations": [
+				"https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+				"https://slsa.dev/provenance/v1"
+			],
+			"lifecycle": [],
+			"from": [
+				"3.25.76",
+				"4.6.6"
+			]
+		}
+	],
+	"retiredPackages": [
+		"@isaacs/cliui@9.0.0",
+		"balanced-match@1.0.2",
+		"brace-expansion@1.1.21",
+		"concat-map@0.0.1",
+		"decode-uri-component@0.5.0",
+		"foreground-child@3.3.1",
+		"fs.realpath@1.0.0",
+		"glob@11.1.0",
+		"glob@13.0.6",
+		"glob@14.0.3",
+		"glob@7.2.3",
+		"inflight@1.0.6",
+		"jackspeak@4.2.3",
+		"minimatch@10.2.5",
+		"minimatch@3.1.5",
+		"once@1.4.0",
+		"package-json-from-dist@1.0.1",
+		"path-is-absolute@1.0.1",
+		"path-scurry@2.0.2",
+		"signal-exit@4.1.0",
+		"terser@5.49.2",
+		"test-exclude@6.0.0",
+		"wrappy@1.0.2",
+		"zod@3.25.76"
+	],
+	"allowedPolicyDelta": {
+		"removedOverrides": {
+			"minimatch@3.1.5>brace-expansion": "1.1.21",
+			"glob@14.0.3>minimatch": "11.0.10",
+			"decode-uri-component@<=0.4.2": "0.5.0"
+		},
+		"addedOverrides": {
+			"query-string@7.1.3>decode-uri-component": "0.5.1",
+			"metro-minify-terser@0.84.4>terser": "5.51.3",
+			"@expo/cli@57.0.14>zod": "4.6.6",
+			"@expo/cli@57.0.14>glob": "14.0.6",
+			"@expo/config-plugins@57.0.12>glob": "14.0.6",
+			"@expo/config-plugins@57.0.7>glob": "14.0.6",
+			"@expo/config@57.0.7>glob": "14.0.6",
+			"@expo/fingerprint@0.20.7>glob": "14.0.6",
+			"@expo/metro-config@57.0.8>glob": "14.0.6",
+			"bmad-method@6.12.4>glob": "14.0.6",
+			"@jest/reporters@29.7.0>glob": "14.0.6",
+			"jest-config@29.7.0>glob": "14.0.6",
+			"jest-runtime@29.7.0>glob": "14.0.6",
+			"babel-plugin-istanbul@6.1.1>test-exclude": "8.0.0",
+			"test-exclude@8.0.0>glob": "14.0.6",
+			"@expo/fingerprint@0.20.7>minimatch": "11.0.10",
+			"test-exclude@8.0.0>minimatch": "11.0.10",
+			"glob@14.0.6>minimatch": "11.0.10"
+		},
+		"patchedDependencies": {
+			"decode-uri-component@0.5.1": "patches/decode-uri-component-0.5.1.patch",
+			"@jest/reporters@29.7.0": "patches/jest-reporters-29.7.0.patch",
+			"jest-runtime@29.7.0": "patches/jest-runtime-29.7.0.patch",
+			"metro@0.84.4": "patches/metro-0.84.4.patch"
+		}
+	},
+	"androidConstraints": {
+		"com.google.code.gson:gson": "2.11.0",
+		"commons-io:commons-io": "2.16.1"
+	},
+	"noticeVerification": {
+		"command": "node scripts/dev/generate-mobile-third-party-notices.mjs --check",
+		"exitCode": 0,
+		"lockSha256": "eae6280974918d32cd05480d84c14601341650aab2eb279de45bbe052e870ee6",
+		"noticeSha256": "9507ca11cdd8837453c1bc61a174752920620ca9428ec6f49ce7799108aab07d",
+		"moduleSha256": "6884078cad01a2560a5f55ab4ac6b8426cc53e60e92fc46db7bc141b82ffec61",
+		"generatorSha256": "7de7e2f11520e94900a5ab6ec0233c183dfd4d94a2785de7ad00ffa317eb4e1b",
+		"logSha256": "e7497fe5c6c4bdc834d467a3e434c99a10c352144ccafd68af31ebbd20630887",
+		"entries": 641,
+		"identities": 710,
+		"noticeGroups": 277,
+		"sourceFiles": 664,
+		"declaredOnly": 52
+	},
+	"sourceBindings": {
+		"AGENTS.md": "cd11ee01cadf6b8f5711a592c3f73a08197d0ef4f272bbf9f80fde567f41d004",
+		"apps/mobile/THIRD_PARTY_NOTICES.md": "9507ca11cdd8837453c1bc61a174752920620ca9428ec6f49ce7799108aab07d",
+		"apps/mobile/app.json": "e8579a7b68a5d092525ea0c3678014443d50434d7338b83ff83fb1db0e1c5da3",
+		"apps/mobile/app/settings-matrices-part17.render.test.tsx": "9fad5222462fd8012432c2670fe9c4cbed6e88672d293f579ce3f44d5ced27b1",
+		"apps/mobile/package.json": "9ad702922cffe5fe3c98e742b87a14b1c50bc1ddb0aeba8e234d2163398fa1ac",
+		"apps/mobile/src/legal/third-party-notices.generated.ts": "6884078cad01a2560a5f55ab4ac6b8426cc53e60e92fc46db7bc141b82ffec61",
+		"apps/mobile/src/navigation/wiring-config.test.ts": "fbcf164dab5a2bbc1f184dd62d83ff0459778b5ca52cb49723d1b1d93299203f",
+		"apps/mobile/src/navigation/wiring-lockfile.test.ts": "060db8e55691eaaf88895873d528eb3b7f3f4056afc59f336825e8a1490771cf",
+		"apps/mobile/src/navigation/wiring-zod-promotion.test.ts": "7e4c05f43e5bcf35e2278cd21ebf82a6f72f5c8ce98f3d9c37d8feaa479cfcc4",
+		"apps/mobile/with-android-dependency-constraints.js": "1551b81b7b9ec928c6b3395d380d8c443950ae92a4a3937da589238d7c648ed7",
+		"docs/ci-cd.md": "8e4555ada45c4fcc48eb78adbc86454c962f40ba56f617e4dd91e771d550aeaf",
+		"osv-scanner.toml": "0f25a9ebd048b5d50a66ac71c91a6e8722977b9e61ab02df887c307e2634741e",
+		"packages/validation/package.json": "56e05757530eecdcf64a6e8b5b5c55f9f1c89acc89e17479e18f05c04ebf3e6b",
+		"patches/decode-uri-component-0.5.1.patch": "841c5490180efedfd67a3fc3826494fb107ff5647a2d6b71b7c73d73821096af",
+		"patches/jest-reporters-29.7.0.patch": "96d33691624b76aa7cf113f06594e280abeaeac4d73167255dd20091eb725685",
+		"patches/jest-runtime-29.7.0.patch": "77d122d7c96afce43b8b8e7c54484f933d81478ace036a0ff298e053d9a3bb71",
+		"patches/metro-0.84.4.patch": "7a19429d09ec5ad7c4ecfc4e51c46bb6f01bdf51426add950ea6f2fdbfb8d434",
+		"pnpm-lock.yaml": "eae6280974918d32cd05480d84c14601341650aab2eb279de45bbe052e870ee6",
+		"pnpm-workspace.yaml": "d111d40f0634474a11f5ba971c84ce9887cf6e038bebb3a15f50d8f338175726",
+		"scripts/dev/generate-mobile-third-party-notices.mjs": "7de7e2f11520e94900a5ab6ec0233c183dfd4d94a2785de7ad00ffa317eb4e1b",
+		"scripts/dev/sync-mobile-third-party-notices-module.mjs": "31e46fcaccbebbf36726bbec557ed8b2d2b3a8ec024dccddddfe9c2b0337cfc6",
+		"scripts/tests/build26-compatibility.test.mjs": "8beebf4669e146c390fb7df74807c3109ea590e537fe88bcc791be8702457052",
+		"scripts/tests/build26-graph.test.mjs": "848f27f1b997da62454aaf41059dd7aefa2681e9d005854ee0e2cc035aa07c25",
+		"scripts/tests/dependency-high-dec09-data.test.mjs": "78edf1ca807c2ae5a850e58dd6deff43931f6d2de9c7567a813442d186f92ffa",
+		"scripts/tests/dependency-high-dec09-evidence.test.mjs": "63c7691bacad77b553881cd3e0140a0b483874e504f92dd7fc6729126cf023ec",
+		"scripts/tests/dependency-high-dec09-graph.test.mjs": "d2a5ab377d687634530fd39e14557cd51ed03b3a47359db5304d21d511df8833",
+		"scripts/tests/image-size-metro-compatibility.test.cjs": "97c5ee74d20c4604a22e30559e50b0602ea36b5060d0b67907ebada971f0b34d",
+		"scripts/tests/lib/dependency-high-dec09-context.mjs": "0edb85bd31cd6e7e0c6ff0d23153d3bc0fe726d6c4ab95409ab75cca5f8a02be",
+		"scripts/tests/lib/dependency-high-dec09-suite.mjs": "bfa76c2aa8a9eef35c688868114ad2d55645b58675610303fd3dc3909214c845",
+		"scripts/tests/source-security-regression.test.cjs": "83575bf681bd29188b58ad59b14af9a437651f5420543715bad324adefb90d95",
+		"scripts/tests/test-ci-structure.sh": "b91e9d84635c9b36797ec1c33b0a69bb626c60d420a64fb840d2f64688ec13f4",
+		"scripts/tests/test-dependency-high-dec09.sh": "c4e8e95c5049b002b0f121e52af0fc3cc9e9cf1381dbd8e5277f9e474bc22ce8",
+		"scripts/tests/test-image-size-metro.sh": "10c8c43f2801888c6b969cf4305e2f8516c1965fd476998bad5fe54ec3ea6441",
+		"scripts/tests/test-source-security.sh": "a8a6e17249adcf5e049ba60e177f9e6ed591453de56d4f58c8473f46d72941cd",
+		"scripts/tests/test-supply-chain-ratchet.sh": "46793bb078d62bde39f8c6bc17e59c23b039280765273e8b7bdcc527e0eb8d58",
+		"security/AGENTS.md": "5515516617fd81a456462e9940ffbb43a47cd5a678d8d0c743425793c50da1f9",
+		"security/dependency-change-dependency-high-dec09.json": "92f7c77e0948069a1003c77aa15580aa07ff511d5f7a809ad99f67821ce21133",
+		"security/project015.openvex.json": "6af0caf374a52ed7f55edb70c0c6f977a9dae9e1103e765e03fe05fd6ff55d8d"
+	}
+}

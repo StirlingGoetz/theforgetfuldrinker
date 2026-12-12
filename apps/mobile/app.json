@@ -23,6 +23,7 @@
 		},
 		"plugins": [
 			"expo-router",
+			"./with-android-dependency-constraints.js",
 			["expo-sqlite", { "useSQLCipher": true }],
 			"expo-secure-store",
 			[

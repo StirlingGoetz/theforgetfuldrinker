@@ -10,7 +10,7 @@ import { describe, test } from "node:test";
 // no JS splash-residency API may hold a launch wall over the instant-open journey.
 // X5 (GREEN GUARD, re-pinned at the same request): the SDK-pinned plugin set is exactly
 // { expo-router, expo-sqlite(+useSQLCipher:true), expo-secure-store,
-// expo-splash-screen } — the native branding dependency is the only additive plugin.
+// expo-splash-screen } plus the local Android constraints plugin for build 26.
 // X2 (RED at baseline → GREEN after the recorded config edit): jest.config.js
 // roots RETAIN the existing two AND GAIN <rootDir>/app (TD-1 — the NEW jest root
 // is a TEST-side step-4 edit recorded in this checklist: baseline-red → edit →
@@ -63,12 +63,18 @@ describe("app-config wiring pins (B5/X5/X2)", () => {
 		console.log("[B5-anchors] scheme + runtimeVersion anchors intact (guard held)");
 	});
 
-	test("X5-appjson-pins (2026-11-13 re-pin): SDK plugins plus the user-requested native splash are exact", () => {
+	test("X5-appjson-pins: SDK plugins, native splash and Android dependency constraints are exact", () => {
 		const names = plugins.map((p) => p.name).sort();
 		assert.deepEqual(
 			names,
-			["expo-router", "expo-secure-store", "expo-splash-screen", "expo-sqlite"].sort(),
-			`plugin set drifted from the native-branding baseline (got: ${names.join(", ")})`,
+			[
+				"expo-router",
+				"expo-secure-store",
+				"expo-splash-screen",
+				"expo-sqlite",
+				"./with-android-dependency-constraints.js",
+			].sort(),
+			`plugin set drifted from the build 26 baseline (got: ${names.join(", ")})`,
 		);
 		const sqlite = plugins.find((p) => p.name === "expo-sqlite");
 		assert.ok(

@@ -46,3 +46,14 @@
 - source_spec: `_bmad-output/planning-artifacts/google-play-product-requirements-compliance-20261210.md`
   summary: HELD — analyze the app against the new Google Play Product Requirements (memory P90 anonymous RSS/swap and bitmap; DEX over 10 MB requiring at least 25% optimization/shrinking/obfuscation coverage by 2027-02-15) and the government-seals Deceptive Behavior clarification.
   evidence: User instruction 2026-12-10: record the need and wait for exactly "Ready" before starting because other work in progress must finish first. The record owns the received notice, product context, analysis scope, constraints and deliverable; no analysis has started and no compliance claim exists.
+
+
+- source_spec: `spec-build26-dependency-remediation.md`
+  summary: Distinguish the preserved image-size qualification from later dependency inventories in OpenVEX.
+  evidence: The pinned historical object records 1,007 entries while the build 26 receipt covers 987. Preserve the original statements and provenance when adding the historical lock reference.
+- source_spec: `spec-build26-dependency-remediation.md`
+  summary: Use singular wording for one entry in the restore confirmation and success messages.
+  evidence: The API 24 offline restore displayed “1 entries” before and after a successful restore. The two templates in apps/mobile/src/strings/en.ts use the plural for all counts.
+- source_spec: `spec-build26-dependency-remediation.md`
+  summary: Identify what delayed Jest worker shutdown after the full mobile render run.
+  evidence: All 5,297 tests passed, Jest forced worker termination and no test worker remained. A targeted open-handle trace on recurrence would distinguish cleanup from worker scheduling.

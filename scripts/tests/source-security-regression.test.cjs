@@ -113,9 +113,59 @@ test("current image-size obligations stay outside generic fixture structure chec
 		assert.ok(receipt.sourceBindings[file], `SOURCE-BINDING-MISSING:${file}`);
 	for (const [file, digest] of Object.entries(receipt.sourceBindings))
 		assert.equal(sha256(historicalBytes("7d189d7c0d1328e8cb7b8c4335af84032b701e60", file)), digest, `HISTORICAL-SOURCE-BINDING-DRIFT:${file}`);
-	const current = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-dependency-high-dec09.json")));
-	assert.equal(current.baseCommit, "7d189d7c0d1328e8cb7b8c4335af84032b701e60");
-	assert.ok(Object.keys(current.sourceBindings).length > 0, "CURRENT-SOURCE-BINDINGS-EMPTY");
+	const dec09 = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-dependency-high-dec09.json")));
+	assert.equal(dec09.baseCommit, "7d189d7c0d1328e8cb7b8c4335af84032b701e60");
+	const current = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-build26.json")));
+	assert.equal(current.baseCommit, "cb663161a8aa6235f7458dab3abe4cfa4d94cd9b");
+	for (const [file, digest] of Object.entries(dec09.sourceBindings))
+		assert.equal(sha256(historicalBytes(current.baseCommit, file)), digest, `DEC09-SOURCE-BINDING-DRIFT:${file}`);
+	// The expected census is independent of the candidate receipt.
+	const requiredBindings = [
+		"AGENTS.md",
+		"apps/mobile/THIRD_PARTY_NOTICES.md",
+		"apps/mobile/app.json",
+		"apps/mobile/app/settings-matrices-part17.render.test.tsx",
+		"apps/mobile/package.json",
+		"apps/mobile/src/legal/third-party-notices.generated.ts",
+		"apps/mobile/src/navigation/wiring-config.test.ts",
+		"apps/mobile/src/navigation/wiring-lockfile.test.ts",
+		"apps/mobile/src/navigation/wiring-zod-promotion.test.ts",
+		"apps/mobile/with-android-dependency-constraints.js",
+		"docs/ci-cd.md",
+		"osv-scanner.toml",
+		"packages/validation/package.json",
+		"patches/decode-uri-component-0.5.1.patch",
+		"patches/jest-reporters-29.7.0.patch",
+		"patches/jest-runtime-29.7.0.patch",
+		"patches/metro-0.84.4.patch",
+		"pnpm-lock.yaml",
+		"pnpm-workspace.yaml",
+		"scripts/dev/generate-mobile-third-party-notices.mjs",
+		"scripts/dev/sync-mobile-third-party-notices-module.mjs",
+		"scripts/tests/build26-compatibility.test.mjs",
+		"scripts/tests/build26-graph.test.mjs",
+		"scripts/tests/dependency-high-dec09-data.test.mjs",
+		"scripts/tests/dependency-high-dec09-evidence.test.mjs",
+		"scripts/tests/dependency-high-dec09-graph.test.mjs",
+		"scripts/tests/image-size-metro-compatibility.test.cjs",
+		"scripts/tests/lib/dependency-high-dec09-context.mjs",
+		"scripts/tests/lib/dependency-high-dec09-suite.mjs",
+		"scripts/tests/source-security-regression.test.cjs",
+		"scripts/tests/test-ci-structure.sh",
+		"scripts/tests/test-dependency-high-dec09.sh",
+		"scripts/tests/test-image-size-metro.sh",
+		"scripts/tests/test-source-security.sh",
+		"scripts/tests/test-supply-chain-ratchet.sh",
+		"security/AGENTS.md",
+		"security/dependency-change-dependency-high-dec09.json",
+		"security/project015.openvex.json",
+	];
+	const checkBindings = bindings =>
+		assert.deepEqual(Object.keys(bindings).sort(), requiredBindings, "CURRENT-SOURCE-BINDING-CENSUS");
+	checkBindings(current.sourceBindings);
+	const partial = { ...current.sourceBindings };
+	delete partial["scripts/tests/test-dependency-high-dec09.sh"];
+	assert.throws(() => checkBindings(partial), /CURRENT-SOURCE-BINDING-CENSUS/);
 	for (const [file, digest] of Object.entries(current.sourceBindings))
 		assert.equal(sha256(fs.readFileSync(path.join(root, file))), digest, `CURRENT-SOURCE-BINDING-DRIFT:${file}`);
 });
@@ -148,7 +198,7 @@ test("current JXL preserves valid dimensions through handler and public API", ()
 
 // Current exact declared-source checks; installation and supply-chain completion are separate.
 test("current OpenVEX binds the exact declared graph and preserves historical provenance", () => {
- const receipt = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-dependency-high-dec09.json")));
+ const receipt = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-build26.json")));
  const imageReceipt = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-image-size-20261208.json")));
  const vex = JSON.parse(fs.readFileSync(path.join(root, "security/project015.openvex.json")));
  const prior = JSON.parse(historicalBytes(imageReceipt.baseCommit, "security/project015.openvex.json"));
@@ -162,7 +212,7 @@ test("current OpenVEX binds the exact declared graph and preserves historical pr
  assert.equal(evidence.lockSha256, receipt.candidateLockSha256);
  assert.equal(sha256(fs.readFileSync(path.join(root, evidence.policyPath))), receipt.candidatePolicySha256);
  assert.equal(evidence.policySha256, receipt.candidatePolicySha256);
- assert.equal(evidence.receiptPath, "security/dependency-change-dependency-high-dec09.json");
+ assert.equal(evidence.receiptPath, "security/dependency-change-build26.json");
  assert.deepEqual(vex.statements, previous.statements);
  assert.deepEqual(evidence.historicalProvenance, previous["x-project015-evidence"].historicalProvenance);
  assert.ok(vex.version > previous.version);
@@ -374,7 +424,7 @@ function historicalReceiptInventory() {
 function assertHistoricalReceipts(directory, inventory) {
 	const expected = new Set(inventory.map(({ file }) => path.basename(file)));
 	for (const file of fs.readdirSync(path.join(directory, "security"))) {
-		if (!file.startsWith("dependency-change-") || file === path.basename(repairPath) || file === "dependency-change-image-size-20261208.json" || file === "dependency-change-dependency-high-dec09.json") continue;
+		if (!file.startsWith("dependency-change-") || file === path.basename(repairPath) || file === "dependency-change-image-size-20261208.json" || file === "dependency-change-dependency-high-dec09.json" || file === "dependency-change-build26.json") continue;
 		assert.ok(expected.has(file), `HISTORICAL-RECEIPT-UNEXPECTED:security/${file}`);
 	}
 	for (const { file, digest } of inventory) {
@@ -398,11 +448,22 @@ test("PR786 keeps historical security receipts and all OpenVEX statements exact"
 	assert.equal(vex.timestamp, receipt.recordedAt);
 });
 
+test("PR786 historical foreground-child edge is retired with glob 11", () => {
+	const base = "cb663161a8aa6235f7458dab3abe4cfa4d94cd9b";
+	const before = require(yaml4).load(historicalBytes(base, "pnpm-lock.yaml").toString());
+	const current = require(yaml4).load(fs.readFileSync(path.join(root, "pnpm-lock.yaml"), "utf8"));
+	const id = "foreground-child@3.3.1";
+	assert.equal(before.snapshots["glob@11.1.0"].dependencies["foreground-child"], "3.3.1");
+	assert.equal(before.snapshots[id].dependencies["cross-spawn"], "7.1.2");
+	assert.equal(Object.hasOwn(current.packages, id), false);
+	assert.equal(Object.hasOwn(current.snapshots, id), false);
+	assert.equal(Object.values(current.snapshots).some(s => s.dependencies?.["foreground-child"]), false);
+});
+
 const activeConsumers = [
 	["@expo+spawn-async@1.8.0", "@expo/spawn-async", "cross-spawn", "7.1.2"],
 	["@react-native+debugger-shell@0.86.2", "@react-native/debugger-shell", "cross-spawn", "7.1.2"],
 	["execa@5.1.1", "execa", "cross-spawn", "7.1.2"],
-	["foreground-child@3.3.1", "foreground-child", "cross-spawn", "7.1.2"],
 	["react-devtools-core@6.1.5", "react-devtools-core", "shell-quote", "1.12.0"],
 ];
 for (const [prefix, parent, dependency, version] of activeConsumers) {
