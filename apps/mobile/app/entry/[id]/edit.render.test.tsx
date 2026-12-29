@@ -210,12 +210,13 @@ const FIXT_ID_47_STALE = "FIXT-ENTRY-4702";
 // sections has TEN SectionLabels, plus the read-only logged-date line (NOT a
 // SectionLabel). The price field's visible label is the consumed
 // entryDetailPricePaidLabel cell; identity labels are consumed capture cells.
-const SECTION_LABEL_COUNT_47 = 10;
+// Journal moves intensity into an accessible disclosure button.
+const SECTION_LABEL_COUNT_47 = 9;
 
 const CONSUMED_SECTION_LABELS_47 = [
 	strings.logDistilleryLabel,
 	strings.logExpressionInputLabel,
-	strings.entryDetailTastedLabel,
+	strings.journalHeading,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
 	strings.entryDetailDetailsLabel,
@@ -530,6 +531,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		expect(mockRead47.mock.calls[0]![0]).not.toBeNull();
 		expect(mockRead47.mock.calls[0]![1]).toBe(FIXT_ID_47);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-intensity"));
 		// The retired stub body never renders (4.7 retires entryEditPlaceholderBody
 		// with the verified body replacement — entryDetailPlaceholderBody's 4.6
 		// tombstone posture). RED: the placeholder IS the page today.
@@ -552,7 +554,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 			"Scotch", // type chip (logTypeScotch)
 			"Islay", // origin chip (scotch corpus, artifact order)
 			LOGGED_VISIBLE_47,
-			strings.entryDetailTastedLabel,
+			strings.journalHeading,
 			strings.logIntensitySweet, // first slider's left endpoint
 			strings.entryDetailNotesLabel,
 			strings.entryDetailDetailsLabel,
@@ -587,6 +589,8 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-intensity"));
+		await user().press(screen.getByTestId("journal-browse-palate"));
 		// RED gate: the form exists (the stub paints the placeholder instead).
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		const inputs = textInputs47();
@@ -690,6 +694,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.setParams({ id: FIXT_ID_47 });
 		const view = render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-browse-palate"));
 		// RED gate.
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		// Unknown nonblank type: no selected chip, the stored value held verbatim
@@ -726,6 +731,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-browse-palate"));
 		expect(flavorPicker47()!.props.selectedValues).toEqual(["flavor-vanilla", "Iced barley sugar"]);
 		const customTile = screen.getByLabelText("Iced barley sugar");
 		expect(customTile).toHaveAccessibilityState({ selected: true });
@@ -788,13 +794,19 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-intensity"));
+		await user().press(screen.getByTestId("journal-browse-palate"));
 		// RED gate: zero section labels exist on the stub.
 		const labels = screen.queryAllByTestId("section-label");
 		expect(labels).toHaveLength(SECTION_LABEL_COUNT_47);
 		// The consumed four byte-exact; the four NEW edit section-label cells
 		// (DEV Task 2) byte-exact — 8 SectionLabels in verification order.
 		for (const label of [...CONSUMED_SECTION_LABELS_47, ...EDIT_SECTION_LABELS_47]) {
-			expect(labels.some((node) => node.props.children === label)).toBe(true);
+			if (label === strings.entryDetailIntensityLabel)
+				expect(screen.getByTestId("journal-intensity")).toHaveAccessibilityState({
+					expanded: true,
+				});
+			else expect(labels.some((node) => node.props.children === label)).toBe(true);
 		}
 		// Empty = empty EDITABLE controls: three hollow sliders, six enabled
 		// text fields (identity fields plus the picker's search included), both

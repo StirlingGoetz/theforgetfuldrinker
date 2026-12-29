@@ -3,7 +3,6 @@ import { afterEach, describe, expect, jest, test } from "@jest/globals";
 declare const captureSaveTestImportBoundary: unique symbol;
 
 import { VERDICTS } from "@forgetfuldrinker/domain";
-import { BipolarSlider } from "@forgetfuldrinker/ui-native";
 import {
 	act,
 	cleanupAsync,
@@ -117,7 +116,28 @@ interface StatementRecord {
 	params: unknown[];
 }
 
+// Independent positions in the capture INSERT. The final four values are
+// Nose, Finish notes, afterfeel and length, in that order.
+const PALATE = 6;
+const VERDICT = 10;
+const JOURNAL_START = -4;
+
+function draftRows(payload: Record<string, unknown>) {
+	return [{ id: 1, draft_entry: JSON.stringify(payload), updated_at: null }];
+}
+
+function deferRows() {
+	let resolve!: (rows: readonly unknown[]) => void;
+	let reject!: (reason: Error) => void;
+	const promise = new Promise<readonly unknown[]>((done, fail) => {
+		resolve = done;
+		reject = fail;
+	});
+	return { promise, resolve, reject };
+}
 interface SeedOptions {
+	draftRead?: Promise<readonly unknown[]>;
+	historyRead?: Promise<readonly unknown[]>;
 	draftRow?: { draft_entry: string; updated_at?: string | null };
 	failEntryInsert?: boolean;
 }
@@ -130,7 +150,9 @@ function seedRuntime(options: SeedOptions = {}): {
 	let failEntryInsert = options.failEntryInsert ?? false;
 	const database = {
 		getAllAsync: async (sql: string): Promise<readonly unknown[]> => {
+			if (sql.includes("json_each") && options.historyRead) return options.historyRead;
 			if (/FROM "draft"/i.test(sql)) {
+				if (options.draftRead) return options.draftRead;
 				return options.draftRow
 					? [
 							{
@@ -174,9 +196,324 @@ function seedRuntime(options: SeedOptions = {}): {
 
 afterEach(async () => {
 	await cleanupAsync();
+	jest.useRealTimers();
 	jest.restoreAllMocks();
 	__control.reset();
 	runtimeAccess.setStoreRuntime(null);
+});
+
+describe("Journal capture", () => {
+	test("J1 [P0] Try again keeps the verdict and saves the corrected Journal exactly once", async () => {
+		const harness = seedRuntime({ failEntryInsert: true });
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		const tap = async (key: string) => user().press(screen.getByTestId("journal-" + key));
+		await tap("palate-flavor-vanilla");
+		await tap("nose");
+		await tap("nose-flavor-vanilla");
+		await tap("finish");
+		await tap("finish-flavor-vanilla");
+		await tap("oily");
+		await tap("short");
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		expect(await screen.findByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
+		expect(harness.statements.some((s) => s.sql === "ROLLBACK")).toBe(true);
+		expect(harness.statements.some((s) => s.sql.startsWith('DELETE FROM "draft"'))).toBe(false);
+		expect(navCalls()).toHaveLength(0);
+		await tap("palate-flavor-oak");
+		await tap("oily");
+		await tap("long");
+		expect(screen.getByTestId("journal-long")).toHaveAccessibilityState({ selected: true });
+		expect(screen.getByTestId("journal-oily")).toHaveAccessibilityState({ selected: false });
+		harness.setFailEntryInsert(false);
+		await user().press(screen.getByRole("button", { name: RECOVERY_ACTION }));
+		await act(async () => {});
+		const writes = harness.statements.filter((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(writes).toHaveLength(1);
+		expect(writes[0]?.params[VERDICT]).toBe("Liked");
+		expect(writes[0]?.params[PALATE]).toBe('["flavor-vanilla","flavor-oak"]');
+		expect(writes[0]?.params.slice(JOURNAL_START)).toEqual([
+			'["flavor-vanilla"]',
+			'["flavor-vanilla"]',
+			null,
+			"long",
+		]);
+		expect(harness.statements.filter((s) => s.sql.startsWith('DELETE FROM "draft"'))).toHaveLength(
+			1,
+		);
+		expect(harness.statements.filter((s) => s.sql === "COMMIT")).toHaveLength(1);
+		expect(screen.queryByTestId("log-flow-write-failure")).toBeNull();
+	});
+
+	test("J2 [P0] a failed fast save followed by unmount preserves the unsent Finish draft", async () => {
+		jest.useFakeTimers();
+		try {
+			const { statements } = seedRuntime({ failEntryInsert: true });
+			pinReduceMotion(false);
+			const view = render(<LogNew />);
+			await act(async () => {});
+			await user().press(screen.getByTestId("journal-finish"));
+			await user().press(screen.getByTestId("journal-long"));
+			expect(statements).toEqual([]);
+			await user().press(screen.getByLabelText(srLabel("Fine")));
+			await act(async () => {});
+			expect(screen.getByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
+			expect(statements.some((s) => s.sql === "ROLLBACK")).toBe(true);
+			await runtimeAccess.getStoreRuntime()?.writeQueue.enqueue(async () => {});
+			expect(statements.at(-1)?.sql).toMatch(/^INSERT INTO "draft"/);
+			await user().press(screen.getByRole("button", { name: RECOVERY_ACTION }));
+			expect(statements.filter((s) => s.sql === "ROLLBACK")).toHaveLength(2);
+			view.unmount();
+			await runtimeAccess.getStoreRuntime()?.writeQueue.enqueue(async () => {});
+			expect(statements.some((s) => s.sql.startsWith('DELETE FROM "draft"'))).toBe(false);
+			const drafts = statements.filter((s) => s.sql.startsWith('INSERT INTO "draft"'));
+			expect(drafts).toHaveLength(1);
+			expect(JSON.parse(String(drafts[0]?.params[1]))).toEqual({
+				journal: {
+					nose_flavor_tags: null,
+					finish_flavor_tags: null,
+					finish_afterfeel: null,
+					finish_persistence: "long",
+				},
+			});
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("J1 [P0] repeated save failures leave an untouched legacy draft intact until retry", async () => {
+		const harness = seedRuntime({
+			draftRow: { draft_entry: '{"flavors":["flavor-smoke"],"distillery":"  Example  "}' },
+			failEntryInsert: true,
+		});
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		expect(screen.getByTestId("journal-palate-flavor-smoke")).toHaveAccessibilityState({
+			selected: true,
+		});
+		await user().press(screen.getByLabelText(srLabel("Fine")));
+		const retry = () => user().press(screen.getByRole("button", { name: RECOVERY_ACTION }));
+		await retry();
+		expect(harness.statements.map((s) => s.sql)).toEqual([
+			"BEGIN",
+			"ROLLBACK",
+			"BEGIN",
+			"ROLLBACK",
+		]);
+		harness.setFailEntryInsert(false);
+		await retry();
+		const writes = harness.statements.filter((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(writes).toHaveLength(1);
+		expect(writes[0]?.params[PALATE]).toBe('["flavor-smoke"]');
+		expect(writes[0]?.params[VERDICT]).toBe("Fine");
+		expect(writes[0]?.params.slice(JOURNAL_START)).toEqual([null, null, null, null]);
+	});
+
+	test("J2 [P0] Discard cancels a queued verdict without deleting the still-unread draft", async () => {
+		const draft = deferRows();
+		const { statements } = seedRuntime({ draftRead: draft.promise });
+		const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await user().press(screen.getByTestId("journal-palate-flavor-smoke"));
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		expect(statements).toEqual([]);
+		await user().press(screen.getByLabelText(copy.logDiscardEntryActionLabel));
+		const discard = alert.mock.calls[0]?.[2]?.find((a) => a.text === copy.logDiscardDiscardAction);
+		expect(discard?.onPress).toBeDefined();
+		await act(async () => {
+			discard?.onPress?.();
+		});
+		expect(navCalls()).toHaveLength(1);
+		await act(async () => {
+			draft.resolve(draftRows({ journal: { finish_persistence: "long" } }));
+		});
+		await runtimeAccess.getStoreRuntime()?.writeQueue.enqueue(async () => {});
+		expect(statements).toEqual([]);
+		expect(navCalls()).toHaveLength(1);
+	});
+	test("J2 [P0] a failed first read preserves the unread draft until an explicit retry succeeds", async () => {
+		const first = deferRows();
+		const options: SeedOptions = { draftRead: first.promise };
+		const harness = seedRuntime(options);
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await user().press(screen.getByLabelText(srLabel("Fine")));
+		await act(async () => first.reject(new Error("draft unavailable")));
+		expect(harness.statements).toEqual([]);
+		expect(screen.getByTestId("log-flow-write-failure")).toBeTruthy();
+		options.draftRead = Promise.resolve(draftRows({ journal: { finish_afterfeel: ["oily"] } }));
+		await user().press(screen.getByRole("button", { name: RECOVERY_ACTION }));
+		await act(async () => {});
+		const writes = harness.statements.filter((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(writes).toHaveLength(1);
+		expect(writes[0]?.params[VERDICT]).toBe("Fine");
+		expect(writes[0]?.params.slice(JOURNAL_START)).toEqual([null, null, '["oily"]', null]);
+	});
+	test("J2 [P0] a pending draft merges before a rapid verdict can commit or overwrite it", async () => {
+		const draft = deferRows();
+		const harness = seedRuntime({ draftRead: draft.promise });
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await user().press(screen.getByTestId("journal-palate-flavor-oak"));
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		await user().press(screen.getByLabelText(srLabel("Loved")));
+		expect(harness.statements).toEqual([]);
+		await act(async () =>
+			draft.resolve(
+				draftRows({
+					flavors: ["flavor-vanilla"],
+					journal: { finish_afterfeel: ["oily"], finish_persistence: "long" },
+				}),
+			),
+		);
+		const writes = harness.statements.filter((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(writes).toHaveLength(1);
+		expect(writes[0]?.params[PALATE]).toBe('["flavor-oak"]');
+		expect(writes[0]?.params[VERDICT]).toBe("Liked");
+		expect(writes[0]?.params.slice(JOURNAL_START)).toEqual([null, null, '["oily"]', "long"]);
+	});
+	test("J4 [P1] semantic activation keeps a late ranking and Nose reuse from moving active picks", async () => {
+		const history = deferRows();
+		seedRuntime({ historyRead: history.promise });
+		render(<LogNew />);
+		await act(async () => {});
+		const order = () =>
+			screen.getAllByTestId(/^journal-(nose|palate)-flavor-/).map((t) => t.props.testID);
+		// Accessibility activation fires onPress without a preceding touch.
+		fireEvent.press(screen.getByTestId("journal-nose"));
+		const first = order();
+		fireEvent.press(screen.getByTestId("journal-palate-flavor-oak"));
+		await act(async () => history.resolve([{ tag_id: "flavor-creamy" }]));
+		expect(order()).toEqual(first);
+		expect(screen.getByTestId("journal-palate-flavor-oak")).toHaveAccessibilityState({
+			selected: true,
+		});
+	});
+	test("J4 [P1] stage finders isolate their notes, including a custom name shared with an afterfeel", async () => {
+		const harness = seedRuntime();
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		const tap = async (id: string) => user().press(screen.getByTestId(id));
+		await tap("journal-nose");
+		await tap("journal-browse-nose");
+		await user().type(screen.getByTestId("flavor-search-field"), "Dried  Fruit");
+		expect(screen.queryByTestId("flavor-search-add-custom")).toBeNull();
+		await tap("flavor-tile-flavor-dried-fruit");
+		await tap("journal-nose");
+		expect(screen.getByTestId("journal-nose")).toHaveTextContent(/Dried Fruit/);
+		await tap("journal-finish");
+		await tap("journal-oily");
+		await tap("journal-browse-finish");
+		await user().type(screen.getByTestId("flavor-search-field"), "Oily");
+		await tap("flavor-search-add-custom");
+		await tap("journal-finish");
+		expect(screen.getByTestId("journal-finish")).toHaveTextContent(/Afterfeel · Oily, Oily/);
+		await user().press(screen.getByLabelText(srLabel("Fine")));
+		await act(async () => {});
+		const write = harness.statements.find((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(write?.params.slice(JOURNAL_START)).toEqual([
+			'["flavor-dried-fruit"]',
+			'["Oily"]',
+			'["oily"]',
+			null,
+		]);
+	});
+	test.each([
+		{ choice: "oily", expected: [null, null, '["oily"]', null] },
+		{ choice: "long", expected: [null, null, null, "long"] },
+	])(
+		"J4 [P1] a single Finish choice saves without any other notes ($choice)",
+		async ({ choice, expected }) => {
+			const harness = seedRuntime();
+			spySpring(false);
+			pinReduceMotion(false);
+			render(<LogNew />);
+			await act(async () => {});
+			await user().press(screen.getByTestId("journal-finish"));
+			await user().press(screen.getByTestId("journal-" + choice));
+			await user().press(screen.getByLabelText(srLabel("Liked")));
+			await act(async () => {});
+			const write = harness.statements.find((s) => s.sql.startsWith('INSERT INTO "entries"'));
+			expect(write?.params.slice(JOURNAL_START)).toEqual(expected);
+		},
+	);
+	test("J4 [P1] three visible Palate picks and a verdict take four presses with no required typing", async () => {
+		const harness = seedRuntime();
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		expect(screen.getByTestId("journal-palate")).toHaveAccessibilityState({ expanded: true });
+		for (const id of ["nose", "finish", "intensity"])
+			expect(screen.getByTestId("journal-" + id)).toHaveAccessibilityState({ expanded: false });
+		expect(screen.queryByTestId("flavor-search-field")).toBeNull();
+		const grid = screen.getAllByTestId(/^journal-palate-flavor-/);
+		expect(grid).toHaveLength(8);
+		for (const tile of grid) expect(tile).toHaveAccessibilityState({ selected: false });
+		for (const id of ["vanilla", "oak", "smoke"])
+			await user().press(screen.getByTestId("journal-palate-flavor-" + id));
+		expect(screen.getAllByTestId(/^journal-palate-flavor-/).map((t) => t.props.testID)).toEqual(
+			grid.map((t) => t.props.testID),
+		);
+		await user().press(screen.getByLabelText(srLabel("Loved")));
+		await act(async () => {});
+		const writes = harness.statements.filter((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(writes).toHaveLength(1);
+		expect(writes[0]?.params[PALATE]).toBe('["flavor-vanilla","flavor-oak","flavor-smoke"]');
+		expect(writes[0]?.params.slice(JOURNAL_START)).toEqual([null, null, null, null]);
+	});
+	test("J4 [P1] reusing Vanilla is independent and a Finish can hold only afterfeel or length", async () => {
+		const harness = seedRuntime();
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		const tap = async (key: string) => user().press(screen.getByTestId("journal-" + key));
+		await tap("palate-flavor-vanilla");
+		await tap("nose");
+		expect(screen.getByTestId("journal-nose-flavor-vanilla")).toHaveAccessibilityState({
+			selected: false,
+		});
+		await tap("nose-flavor-vanilla");
+		await tap("nose");
+		await tap("palate-flavor-vanilla");
+		expect(screen.getByTestId("journal-nose")).toHaveTextContent(/Vanilla/);
+		await tap("finish");
+		await tap("oily");
+		await tap("finish");
+		expect(screen.getByTestId("journal-finish")).toHaveTextContent(/Oily/);
+		await tap("finish");
+		await tap("oily");
+		await tap("long");
+		await tap("finish");
+		expect(screen.getByTestId("journal-finish")).toHaveTextContent(/Long/);
+		await tap("finish");
+		await tap("long");
+		expect(screen.getByTestId("journal-long")).toHaveAccessibilityState({ selected: false });
+		await tap("medium");
+		await tap("long");
+		await tap("oily");
+		expect(screen.getByTestId("journal-medium")).toHaveAccessibilityState({ selected: false });
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		const write = harness.statements.find((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(write?.params[PALATE]).toBe("[]");
+		expect(write?.params.slice(JOURNAL_START)).toEqual([
+			'["flavor-vanilla"]',
+			null,
+			'["oily"]',
+			"long",
+		]);
+	});
 });
 
 describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
@@ -249,7 +586,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		await act(async () => {});
 		expect(await screen.findByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
 		harness.setFailEntryInsert(false);
-		await user().press(screen.getByText(RECOVERY_ACTION));
+		await user().press(screen.getByRole("button", { name: RECOVERY_ACTION }));
 		await act(async () => {});
 		expect(harness.statements.some((s) => /^INSERT INTO "entries"/.test(s.sql))).toBe(true);
 		expect(spring.spy).toHaveBeenCalledTimes(1);
@@ -302,7 +639,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
 		render(<LogNew />);
 		await act(async () => {});
-		fireEvent.changeText(screen.getByTestId("log-flow-expression-input"), "Example Evening");
+		await user().type(screen.getByTestId("log-flow-expression-input"), "Example Evening");
 		await user().press(screen.getByLabelText(srLabel("Fine")));
 		await act(async () => {});
 		expect(callbacks).toHaveLength(1);
@@ -329,6 +666,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		const chip = () =>
 			within(screen.getByTestId("log-flow-flavors")).getByRole("button", { name: "Smoke" });
 		await user().press(chip());
+		await user().press(screen.getByTestId("journal-intensity"));
 		tapIntensity(1, 100);
 		await act(async () => {});
 		expect(chip()).toHaveAccessibilityState({ selected: true });
@@ -336,11 +674,15 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		await act(async () => {});
 		expect(await screen.findByText(FROZEN_WRITE_FAILURE)).toBeTruthy();
 		expect(chip()).toHaveAccessibilityState({ selected: true });
-		expect(screen.UNSAFE_getAllByType(BipolarSlider).map((node) => node.props.value)).toEqual([
-			null,
-			0.5,
-			null,
-		]);
+		expect(screen.getByRole("adjustable", { name: "Sweet to Dry" })).toHaveAccessibilityValue({
+			text: "Not answered",
+		});
+		expect(screen.getByRole("adjustable", { name: "Light to Full" })).toHaveAccessibilityValue({
+			text: "midway between Light and Full",
+		});
+		expect(screen.getByRole("adjustable", { name: "Smooth to Punchy" })).toHaveAccessibilityValue({
+			text: "Not answered",
+		});
 		expect(screen.getByTestId("log-flow-slider-light-full-marker")).toBeTruthy();
 		await user().press(screen.getByLabelText(copy.logDiscardEntryActionLabel));
 		await act(async () => {});
@@ -421,6 +763,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 	// entry INSERT lands after the discard's DELETE, and nothing navigates
 	// post-discard.
 	test("3.9-C08 [P0] an explicit Discard during the save's mint window wins: no commit-against-Discard, no post-discard navigate", async () => {
+		jest.useFakeTimers();
 		const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
 		let releaseMint: ((id: string) => void) | null = null;
 		const mintGate = new Promise<string>((resolve) => {

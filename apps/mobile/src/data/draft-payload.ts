@@ -15,11 +15,13 @@
 // type id requires its group expanded to be visible/selected); picker/filter/
 // Other-mode sheet state is never draft data. The flavor-expansion half is
 // retired with the always-open visual flavor picker (2026-10-31) — flavor
-// selections restore verbatim into the always-open grid.
+// selections restore verbatim into their own stages.
 // L1 pure module: zero RN/Expo/Node-API imports (mobile Node wrapper consumes
 // it).
 
+import { hasJournal, type JournalNotes, readJournal } from "../journal.ts";
 export interface DraftCaptureState {
+	journal?: JournalNotes;
 	type: string | null;
 	origin: string | null;
 	flavors: string[];
@@ -58,6 +60,7 @@ export function serializeDraftPayload(state: DraftCaptureState): string {
 	if (isPresentText(state.type)) payload.type = state.type;
 	if (isPresentText(state.origin)) payload.origin = state.origin;
 	if (state.flavors.length > 0) payload.flavors = [...state.flavors];
+	if (state.journal && hasJournal(state.journal)) payload.journal = state.journal;
 	const intensity: Record<string, number> = {};
 	for (const axis of INTENSITY_AXES) {
 		const value = state.intensity[axis];
@@ -85,6 +88,11 @@ function parseIntensity(value: unknown, normalizeAxes: boolean): DraftCaptureSta
 	return intensity;
 }
 
+function draftJournal(value: unknown) {
+	if (!value || typeof value !== "object") return {};
+	const journal = readJournal(value as Record<string, unknown>);
+	return hasJournal(journal) ? { journal } : {};
+}
 export function parseDraftPayload(payload: unknown): DraftCaptureState {
 	let record: unknown = payload;
 	// An already-parsed record (the read seam's draftEntry) normalizes the axes;
@@ -105,6 +113,7 @@ export function parseDraftPayload(payload: unknown): DraftCaptureState {
 	return {
 		type: isPresentText(obj.type) ? obj.type : null,
 		origin: isPresentText(obj.origin) ? obj.origin : null,
+		...draftJournal(obj.journal),
 		flavors: Array.isArray(obj.flavors)
 			? obj.flavors.filter((tag): tag is string => typeof tag === "string")
 			: [],
@@ -123,7 +132,7 @@ export function parseDraftPayload(payload: unknown): DraftCaptureState {
 export function hasDraftUserContent(state: DraftCaptureState): boolean {
 	if (isPresentText(state.type)) return true;
 	if (isPresentText(state.origin)) return true;
-	if (state.flavors.length > 0) return true;
+	if (state.flavors.length > 0 || (state.journal && hasJournal(state.journal))) return true;
 	for (const axis of INTENSITY_AXES) {
 		if (isAnswered(state.intensity[axis])) return true;
 	}

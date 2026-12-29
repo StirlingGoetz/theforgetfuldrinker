@@ -136,7 +136,7 @@ const SECTION_LABEL_COUNT_47 = 10;
 const CONSUMED_SECTION_LABELS_47 = [
 	strings.logDistilleryLabel,
 	strings.logExpressionInputLabel,
-	strings.entryDetailTastedLabel,
+	strings.journalHeading,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
 	strings.entryDetailDetailsLabel,
@@ -643,6 +643,8 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.setParams({ id: FIXT_ID_47 });
 		const view = render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-intensity"));
+		await user().press(screen.getByTestId("journal-browse-palate"));
 		expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 		// Verdict tap: only the verdict moves.
 		await user().press(screen.getByLabelText(strings.entryEditVerdictOptionFine));
@@ -688,6 +690,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		mockRead47.mockResolvedValue(SPARSE_47);
 		render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-intensity"));
 		// M5/F036 retained-raw: an adjustable's accessibilityAction is an AT/synthetic contract userEvent cannot express (RNTL 13.3.3 has no adjustable API).
 		fireEvent(screen.getByRole("adjustable", { name: "Light to Full" }), "accessibilityAction", {
 			nativeEvent: { actionName: "increment" },

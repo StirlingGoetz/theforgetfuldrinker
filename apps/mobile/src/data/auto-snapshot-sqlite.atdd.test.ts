@@ -557,6 +557,35 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 		setSnapshotWriterRuntime(null);
 	});
 
+	test("Journal observations reach automatic backup and oversize refusal retains the last file and timestamp", async (t) => {
+		const adapter = await plannedAdapter();
+		const h = sqliteHarness();
+		t.after(() => h.cleanup());
+		await h.seedEligibility();
+		const capture = h.captureRuntime(enqueuerOver(h, adapter).onRealSave);
+		const journal = {
+			nose_flavor_tags: ["flavor-vanilla"],
+			finish_flavor_tags: ["Wild basil"],
+			finish_afterfeel: ["oily" as const],
+			finish_persistence: "long" as const,
+		};
+		await capture.saveEntry({ ...captureInput(), journal });
+		await h.settled();
+		const previous = await h.readSnapshot();
+		const first = JSON.parse(previous).entries[0];
+		for (const [column, value] of Object.entries(journal)) assert.deepEqual(first[column], value);
+		const stamp = await h.meta.get(TIMESTAMP_KEY);
+		assert.ok(stamp);
+		h.db.prepare("UPDATE entries SET notes = ?").run("a".repeat(33_554_432));
+		h.setClock("2026-12-20T00:00:00.000Z");
+		await capture.saveEntry(captureInput());
+		await h.settled();
+		assert.equal(h.entryCount(), 2);
+		assert.equal(h.reads(), 2);
+		assert.equal(await h.readSnapshot(), previous);
+		assert.equal(await h.meta.get(TIMESTAMP_KEY), stamp);
+	});
+
 	test("7.2-I01 I01-1 [P0] commit → enqueue → run-time read-back over real rows: the snapshot content equals the real store truth (eligibility via the real MetaStore sentinel + reference) — RED: the glue modules are absent", async () => {
 		const adapter = await plannedAdapter();
 		const h = sqliteHarness();
@@ -779,8 +808,8 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 				["format", "version", "exportedAt", "entryCount", "entries", "meta"],
 				"Story 7.2 RED: the locked envelope with fixed key order",
 			);
-			assert.equal(payload.format, "forgetfuldrinker-backup");
-			assert.equal(payload.version, 1);
+			assert.equal(payload.format, "forgetfuldrinker-backup-v2");
+			assert.equal(payload.version, 2);
 			assert.equal(payload.entryCount, 3, "full-not-delta: the real row count");
 			const authoritative = h.db
 				.prepare(

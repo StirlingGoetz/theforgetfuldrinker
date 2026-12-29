@@ -1,0 +1,11 @@
+// Shared by the writer and restore admission. Count UTF-8 without making
+// a second copy of the snapshot in memory.
+export const RESTORE_BYTE_LIMIT = 33_554_432;
+export function utf8Length(text: string): number {
+	let bytes = 0;
+	for (const character of text) {
+		const point = character.codePointAt(0) ?? 0;
+		bytes += point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
+	}
+	return bytes;
+}

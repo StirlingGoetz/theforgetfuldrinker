@@ -278,11 +278,19 @@ async function readPickedBackupText(uri: string, checkBudget: () => void): Promi
 				checkBudget();
 				const chunk = chunks[index];
 				if (chunk === undefined) throw new Error("Restore chunk unavailable");
-				appendDecoded(
-					decoder.decode(new DataView(chunk.buffer, chunk.byteOffset, chunk.byteLength), {
-						stream: true,
-					}),
-				);
+				// Expo copies its input to a token array and builds a string
+				// one character at a time. Keep those short-lived allocations
+				// smaller than the 64 KiB transport buffer without copying bytes.
+				const decodeBytes = 8192;
+				for (let start = 0; start < chunk.byteLength; start += decodeBytes) {
+					checkBudget();
+					const length = Math.min(decodeBytes, chunk.byteLength - start);
+					appendDecoded(
+						decoder.decode(new DataView(chunk.buffer, chunk.byteOffset + start, length), {
+							stream: true,
+						}),
+					);
+				}
 				chunks[index] = undefined;
 			}
 			appendDecoded(decoder.decode());

@@ -20,14 +20,14 @@
 // the statement builders are pure and deterministic; zero copy, zero
 // instrumentation, zero UI.
 
-import { buildDraftDeleteStatement } from "./draft-writer.ts";
-import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "./meta.ts";
-import type { WriteQueue } from "./writer.ts";
-
 /** The restored entry's stored shape (the validated snapshot's entries — the
  * dedicated read seam's column set; declared structurally so this data seam
  * never imports a services module). */
-export type RestoreReplaceEntry = {
+import { type JournalNotes, journalInsert } from "../journal.ts";
+import { buildDraftDeleteStatement } from "./draft-writer.ts";
+import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "./meta.ts";
+import type { WriteQueue } from "./writer.ts";
+export type RestoreReplaceEntry = Partial<JournalNotes> & {
 	id: string;
 	type: string;
 	distillery: string | null;
@@ -72,12 +72,17 @@ export function buildRestoreEntryInsertStatement(entry: RestoreReplaceEntry): {
 	sql: string;
 	params: readonly unknown[];
 } {
+	const extra = journalInsert(entry);
 	return {
 		sql:
 			'INSERT INTO "entries" ("id", "type", "distillery", "expression", "name_override", ' +
 			'"origin", "flavor_tags", "slider_sweet_dry", "slider_light_full", ' +
-			'"slider_smooth_punchy", "verdict", "notes", "price_paid", "logged_at", "activity_at") ' +
-			"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			'"slider_smooth_punchy", "verdict", "notes", "price_paid", "logged_at", "activity_at"' +
+			extra.columns +
+			") " +
+			"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?" +
+			extra.placeholders +
+			")",
 		params: [
 			entry.id,
 			entry.type,
@@ -94,6 +99,7 @@ export function buildRestoreEntryInsertStatement(entry: RestoreReplaceEntry): {
 			entry.price_paid,
 			entry.logged_at,
 			entry.activity_at,
+			...extra.params,
 		],
 	};
 }

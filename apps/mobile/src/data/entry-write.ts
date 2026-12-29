@@ -32,12 +32,13 @@
 // byte-identical (the event rides the commit outcome, never the transaction).
 
 import type { Verdict } from "@forgetfuldrinker/domain";
+/** The composed capture values the save consumes (identity facts only — 3.7). */
+import { type JournalNotes, journalInsert } from "../journal.ts";
 import type { DraftRuntime, DraftWriteDriver } from "./connection.ts";
 import { buildDraftDeleteStatement } from "./draft-writer.ts";
 import type { WriteQueue } from "./writer.ts";
-
-/** The composed capture values the save consumes (identity facts only — 3.7). */
 export interface EntrySaveInput {
+	journal?: JournalNotes;
 	type: string;
 	origin: string | null;
 	distillery: string | null;
@@ -54,12 +55,17 @@ export function buildEntryInsertStatement(
 	uuid: () => string = defaultEntryUuid,
 ): { sql: string; params: readonly unknown[] } {
 	const savedAtIso = now.toISOString();
+	const extra = journalInsert(input.journal);
 	return {
 		sql:
 			'INSERT INTO "entries" ("id", "type", "distillery", "expression", "name_override", ' +
 			'"origin", "flavor_tags", "slider_sweet_dry", "slider_light_full", ' +
-			'"slider_smooth_punchy", "verdict", "notes", "price_paid", "logged_at", "activity_at") ' +
-			"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			'"slider_smooth_punchy", "verdict", "notes", "price_paid", "logged_at", "activity_at"' +
+			extra.columns +
+			") " +
+			"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?" +
+			extra.placeholders +
+			")",
 		params: [
 			uuid(),
 			input.type,
@@ -79,6 +85,7 @@ export function buildEntryInsertStatement(
 			// Set once, together (AD-12): logged_at immutable, activity_at ordering-only.
 			savedAtIso,
 			savedAtIso,
+			...extra.params,
 		],
 	};
 }
@@ -241,14 +248,13 @@ export function createEntrySaveRuntime({
 		// Deliver-or-cancel precedes the transaction (FIFO: anything already
 		// queued lands ahead of it; the cancelled pending payload never lands at
 		// all) and the saving session's scheduling/flush stay suppressed.
-		draft.suppressForSave();
+		const recoverDraft = draft.suppressForSave();
 		let outcome: "committed" | "cancelled";
 		try {
 			outcome = await enqueueAtomicSave(input, options?.isCancelled);
 		} catch (error) {
-			// The session continues after a failed save: the draft row was never
-			// cleared, so re-arm persistence for the held form's edits.
-			draft.beginDraftSession();
+			// A failure can outlive the form. Never re-arm a newer session.
+			recoverDraft?.();
 			report(error);
 			held = input;
 			throw error;

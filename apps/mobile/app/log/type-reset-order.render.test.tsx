@@ -6,6 +6,7 @@ import {
 	fireEvent,
 	render,
 	screen,
+	userEvent,
 } from "@testing-library/react-native";
 import { AccessibilityInfo, Platform, View } from "react-native";
 
@@ -174,6 +175,7 @@ describe("A3.1 native Type feedback boundary", () => {
 				.replace("{flavors}", () => "Chocolate, Berries, Plums");
 			const oldType = `${strings.logOriginRekeyAnnouncement} ${strings.logTypeDependentResetAnnouncement}`;
 			prepare();
+			await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskCabSauvignon }));
 			flush();
 			fireEvent.press(screen.getByLabelText(strings.logTypeBourbon));
@@ -300,6 +302,7 @@ describe("A3.1 native Type feedback boundary", () => {
 			act(() => jest.advanceTimersByTime(19000));
 			expect(announce).not.toHaveBeenCalled();
 			expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("Evening");
+			await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 			fireEvent.press(screen.getByRole("button", { name: strings.flavorCaskCabSauvignon }));
 			flush();
 			const caskCopy = strings.flavorCaskLensAnnouncementTemplate

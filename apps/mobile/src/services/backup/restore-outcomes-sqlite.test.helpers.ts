@@ -595,7 +595,14 @@ export type R3Fixture = ReturnType<typeof createR3Fixture>;
 export function r3ExpectedRows(rows: readonly RestoreReplaceEntry[]) {
 	return [...rows]
 		.sort((a, b) => a.id.localeCompare(b.id))
-		.map((row) => ({ ...row, flavor_tags: JSON.stringify(row.flavor_tags) }));
+		.map((row) => ({
+			finish_persistence: null,
+			...row,
+			flavor_tags: JSON.stringify(row.flavor_tags),
+			nose_flavor_tags: row.nose_flavor_tags ? JSON.stringify(row.nose_flavor_tags) : null,
+			finish_flavor_tags: row.finish_flavor_tags ? JSON.stringify(row.finish_flavor_tags) : null,
+			finish_afterfeel: row.finish_afterfeel ? JSON.stringify(row.finish_afterfeel) : null,
+		}));
 }
 
 export function r3DeviceRows(state: string) {

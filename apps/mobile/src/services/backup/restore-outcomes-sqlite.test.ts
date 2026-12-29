@@ -95,6 +95,38 @@ async function rejectionIdentity(f: R3Fixture) {
 	);
 }
 
+for (const interrupt of [false, true]) {
+	test(
+		"Journal v2 restore with populated stages " +
+			(interrupt ? "rolls back before commit" : "replaces every observation"),
+		async (t) => {
+			const rows = R3_NEW_ROWS.map((row) => ({
+				...row,
+				nose_flavor_tags: ["flavor-vanilla", "Basil"],
+				finish_flavor_tags: ["flavor-smoke", "Oily"],
+				finish_afterfeel: ["oily" as const],
+				finish_persistence: "long" as const,
+			}));
+			const f = fixture(t, {
+				fileBacked: true,
+				rows,
+				...(interrupt ? { fault: { point: "insert-last" as const, when: "after" as const } } : {}),
+			});
+			const result = await confirm(f);
+			if (interrupt) {
+				assert.equal(result.outcome, "precommit-unchanged");
+				assert.equal(f.counts().faultFired, 1);
+				assert.equal(f.state(), f.before);
+				noPostcommit(f);
+			} else {
+				assert.equal(result.outcome, "committed-verified");
+				committed(f, rows);
+				assert.equal(f.atCommitState(), f.state());
+			}
+		},
+	);
+}
+
 await describe("R3-S01 atomic exact-set replacement / R3-AC3 AC4", () => {
 	for (const fileBacked of [false, true]) {
 		for (const count of [0, 2]) {

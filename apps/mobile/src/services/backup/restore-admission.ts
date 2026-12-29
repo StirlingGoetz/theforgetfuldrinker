@@ -1,5 +1,13 @@
 // Shared R2/S1 admission bounds. No field or flavor-cardinality limit is added.
-export const RESTORE_BYTE_LIMIT = 33_554_432;
+
+import { JOURNAL_COLUMNS } from "../../journal.ts";
+import { JOURNAL_FORMAT_ID, JOURNAL_VERSION } from "./serializer.ts";
+import { RESTORE_BYTE_LIMIT } from "./snapshot-size.ts";
+
+const stageArrays = new Set<string>(JOURNAL_COLUMNS.slice(0, 3));
+const stageKeys = new Set<string>(JOURNAL_COLUMNS);
+
+export { RESTORE_BYTE_LIMIT } from "./snapshot-size.ts";
 export const RESTORE_CHUNK_BYTES = 65_536;
 const RESTORE_MAX_DEPTH = 4;
 const RESTORE_PROCESSING_MS = 5_000;
@@ -18,9 +26,29 @@ export function createRestoreBudget(): () => void {
  * quote/escape-aware depth scan. Neither pass normalizes the input/BOM. */
 export function admitRestoreText(text: string, checkBudget: () => void): boolean {
 	let bytes = 0;
+	let nextBlock = 0;
 	for (let index = 0; index < text.length; index += 1) {
-		if ((index & (RESTORE_CHUNK_BYTES - 1)) === 0) checkBudget();
-		const code = text.charCodeAt(index);
+		let code: number;
+		if (index >= nextBlock) {
+			checkBudget();
+			nextBlock = Math.min(
+				text.length,
+				index + RESTORE_CHUNK_BYTES,
+				index + RESTORE_BYTE_LIMIT - bytes + 1,
+			);
+			// Consume the verified ASCII prefix once, then handle the returned
+			// non-ASCII unit without walking back over any part of the prefix.
+			const match = /[\u0080-\uffff]/.exec(text.slice(index, nextBlock));
+			const ascii = match?.index ?? nextBlock - index;
+			bytes += ascii;
+			if (bytes > RESTORE_BYTE_LIMIT) return false;
+			index += ascii;
+			if (!match) {
+				index -= 1;
+				continue;
+			}
+			code = match[0].charCodeAt(0);
+		} else code = text.charCodeAt(index);
 		if (code < 0x80) bytes += 1;
 		else if (code < 0x800) bytes += 2;
 		else if (code >= 0xd800 && code <= 0xdbff && index + 1 < text.length) {
@@ -36,8 +64,20 @@ export function admitRestoreText(text: string, checkBudget: () => void): boolean
 	let quoted = false;
 	let escaped = false;
 	for (let index = 0; index < text.length; index += 1) {
-		if ((index & (RESTORE_CHUNK_BYTES - 1)) === 0) checkBudget();
-		const code = text.charCodeAt(index);
+		let code: number;
+		if ((index & (RESTORE_CHUNK_BYTES - 1)) === 0) {
+			checkBudget();
+			if (!escaped) {
+				const end = Math.min(text.length, index + RESTORE_CHUNK_BYTES);
+				const match = /["\\[\]{}]/.exec(text.slice(index, end));
+				if (!match) {
+					index = end - 1;
+					continue;
+				}
+				index += match.index;
+				code = match[0].charCodeAt(0);
+			} else code = text.charCodeAt(index);
+		} else code = text.charCodeAt(index);
 		if (quoted) {
 			if (escaped) escaped = false;
 			else if (code === 92) escaped = true;
@@ -75,12 +115,14 @@ export function inspectRestoreShape(
 		OBJECT = 4,
 		ARRAY = 5,
 		INVALID = 8;
-	type Context = "root" | "entries" | "row" | "tags" | "meta" | "skip";
+	type Context = "root" | "entries" | "row" | "tags" | "format" | "meta" | "skip";
 	let cursor = 0,
 		nextBudget = RESTORE_CHUNK_BYTES,
 		nodes = 0;
 	let versionPresent = false,
-		versionOne = false;
+		versionSupported = false;
+	let journalFormat = false,
+		versionTwo = false;
 	const shadows: Array<[number, number]> = [];
 	const syntax = () => {
 		throw new SyntaxError("Invalid restore JSON");
@@ -105,8 +147,24 @@ export function inspectRestoreShape(
 		if (text.charCodeAt(cursor++) !== 34) return syntax();
 		let name = "",
 			length = 0;
+		// Bound the scan to a single budget interval. Only plain string
+		// spans can skip per-character grammar checks. Never skip a key.
+		let scanAt = cursor + 256;
 		while (cursor < text.length) {
-			let c = text.charCodeAt(cursor++);
+			let c: number;
+			if (!key && cursor >= scanAt && cursor < nextBudget) {
+				const end = Math.min(nextBudget, text.length);
+				// biome-ignore lint/suspicious/noControlCharactersInRegex: JSON strings cannot contain raw control characters.
+				const special = /["\\\x00-\x1f]/.exec(text.slice(cursor, end));
+				if (!special) {
+					cursor = end;
+					checkpoint();
+					continue;
+				}
+				cursor += special.index + 1;
+				c = special[0].charCodeAt(0);
+				scanAt = cursor + 256;
+			} else c = text.charCodeAt(cursor++);
 			checkpoint();
 			if (c === 34) return length <= 64 ? name : "";
 			if (c < 32) return syntax();
@@ -147,7 +205,8 @@ export function inspectRestoreShape(
 		const start = cursor,
 			c = text.charCodeAt(cursor);
 		if (c === 34) {
-			string(false);
+			const decoded = string(context === "format");
+			if (context === "format") journalFormat = decoded === JOURNAL_FORMAT_ID;
 			return STRING;
 		}
 		if (c === 123 || c === 91) {
@@ -174,8 +233,13 @@ export function inspectRestoreShape(
 						if (text.charCodeAt(cursor++) !== 58) return syntax();
 						space();
 						if (context === "root" && key === "entries") child = "entries";
+						if (context === "root" && key === "format") {
+							journalFormat = false;
+							child = "format";
+						}
 						if (context === "root" && key === "meta") child = "meta";
-						if (context === "row" && key === "flavor_tags") child = "tags";
+						if (context === "row" && (key === "flavor_tags" || stageArrays.has(key)))
+							child = "tags";
 					} else if (context === "entries" && !invalid && count < rules.maxEntries) child = "row";
 					const childStart = cursor,
 						beforeNodes = nodes;
@@ -186,7 +250,7 @@ export function inspectRestoreShape(
 							context === "root"
 								? rules.rootKeys.includes(key)
 								: context === "row"
-									? rules.rowKeys.has(key)
+									? rules.rowKeys.has(key) || stageKeys.has(key)
 									: rules.metaKeys.includes(key);
 						if (!allowed) invalid = true;
 						else {
@@ -205,7 +269,9 @@ export function inspectRestoreShape(
 						}
 						if (context === "root" && key === "version") {
 							versionPresent = true;
-							versionOne = shape === NUMBER && Number(text.slice(childStart, cursor)) === 1;
+							const version = shape === NUMBER ? Number(text.slice(childStart, cursor)) : 0;
+							versionSupported = version === 1;
+							versionTwo = version === JOURNAL_VERSION;
 						}
 					} else if (!object && context === "entries") {
 						if (count > rules.maxEntries || shape !== OBJECT) invalid = true;
@@ -234,12 +300,18 @@ export function inspectRestoreShape(
 						if (field.shape !== expected) invalid = true;
 					}
 				} else if (context === "row") {
-					if (fields.size !== rules.rowKeys.size) invalid = true;
+					if (
+						fields.size !== rules.rowKeys.size &&
+						fields.size !== rules.rowKeys.size + stageKeys.size
+					)
+						invalid = true;
 					for (const [key, field] of fields) {
 						if (
-							key === "flavor_tags"
-								? field.shape !== ARRAY
-								: (field.shape & 7) === OBJECT || (field.shape & 7) === ARRAY
+							stageArrays.has(key)
+								? field.shape !== 0 && field.shape !== ARRAY
+								: key === "flavor_tags"
+									? field.shape !== ARRAY
+									: (field.shape & 7) === OBJECT || (field.shape & 7) === ARRAY
 						)
 							invalid = true;
 					}
@@ -290,7 +362,8 @@ export function inspectRestoreShape(
 		space();
 		checkBudget();
 		if (cursor !== text.length || (shape & 7) !== OBJECT) return { refusal: "generic", text };
-		if (versionPresent && !versionOne) return { refusal: "version", text };
+		if (versionPresent && !versionSupported && !(versionTwo && journalFormat))
+			return { refusal: "version", text };
 		if (shape & INVALID) return { refusal: "generic", text };
 		if (!shadows.length) return { text };
 		// Only overwritten dense branches are discarded. The single subsequent

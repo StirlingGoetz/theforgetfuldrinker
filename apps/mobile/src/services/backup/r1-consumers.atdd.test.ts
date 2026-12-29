@@ -150,8 +150,19 @@ describe("R1 current consumers / actual services + migrated SQLite (SAF proved s
 					// committed-verified; backup health does not change that outcome.
 					assert.equal((await flow.confirmRestore()).outcome, "committed-verified");
 					await Promise.allSettled(queued);
-					assert.deepEqual(await s.ports.readEntries(), r1Entries("B"));
-					if (configured && !backupFailure) assert.equal(s.fileBytes.get(R1_F), r1Bytes("B"));
+					const migrated = r1Entries("B").map((row) => ({
+						...row,
+						nose_flavor_tags: null,
+						finish_flavor_tags: null,
+						finish_afterfeel: null,
+						finish_persistence: null,
+					}));
+					assert.deepEqual(await s.ports.readEntries(), migrated);
+					if (configured && !backupFailure)
+						assert.equal(
+							s.fileBytes.get(R1_F),
+							serializeSnapshot(migrated, R1_TIMES.B, JSON.parse(r1Bytes("B")).meta),
+						);
 					// Existing restore always drains once; unconfigured suppresses
 					// only the final post-restore snapshot, preserving that consumer.
 					if (!configured) assert.equal(queued.length, 1);

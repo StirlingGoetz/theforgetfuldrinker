@@ -66,6 +66,10 @@ export const entries = sqliteTable(
 		pricePaid: text("price_paid"),
 		loggedAt: text("logged_at").notNull(),
 		activityAt: text("activity_at").notNull(),
+		noseFlavorTags: text("nose_flavor_tags", { mode: "json" }).$type<string[]>(),
+		finishFlavorTags: text("finish_flavor_tags", { mode: "json" }).$type<string[]>(),
+		finishAfterfeel: text("finish_afterfeel", { mode: "json" }).$type<string[]>(),
+		finishPersistence: text("finish_persistence", { enum: ["short", "medium", "long"] }),
 	},
 	(table) => [
 		check(
@@ -73,5 +77,21 @@ export const entries = sqliteTable(
 			sql`json_valid(${table.flavorTags}) and json_type(${table.flavorTags}) = 'array'`,
 		),
 		check("entries_verdict_check", sql`${table.verdict} in (${sql.raw(VERDICT_SQL_LIST)})`),
+		check(
+			"entries_nose_flavor_tags_check",
+			sql`${table.noseFlavorTags} IS NULL OR (json_valid(${table.noseFlavorTags}) AND json_type(${table.noseFlavorTags}) = 'array')`,
+		),
+		check(
+			"entries_finish_flavor_tags_check",
+			sql`${table.finishFlavorTags} IS NULL OR (json_valid(${table.finishFlavorTags}) AND json_type(${table.finishFlavorTags}) = 'array')`,
+		),
+		check(
+			"entries_finish_afterfeel_check",
+			sql`${table.finishAfterfeel} IS NULL OR (json_valid(${table.finishAfterfeel}) AND json_type(${table.finishAfterfeel}) = 'array')`,
+		),
+		check(
+			"entries_finish_persistence_check",
+			sql`${table.finishPersistence} IS NULL OR (${table.finishPersistence} IN ('short','medium','long'))`,
+		),
 	],
 );

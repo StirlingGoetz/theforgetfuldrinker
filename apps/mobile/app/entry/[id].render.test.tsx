@@ -173,7 +173,7 @@ describe("S7-doorway: entry/[id] single-doorway drill-in (unit-level)", () => {
 // scrolling, spoken output, or 130% device scaling (4.5-B01 pending/no-claim).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const LABEL_TASTED = "What I tasted";
+const LABEL_TASTED = "Palate";
 const LABEL_INTENSE = "How intense"; // WITHOUT the question mark — distinct from capture's logIntensityLabel ("How intense?")
 const LABEL_NOTES = "My notes";
 const LABEL_DETAILS = "Details";
@@ -285,6 +285,27 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		return utils;
 	}
 
+	test("Journal detail reads only populated stages and preserves custom and historical IDs", async () => {
+		await renderFound({
+			...FULL_ROW,
+			data: {
+				...FULL_ROW.data,
+				nose_flavor_tags: '["flavor-vanilla","Wild basil"]',
+				finish_flavor_tags: '["flavor-retired","Oily"]',
+				finish_afterfeel: '["oily"]',
+				finish_persistence: "long",
+			},
+		});
+		expect(screen.getByTestId("entry-detail-nose-chips").props.accessibilityLabel).toBe(
+			"Nose: Vanilla, Wild basil",
+		);
+		expect(screen.getByTestId("entry-detail-finish-chips").props.accessibilityLabel).toBe(
+			"Finish: Afterfeel · Oily, Length · Long, flavor-retired, Oily",
+		);
+		expect(screen.getByTestId("entry-detail-flavor-chips").props.accessibilityLabel).toBe(
+			"Palate: Smoke, Vanilla, retired-smoked-plum",
+		);
+	});
 	test("4.5-C02 [P1] the body renders each section only with ≥1 present item (per-section AND per-slider); absent data is absent — no empty furniture, no CTAs, the unanswered template is never used", async () => {
 		const view = await renderFound(FULL_ROW);
 		// RED: the found-row body slot is empty — no section container, label,
@@ -688,7 +709,7 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 		// pins it, and every read chip is excluded from separate traversal.
 		expect(screen.getByTestId("entry-detail-flavor-chips").props).toMatchObject({
 			accessible: true,
-			accessibilityLabel: `${strings.entryDetailTastedLabel}: Smoke, Vanilla, retired-smoked-plum`,
+			accessibilityLabel: `${strings.tabPalateLabel}: Smoke, Vanilla, retired-smoked-plum`,
 			accessibilityRole: "list",
 		});
 		for (const index of [0, 1, 2]) {

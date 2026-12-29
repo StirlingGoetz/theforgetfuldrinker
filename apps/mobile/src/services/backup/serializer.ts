@@ -5,7 +5,7 @@
 // contract 2; E7-R05/R07).
 //
 // Envelope (ARCHITECTURE §5.8; story Task 2): { format: "forgetfuldrinker-backup",
-// version: 1, exportedAt, entryCount, entries[], meta } with FIXED key order.
+// version: 1 or 2, exportedAt, entryCount, entries[], meta } with FIXED key order.
 // `meta` carries RECORD-OWNED flags ONLY (today the FR-34 milestone-dismissed
 // flag): the transient draft and the device-local meta classes (the backup
 // bookkeeping keys, taxonomy versions, first-open) NEVER travel — the serializer
@@ -15,7 +15,9 @@
 // order the seam guarantees — never display projections, never re-sorted here).
 
 import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/record-owned-snapshot-meta.ts";
+import { JOURNAL_COLUMNS, validJournal } from "../../journal.ts";
 import type { MetaBookkeepingPort, SnapshotRecordMeta } from "./ports.ts";
+import { RESTORE_BYTE_LIMIT, utf8Length } from "./snapshot-size.ts";
 
 // Compatibility export; the data layer owns the single authoritative set.
 export { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/record-owned-snapshot-meta.ts";
@@ -25,6 +27,14 @@ export const SNAPSHOT_FORMAT_ID = "forgetfuldrinker-backup";
 
 /** The locked snapshot format version (integer; bumps are 7.5+ migration territory). */
 export const SNAPSHOT_FORMAT_VERSION = 1;
+export const JOURNAL_FORMAT_ID = "forgetfuldrinker-backup-v2";
+export const JOURNAL_VERSION = 2;
+export function supportedSnapshot(format: unknown, version: unknown): boolean {
+	return (
+		(format === SNAPSHOT_FORMAT_ID && version === SNAPSHOT_FORMAT_VERSION) ||
+		(format === JOURNAL_FORMAT_ID && version === JOURNAL_VERSION)
+	);
+}
 
 /**
  * The device-local meta classes that must NEVER travel in a snapshot (the
@@ -101,15 +111,38 @@ export function serializeSnapshot(
 		}
 		sortedMeta[key] = value;
 	}
+	// A legacy writer recognizes ownership by format alone. Never put
+	// structured observations behind the old discriminator. Empty libraries
+	// and legacy-only inputs keep the original envelope and exact bytes.
+	const journal = entries.some(
+		(row) =>
+			row !== null &&
+			typeof row === "object" &&
+			JOURNAL_COLUMNS.some((key) => Object.hasOwn(row, key)),
+	);
+	if (
+		journal &&
+		!entries.every(
+			(row) =>
+				row !== null && typeof row === "object" && validJournal(row as Record<string, unknown>),
+		)
+	)
+		throw new TypeError("Incomplete journal snapshot");
 	const payload = {
-		format: SNAPSHOT_FORMAT_ID,
-		version: SNAPSHOT_FORMAT_VERSION,
+		format: journal ? JOURNAL_FORMAT_ID : SNAPSHOT_FORMAT_ID,
+		version: journal ? JOURNAL_VERSION : SNAPSHOT_FORMAT_VERSION,
 		exportedAt,
 		entryCount: entries.length,
 		entries: [...entries],
 		meta: sortedMeta,
 	};
-	return JSON.stringify(payload);
+	const text = JSON.stringify(payload);
+	// All nonempty snapshots from the migrated store are v2. A previous
+	// valid backup must survive if the extra columns push it over the cap.
+	// Each UTF-16 code unit costs at most three UTF-8 bytes.
+	if (journal && text.length * 3 > RESTORE_BYTE_LIMIT && utf8Length(text) > RESTORE_BYTE_LIMIT)
+		throw new RangeError("Journal snapshot exceeds the restore byte limit");
+	return text;
 }
 
 /**
@@ -118,9 +151,9 @@ export function serializeSnapshot(
  * parses as a JSON object whose `format` discriminator is EXACTLY the locked
  * snapshot format id — the marker that makes the file a sanctioned replace
  * target. Everything else (unparseable bytes, a non-object, a foreign format
- * id) is NOT app-owned. Deliberately version-agnostic: version validation is
- * 7.5's restore concern, and an older/newer app-owned snapshot is still the
- * app's own artifact. Parse failures degrade to false — never thrown.
+ * id) is not app-owned. Preserve the legacy format-only classifier for v1.
+ * Journal files require the distinct v2 discriminator and exact version.
+ * Parse failures degrade to false.
  */
 export function isAppOwnedSnapshotText(text: string): boolean {
 	if (typeof text !== "string") return false;
@@ -131,5 +164,8 @@ export function isAppOwnedSnapshotText(text: string): boolean {
 		return false;
 	}
 	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return false;
-	return (parsed as Record<string, unknown>).format === SNAPSHOT_FORMAT_ID;
+	const { format, version } = parsed as Record<string, unknown>;
+	return (
+		format === SNAPSHOT_FORMAT_ID || (format === JOURNAL_FORMAT_ID && version === JOURNAL_VERSION)
+	);
 }

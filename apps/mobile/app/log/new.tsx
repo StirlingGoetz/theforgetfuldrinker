@@ -58,6 +58,7 @@ import {
 	originIdFromLabel,
 } from "../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
+import { EMPTY_JOURNAL, JOURNAL_COLUMNS, type JournalNotes } from "../../src/journal.ts";
 import { createAnnouncementSerializer } from "../../src/log/announcement-serializer.ts";
 import { DistilleryPicker } from "../../src/log/distillery-picker.tsx";
 import {
@@ -65,8 +66,9 @@ import {
 	ExpressionInput,
 	narrowExpressionSuggestions,
 } from "../../src/log/expression-autocomplete.tsx";
-import { composeCaskLensAnnouncement, FlavorPicker } from "../../src/log/flavor-picker.tsx";
+import { composeCaskLensAnnouncement } from "../../src/log/flavor-picker.tsx";
 import { createIntensityState, projectIntensity } from "../../src/log/intensity-state.ts";
+import { Disclosure, Journal, useJournalScroll } from "../../src/log/journal.tsx";
 import {
 	createTypeAnnouncementHandoff,
 	type TypeAnnouncementActivation,
@@ -136,13 +138,22 @@ interface LogNewScreenProps {
 
 // Shared across capture mounts for this JS runtime/native-module lifetime.
 let nextOpenerFocusRequestId = 0;
+// A remount in the middle of a save must read after its commit or recovery.
+// The key scopes that ordering to the originating store, never another user.
+const settlingSaves = new WeakMap<DraftRuntime, Promise<void>>();
 
 export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenProps = {}) {
 	const [selectedType, setSelectedType] = useState<string | null>(null);
 	const [selectedOrigin, setSelectedOrigin] = useState<string[]>([]);
+	const journalScroll = useJournalScroll();
+	const [journal, setJournal] = useState<JournalNotes>(EMPTY_JOURNAL);
 	const [selectedFlavors, setSelectedFlavors] = useState<string[]>([]);
 	const [intensity, setIntensity] = useState(createIntensityState);
 	const intensityFields = projectIntensity(intensity);
+	const answered = Object.values(intensity).filter((value) => value !== null).length;
+	const intensitySummary = answered
+		? strings.journalIntensityCount.replace("{count}", String(answered))
+		: "";
 	const [distilleryFilterKey, setDistilleryFilterKey] = useState<string | null>(null);
 	const [typesExpanded, setTypesExpanded] = useState(false);
 	// Story 3.2 picker state (supersedes the renderless seam as the picker contract;
@@ -229,6 +240,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// button, the failure arm is the page's ONLY error surface, and
 	// prefers-reduced-motion degrades the morph to an instant swap (UX-DR4).
 	const [savedVerdict, setSavedVerdict] = useState<Verdict | null>(null);
+	const [saving, setSaving] = useState(false);
 	const [saveFailed, setSaveFailed] = useState(false);
 	const [reduceMotion, setReduceMotion] = useState(false);
 	const saveRuntimeRef = useRef<EntrySaveRuntime | null>(null);
@@ -402,6 +414,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setExpressionActive(false);
 	};
 	const handleExpressionChange = (next: string) => {
+		if (saveBusyRef.current || savedVerdictRef.current !== null) return;
 		suggestionAnnouncementArmedRef.current = true;
 		markTouched("expression");
 		setExpressionText(next);
@@ -446,6 +459,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		type: selectedType,
 		origin: selectedOrigin[0] ?? null,
 		flavors: selectedFlavors,
+		journal,
 		intensity,
 		distillery: distilleryValue,
 		expression: expressionText,
@@ -455,7 +469,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// Fields the user has acted on since mount; the restore applies verbatim
 	// only where the user has not (input landing before the async read wins).
 	const touchedFieldsRef = useRef<Set<string>>(new Set());
+	const [draftPhase, setDraftPhase] = useState<"reading" | "failed" | "ready">("reading");
+	const draftReady = draftPhase === "ready";
+	const draftReadyRef = useRef(draftReady);
+	draftReadyRef.current = draftReady;
+	const pendingVerdict = useRef<Verdict | null>(null);
 	const markTouched = (...fields: string[]) => {
+		if (draftPhase === "failed" && pendingVerdict.current === null) setDraftPhase("reading");
 		for (const field of fields) touchedFieldsRef.current.add(field);
 	};
 	const isDirtyRef = useRef(isDirty);
@@ -480,7 +500,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	useEffect(() => {
 		const draft = getStoreRuntime()?.draft ?? null;
 		draftRuntimeRef.current = draft;
-		draft?.beginDraftSession();
 		draft?.setWriteErrorObserver(() => undefined);
 		return () => {
 			draft?.setWriteErrorObserver(null);
@@ -491,36 +510,43 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// payload through the existing ≤500 ms trailing-edge scheduler; identical
 	// payloads never re-schedule and the last payload wins (2.3 pins).
 	useEffect(() => {
-		if (draftPayload === accountedPayloadRef.current) return;
+		if (!draftReady || discardRequestedRef.current || draftPayload === accountedPayloadRef.current)
+			return;
 		accountedPayloadRef.current = draftPayload;
 		draftRuntimeRef.current?.scheduleWrite(draftPayload);
-	}, [draftPayload]);
+	}, [draftPayload, draftReady]);
 
-	// Restore on mount, exactly once, through the read seam: verbatim and silent
+	// Restore on mount, retrying a failed read only on interaction. Apply verbatim and silently
 	// (no preselection, no cascade resets, no announcements). Fields the user
 	// already acted on are skipped — user input wins over the stale restore.
 	useEffect(() => {
+		if (draftPhase !== "reading") return;
 		let cancelled = false;
-		void readDraftRow(createStoreQuery()).then(
+		const readForSession = async () => {
+			const draft = draftRuntimeRef.current;
+			const prior = draft && settlingSaves.get(draft);
+			if (prior) await prior;
+			if (cancelled || discardRequestedRef.current) return null;
+			draft?.beginDraftSession();
+			return readDraftRow(createStoreQuery());
+		};
+		void readForSession().then(
 			(row) => {
-				if (cancelled || row === null) return;
+				if (cancelled || discardRequestedRef.current) return;
+				if (row === null) {
+					setDraftPhase("ready");
+					return;
+				}
 				const parsed = parseDraftPayload(row.draftEntry);
 				const touched = touchedFieldsRef.current;
 				const expansion = deriveRestoredExpansion(parsed);
-				// With no user input in the race window the merged form is
-				// byte-identical to the stored row: pre-account its payload so the
-				// schedule effect never re-writes it. Otherwise the merged state is
-				// new user content and persists through the normal schedule path.
-				// The pre-accounted payload uses the SAME normalized distillery the
-				// derived payload now carries (2026-11-04 trim fix); legacy padded
-				// rows therefore are NOT silently migrated on mount — they rewrite
-				// only after the user's next interaction.
-				if (touched.size === 0) {
-					accountedPayloadRef.current = serializeDraftPayload({
-						...parsed,
-						distillery: parsed.distillery.trim(),
-					});
-				}
+				// Compare the merged form with what was actually read. Clearing
+				// the final choice while waiting must replace a nonempty draft,
+				// even though the current payload matches the initial "{}".
+				accountedPayloadRef.current = serializeDraftPayload({
+					...parsed,
+					distillery: parsed.distillery.trim(),
+				});
 				if (!touched.has("type")) {
 					setSelectedType(parsed.type);
 					setDistilleryFilterKey(parsed.type);
@@ -532,10 +558,16 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				if (!touched.has("type") && !touched.has("origin")) {
 					setSelectedOrigin(parsed.origin === null ? [] : [parsed.origin]);
 				}
+				const restored = parsed.journal;
+				if (restored) {
+					setJournal((current) => {
+						const merged = { ...current };
+						for (const key of JOURNAL_COLUMNS)
+							if (!touched.has(key)) Object.assign(merged, { [key]: restored[key] });
+						return merged;
+					});
+				}
 				if (!touched.has("flavors")) {
-					// The always-open visual picker renders every active tag at
-					// once — the restored selection lands verbatim with no
-					// expansion derivation (the flavorsExpanded half is retired).
 					setSelectedFlavors([...parsed.flavors]);
 				}
 				if (!touched.has("intensity")) {
@@ -551,15 +583,23 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				if (!touched.has("type") && !touched.has("expression")) {
 					setExpressionText(parsed.expression);
 				}
+				setDraftPhase("ready");
 			},
 			() => {
-				// A pre-boot rejection resolves to a fresh form (3.2/3.3 pattern).
+				if (cancelled || discardRequestedRef.current) return;
+				// A failed read never proves an empty draft. Keep the form usable
+				// and quiet until a save needs to be explicitly retried.
+				setDraftPhase("failed");
+				if (pendingVerdict.current !== null) {
+					setSaveFailed(true);
+					announcer.announce(strings.errorEntryWriteLog);
+				}
 			},
 		);
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [draftPhase, announcer]);
 
 	// Story 3.8: draft continuity & discard — the save seam composes on the SAME
 	// runtime pieces (AD-14: one long-lived connection, one single-writer queue).
@@ -665,7 +705,8 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 
 	const discardAndExit = useCallback(() => {
 		discardRequestedRef.current = true;
-		draftRuntimeRef.current?.discardDraft();
+		pendingVerdict.current = null;
+		if (draftReadyRef.current) draftRuntimeRef.current?.discardDraft();
 		exitLogFlow();
 	}, [exitLogFlow]);
 
@@ -732,6 +773,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			distillery: distilleryValue === "" ? null : distilleryValue,
 			expression: expression === "" ? null : expression,
 			flavorTags: [...selectedFlavors],
+			journal,
 			sliders: {
 				sweetDry: intensityFields.sliderSweetDry,
 				lightFull: intensityFields.sliderLightFull,
@@ -771,50 +813,69 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		announcer.announce(strings.logVerdictSavedMorph);
 	};
 
-	const attemptSave = async (verdict: Verdict) => {
+	const attemptSave = async (verdict: Verdict, retry = false) => {
 		const save = saveRuntimeRef.current;
 		if (save === null || saveBusyRef.current || savedVerdictRef.current !== null) return;
 		saveBusyRef.current = true;
-		Vibration.vibrate(SAVE_TICK_MS);
+		setSaving(true);
+		Keyboard.dismiss();
+		if (!retry) Vibration.vibrate(SAVE_TICK_MS);
 		try {
-			await save.saveEntry(composeSaveInput(verdict), {
+			const runtime = getStoreRuntime();
+			const writing = save.saveEntry(composeSaveInput(verdict), {
 				isCancelled: () => discardRequestedRef.current,
 			});
+			if (runtime) {
+				// Failure requeues the interrupted draft before rejecting. Wait
+				// for that queued write only when starting a new capture.
+				const settled = writing.catch(() => runtime.writeQueue.enqueue(async () => {}));
+				settlingSaves.set(runtime.draft, settled);
+				void settled.then(() => {
+					if (settlingSaves.get(runtime.draft) === settled) settlingSaves.delete(runtime.draft);
+				});
+			}
+			await writing;
 		} catch {
-			// ERR_ENTRY_WRITE_FAILED is this page's ONLY error (NFR-9): the inline
-			// Quiet Error arm below. The entry stays held in memory; the draft is
-			// intact (the transaction rolled back); the verdict tap and the
-			// recovery action retry the held write.
 			saveBusyRef.current = false;
-			if (discardRequestedRef.current) return;
+			if (discardRequestedRef.current || saveRuntimeRef.current !== save) return;
+			setSaving(false);
 			setSaveFailed(true);
 			// The failure is SPOKEN, not only visible (remediation OB-2): one
 			// serialized announcement carrying the frozen errorEntryWriteLog copy.
 			announcer.announce(strings.errorEntryWriteLog);
 			return;
 		}
-		completeSave(verdict);
+		if (saveRuntimeRef.current === save) completeSave(verdict);
 	};
 
 	const retryHeldSave = async () => {
-		const save = saveRuntimeRef.current;
-		if (save === null || saveBusyRef.current || savedVerdictRef.current !== null) return;
-		const held = save.heldEntry();
-		if (held === null) return;
-		saveBusyRef.current = true;
-		try {
-			await save.retryEntry({ isCancelled: () => discardRequestedRef.current });
-		} catch {
-			saveBusyRef.current = false;
-			if (discardRequestedRef.current) return;
-			setSaveFailed(true);
-			announcer.announce(strings.errorEntryWriteLog);
+		if (draftPhase === "failed" && pendingVerdict.current !== null) {
+			setDraftPhase("reading");
 			return;
 		}
-		completeSave(held.verdict);
+		// The failure is inline, so every field remains editable. Keep the
+		// failed verdict and compose the retry from the visible selections.
+		const held = saveRuntimeRef.current?.heldEntry();
+		if (held) await attemptSave(held.verdict, true);
 	};
 
+	// A verdict can arrive before the first draft read. Wait for the merged
+	// render before composing its atomic insert and draft deletion. First
+	// gesture wins. Discard and unmount cannot flush this intent later.
+	const saveWhenReady = useRef(attemptSave);
+	saveWhenReady.current = attemptSave;
+	useEffect(() => {
+		if (!draftReady || pendingVerdict.current === null) return;
+		const verdict = pendingVerdict.current;
+		pendingVerdict.current = null;
+		if (!discardRequestedRef.current) void saveWhenReady.current(verdict);
+	}, [draftReady]);
 	const handleVerdictSelect = (value: string) => {
+		if (!draftReady) {
+			pendingVerdict.current ??= value as Verdict;
+			if (draftPhase === "failed") setDraftPhase("reading");
+			return;
+		}
 		void attemptSave(value as Verdict);
 	};
 
@@ -955,8 +1016,16 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				    can overlay ONLY this region: the pinned verdict bar below stays
 				    tappable in every picker state (device defect: the sheet used to
 				    paint over the bar, so a verdict tap landed on a sheet row). */}
-				<View style={styles.body}>
+				<View
+					style={styles.body}
+					pointerEvents={saving ? "none" : "auto"}
+					accessibilityElementsHidden={saving}
+					importantForAccessibility={saving ? "no-hide-descendants" : "auto"}
+				>
 					<ScrollView
+						ref={journalScroll.scroll}
+						onScroll={journalScroll.onScroll}
+						scrollEventThrottle={16}
 						testID="log-flow-scroll"
 						importantForAccessibility={backgroundAccessibility}
 						style={styles.scroll}
@@ -1039,13 +1108,14 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 						</View>
 
 						<View testID="log-flow-flavors" style={styles.section}>
-							<SectionLabel label={strings.logFlavorsLabel} />
-							{/* Cask-complete flavors (2026-10-31): the always-open visual
-						picker — search field, cask lens strip, seven glyph-headed
-						family groups of 2-col tiles. The starter-only view and its
-						"(+ more)" expander are retired; the `log-flow-flavor-chips`
-						testID rides the picker root so the frozen census sites hold. */}
-							<FlavorPicker
+							<SectionLabel label={strings.journalHeading} />
+							<Journal
+								reveal={journalScroll.reveal}
+								journal={journal}
+								onJournalChange={(key, next) => {
+									markTouched(key);
+									setJournal((previous) => ({ ...previous, [key]: next[key] }));
+								}}
 								testID="log-flow-flavor-chips"
 								selectedValues={selectedFlavors}
 								onSelectionChange={(nextValues) => {
@@ -1056,64 +1126,70 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 							/>
 						</View>
 						<View testID="log-flow-intensity" style={styles.intensitySection}>
-							<SectionLabel label={strings.logIntensityLabel} />
-							{(
-								[
+							<Disclosure
+								reveal={journalScroll.reveal}
+								id="journal-intensity"
+								title={strings.logIntensityLabel}
+								summary={intensitySummary}
+							>
+								{(
 									[
-										"sweetDry",
-										"sliderSweetDry",
-										"sweet-dry",
-										strings.logIntensitySweet,
-										strings.logIntensityDry,
-									],
-									[
-										"lightFull",
-										"sliderLightFull",
-										"light-full",
-										strings.logIntensityLight,
-										strings.logIntensityFull,
-									],
-									[
-										"smoothPunchy",
-										"sliderSmoothPunchy",
-										"smooth-punchy",
-										strings.logIntensitySmooth,
-										strings.logIntensityPunchy,
-									],
-								] as const
-							).map(([axis, field, id, left, right]) => (
-								<BipolarSlider
-									key={axis}
-									mode="capture"
-									value={intensityFields[field]}
-									leftLabel={left}
-									rightLabel={right}
-									accessibilityLabel={strings.logIntensityAxis
-										.replace("{left}", left)
-										.replace("{right}", right)}
-									getValueText={(value) =>
-										value === null
-											? strings.logIntensityUnanswered
-											: value === 0
-												? left
-												: value === 1
-													? right
-													: value === 0.5
-														? strings.logIntensityMidway
-																.replace("{left}", left)
-																.replace("{right}", right)
-														: strings.logIntensityCloser.replace(
-																"{pole}",
-																value < 0.5 ? left : right,
-															)
-									}
-									onValueChange={(value) => {
-										markTouched("intensity");
-										setIntensity((previous) => ({ ...previous, [axis]: value }));
-									}}
-									testID={`log-flow-slider-${id}`}
-								/>
-							))}
+										[
+											"sweetDry",
+											"sliderSweetDry",
+											"sweet-dry",
+											strings.logIntensitySweet,
+											strings.logIntensityDry,
+										],
+										[
+											"lightFull",
+											"sliderLightFull",
+											"light-full",
+											strings.logIntensityLight,
+											strings.logIntensityFull,
+										],
+										[
+											"smoothPunchy",
+											"sliderSmoothPunchy",
+											"smooth-punchy",
+											strings.logIntensitySmooth,
+											strings.logIntensityPunchy,
+										],
+									] as const
+								).map(([axis, field, id, left, right]) => (
+									<BipolarSlider
+										key={axis}
+										mode="capture"
+										value={intensityFields[field]}
+										leftLabel={left}
+										rightLabel={right}
+										accessibilityLabel={strings.logIntensityAxis
+											.replace("{left}", left)
+											.replace("{right}", right)}
+										getValueText={(value) =>
+											value === null
+												? strings.logIntensityUnanswered
+												: value === 0
+													? left
+													: value === 1
+														? right
+														: value === 0.5
+															? strings.logIntensityMidway
+																	.replace("{left}", left)
+																	.replace("{right}", right)
+															: strings.logIntensityCloser.replace(
+																	"{pole}",
+																	value < 0.5 ? left : right,
+																)
+										}
+										onValueChange={(value) => {
+											markTouched("intensity");
+											setIntensity((previous) => ({ ...previous, [axis]: value }));
+										}}
+										testID={`log-flow-slider-${id}`}
+									/>
+								))}
+							</Disclosure>
 						</View>
 					</ScrollView>
 
@@ -1153,6 +1229,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 								);
 							}}
 							onOtherChange={(text) => {
+								if (saveBusyRef.current || savedVerdictRef.current !== null) return;
 								markTouched("distillery");
 								setOtherText(text);
 							}}
@@ -1166,7 +1243,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			verdict bar (2026-11-28 build-23 overlap fix: it used to be an absolute
 			bottom overlay that painted over the save controls in both keyboard
 			states), so it can never collide with the bar. */}
-				{suggestionsVisible ? (
+				{suggestionsVisible && !saving ? (
 					<ExpressionAutocompleteRow
 						suggestions={expressionSuggestions}
 						onSelect={handleExpressionSuggestionSelect}
@@ -1224,13 +1301,12 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	content: {
-		padding: spacing["space-lg"],
-		gap: spacing["space-xl"],
-	},
-	intensitySection: { gap: spacing["space-md"] },
-	section: {
+		paddingHorizontal: spacing["space-md"],
+		paddingVertical: spacing["space-sm"],
 		gap: spacing["space-sm"],
 	},
+	intensitySection: { gap: spacing["space-md"] },
+	section: { gap: 0 },
 	field: {
 		justifyContent: "center",
 		paddingHorizontal: spacing["space-sm"],

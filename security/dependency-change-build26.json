@@ -263,7 +263,7 @@
 		"declaredOnly": 52
 	},
 	"sourceBindings": {
-		"AGENTS.md": "440ae1c20bb0bd81c0f79a2041b15f68ad2725ed0c6265432456c52a9d696141",
+		"AGENTS.md": "8d2d9835d7125cbf7ef81ec62108570d411cad1944feec90276009c6bacb7e85",
 		"apps/mobile/THIRD_PARTY_NOTICES.md": "9507ca11cdd8837453c1bc61a174752920620ca9428ec6f49ce7799108aab07d",
 		"apps/mobile/app.json": "e8579a7b68a5d092525ea0c3678014443d50434d7338b83ff83fb1db0e1c5da3",
 		"apps/mobile/app/settings-matrices-part17.render.test.tsx": "9fad5222462fd8012432c2670fe9c4cbed6e88672d293f579ce3f44d5ced27b1",
@@ -287,7 +287,7 @@
 		"scripts/tests/build26-compatibility.test.mjs": "8beebf4669e146c390fb7df74807c3109ea590e537fe88bcc791be8702457052",
 		"scripts/tests/build26-graph.test.mjs": "848f27f1b997da62454aaf41059dd7aefa2681e9d005854ee0e2cc035aa07c25",
 		"scripts/tests/dependency-high-dec09-data.test.mjs": "78edf1ca807c2ae5a850e58dd6deff43931f6d2de9c7567a813442d186f92ffa",
-		"scripts/tests/dependency-high-dec09-evidence.test.mjs": "63c7691bacad77b553881cd3e0140a0b483874e504f92dd7fc6729126cf023ec",
+		"scripts/tests/dependency-high-dec09-evidence.test.mjs": "889a84da7ba6d5f16621ed3745d251fcc574ffa6af3e20fdf2af7251cc0dbded",
 		"scripts/tests/dependency-high-dec09-graph.test.mjs": "d2a5ab377d687634530fd39e14557cd51ed03b3a47359db5304d21d511df8833",
 		"scripts/tests/image-size-metro-compatibility.test.cjs": "97c5ee74d20c4604a22e30559e50b0602ea36b5060d0b67907ebada971f0b34d",
 		"scripts/tests/lib/dependency-high-dec09-context.mjs": "0edb85bd31cd6e7e0c6ff0d23153d3bc0fe726d6c4ab95409ab75cca5f8a02be",

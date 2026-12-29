@@ -109,7 +109,15 @@ command -v adb >/dev/null 2>&1 || fail "adb client is unavailable"
 command -v curl >/dev/null 2>&1 || fail "curl is unavailable for the Metro readiness probe"
 command -v python3 >/dev/null 2>&1 || fail "python3 is unavailable for the Maestro bridge probe"
 
-adb_dev() { ADB_SERVER_SOCKET="$SOCKET" timeout "$ADB_BUDGET" adb -s "$SERIAL" "$@"; }
+adb_dev() {
+	# The placement can change during a cold boot. Only the two identity
+	# probes themselves may bypass the check.
+	case "$*" in
+		"get-state"|"shell getprop ro.boot.qemu.avd_name") ;;
+		*) project_ownership_ok || { echo "$OWNERSHIP_ERROR" >&2; return 1; } ;;
+	esac
+	ADB_SERVER_SOCKET="$SOCKET" timeout "$ADB_BUDGET" adb -s "$SERIAL" "$@"
+}
 
 OWNERSHIP_ERROR=""
 project_ownership_ok() {
@@ -387,14 +395,23 @@ j6_draft_continuity() {
 		return 1
 	fi
 	[ -s "$cap2" ] || { echo "$label RED: resume flow rc=0 but captured NO output (named)" >&2; return 1; }
-	dump="$(adb_dev shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1; adb_dev shell cat /sdcard/window_dump.xml 2>/dev/null | tr -d '\r')"
+	# Allocate and clean up in one remote shell. Reused process IDs must
+	# never grant ownership over a previous run's file.
+	if ! dump="$(adb_dev shell '
+		remote=$(mktemp /sdcard/fd-journal.XXXXXXXX) || exit 1
+		trap "rm -f \"$remote\" || exit 1" EXIT
+		uiautomator dump "$remote" >/dev/null && cat "$remote"
+	')"; then
+		echo "$label RED: fresh hierarchy capture or cleanup failed" >&2
+		return 1
+	fi
 	selected="$(grep -o 'selected="true"' <<<"${dump:-}" | wc -l | tr -d ' ')"
 	printf '%s' "$dump" >"$tmpdir/window_dump.bin"
 	if [ "${selected:-0}" -lt 2 ]; then
 		echo "$label RED: the restored chips are not SELECTED in the accessibility tree (selected=\"true\" count=${selected:-0}, required >= 2) — presence without selected state is not a restored draft; dump RETAINED: $tmpdir/window_dump.bin" >&2
 		return 1
 	fi
-	echo "$label GREEN: OS kill → relaunch resumed /log/new byte-for-byte (resume-launch attempts=${resume_attempts}, every attempt recorded) — type + flavor selections restored AND selected (selected=\"true\" count=${selected}, required >= 2), sliders rendered untouched (endpoint labels asserted by the flow); captures (RETAINED): $cap1 + $cap2 + $tmpdir/window_dump.bin"
+	echo "$label GREEN: OS kill → relaunch restored Journal on /log/new (resume-launch attempts=${resume_attempts}, every attempt recorded) — type, Palate, afterfeel and length restored AND selected (selected=\"true\" count=${selected}, required >= 2), sliders rendered untouched (endpoint labels asserted by the flow); captures (RETAINED): $cap1 + $cap2 + $tmpdir/window_dump.bin"
 	return 0
 }
 

@@ -23,6 +23,29 @@
 // E7-owned cells below, never the shared 2.2 frozen block; the panel cells were
 // deliberately not seeded).
 export const strings = {
+	journalNose: "Nose",
+	journalSelected: "{count} selected",
+	journalHeading: "Tasting notes",
+	journalFinish: "Finish",
+	journalShortcuts: "Quick picks",
+	journalFromPalate: "From your palate",
+	journalAfterfeel: "Afterfeel",
+	journalLength: "Length",
+	journalBrowse: "Search or browse all notes",
+	journalClose: "Close note finder",
+	journalOpenGlyph: "⌃",
+	journalClosedGlyph: "⌄",
+	journalOily: "Oily",
+	journalWarming: "Warming",
+	journalDrying: "Drying",
+	journalShort: "Short",
+	journalMedium: "Medium",
+	journalLong: "Long",
+	journalChoice: "{stage}, {note}",
+	journalSummary: "{stage}, {summary}",
+	journalIntensityCount: "{count} set",
+	journalFinder: "{action} for {stage}",
+
 	// Migrated verbatim from apps/mobile/app/index.tsx (Story 1.2 scaffold title).
 	appTitle: "The Forgetful Drinker — placeholder",
 

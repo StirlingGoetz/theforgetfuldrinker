@@ -1,15 +1,17 @@
 import { StrictInventoryError } from "./android-strict-tree.ts";
+import type {
+	SnapshotWriteBoundary,
+	SnapshotWriteFaults,
+	SnapshotWritePorts,
+	SnapshotWriteRequest,
+	SnapshotWriteResult,
+} from "./atomicity.ts";
 import {
 	BACKUP_META_KEY_AUTO_CONFIGURED,
 	BACKUP_META_KEY_FOLDER_REFERENCE,
 	BACKUP_META_KEY_LAST_TIMESTAMP,
-	type SnapshotWriteBoundary,
-	type SnapshotWriteFaults,
-	type SnapshotWritePorts,
-	type SnapshotWriteRequest,
-	type SnapshotWriteResult,
-} from "./atomicity.ts";
-import { putBackupBookkeeping } from "./bookkeeping.ts";
+	putBackupBookkeeping,
+} from "./bookkeeping.ts";
 import {
 	acknowledgePrivate,
 	freezeConfirmedBaseline,

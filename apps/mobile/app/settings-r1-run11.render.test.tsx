@@ -18,11 +18,10 @@ import {
 	R1_REFERENCE,
 	R1_T,
 	R1_TIMES,
-	r1Bytes,
 	r1Deferred,
 } from "../src/services/backup/r1-atdd-fixtures.ts";
 import { makeR1MatrixSaf } from "../src/services/backup/r1-matrix-native.test-helper.ts";
-import { createR1Sqlite } from "../src/services/backup/r1-sqlite.test-helper.ts";
+import { createR1Sqlite, journalBytes } from "../src/services/backup/r1-sqlite.test-helper.ts";
 import {
 	getSnapshotWriterRuntime,
 	setSnapshotWriterRuntime,
@@ -131,13 +130,13 @@ describe("R1 run11 actual Settings action and confirmed status", () => {
 		});
 		await waitFor(() => expect(screen.getByText("Last backup: today, 01:00")).toBeTruthy());
 		await waitFor(() => expect(spoken).toHaveBeenCalledTimes(1));
-		assert.equal(mockSaf.snapshot().find((d) => d.name === R1_F)?.bytes, r1Bytes("A"));
+		assert.equal(mockSaf.snapshot().find((d) => d.name === R1_F)?.bytes, journalBytes("A"));
 		spoken.mockClear();
 		// Fresh record inputs for the actual writer; provider/J/K/C are never repaired by fixtures.
 		store.db.exec("DELETE FROM entries");
 		store.seed("B");
 		iso = R1_TIMES.B;
-		const expected = Object.freeze({ A: r1Bytes("A"), B: r1Bytes("B") });
+		const expected = Object.freeze({ A: journalBytes("A"), B: journalBytes("B") });
 		mockSaf.arm({ op: "write", name: R1_T, variant: "close-then-throw" });
 		mockSaf.onWriteFailure(() => mockSaf.setUnavailable(true));
 		assert.ok(portsRef.current);
@@ -184,7 +183,7 @@ describe("R1 run11 actual Settings action and confirmed status", () => {
 			2,
 			"A action then explicit exact-same-grant Q action",
 		);
-		assert.equal(mockSaf.snapshot().find((d) => d.name === R1_F)?.bytes, r1Bytes("C"));
+		assert.equal(mockSaf.snapshot().find((d) => d.name === R1_F)?.bytes, journalBytes("C"));
 		for (const member of ["A", "B"] as const)
 			assert.ok(
 				mockSaf.snapshot().some((d) => d.bytes === expected[member]),

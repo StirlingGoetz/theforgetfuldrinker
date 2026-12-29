@@ -192,15 +192,16 @@ export function FlavorPicker({
 	// the active cask's signatures). Empty families hide themselves; a query
 	// with zero matches renders the single frozen no-match line — never
 	// invented copy, never a spinner.
+	const normalizedQuery = collapseCustomFlavorText(query);
 	const familyBlocks = useMemo(() => {
 		if (activeCask) return [];
 		return flavorOptions.families
 			.map(({ family, options }) => ({
 				family,
-				options: filterFlavorOptions(options, query),
+				options: filterFlavorOptions(options, normalizedQuery),
 			}))
 			.filter((block) => block.options.length > 0);
-	}, [activeCask, query]);
+	}, [activeCask, normalizedQuery]);
 
 	const lensOptions = useMemo(() => {
 		if (!activeCask) return [];
@@ -208,8 +209,8 @@ export function FlavorPicker({
 			id,
 			label: labelById.get(id) ?? "",
 		}));
-		return filterFlavorOptions(corpus, query);
-	}, [activeCask, query, labelById]);
+		return filterFlavorOptions(corpus, normalizedQuery);
+	}, [activeCask, normalizedQuery, labelById]);
 
 	const queryText = typeof query === "string" ? query : "";
 	const searching = queryText.trim().length > 0;
@@ -233,9 +234,9 @@ export function FlavorPicker({
 	// within the 40-char cap (a longer query keeps the no-match line — never a
 	// silent truncation), never `flavor-`-shaped (customs can never masquerade
 	// as canonical ids), and not already held under a folded variant.
-	const addCandidate = collapseCustomFlavorText(queryText);
+	const addCandidate = normalizedQuery;
 	const corpusHasMatch =
-		searching && filterFlavorOptions(flavorOptions.options, queryText).length > 0;
+		searching && filterFlavorOptions(flavorOptions.options, addCandidate).length > 0;
 	const canAddCustom =
 		searching &&
 		!corpusHasMatch &&

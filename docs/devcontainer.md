@@ -266,7 +266,7 @@ After every manual rebuild:
 3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.1.11`.
 4. From an OpenVPN client, open port 3775 on the operator-provided VPN-reachable host using HTTP and pair this as a distinct project 015 environment.
 
-The scriptless pnpm build verifies the Codex 0.177.3 launcher and native executable against [the reviewed hashes](../.devcontainer/tools/codex-0.177.3-review.json). The owner approved early activation of precisely these seven packages. The [admission record](../.devcontainer/tools/codex-0.177.3-admission.json) preserves their actual ages and the read-only model check for Linux x64. See [the loop refresh procedure](#repository-scoped-codex-implementation-loop).
+The scriptless pnpm build verifies the Codex 0.177.3 launcher and native executable against [the reviewed hashes](../.devcontainer/tools/codex-0.177.3-review.json). All seven packages meet the ordinary seven-day age requirement. The [admission record](../.devcontainer/tools/codex-0.177.3-admission.json) preserves their actual ages and the read-only model check for Linux x64. See [the loop refresh procedure](#repository-scoped-codex-implementation-loop).
 
 ### Reviewed BMAD maintenance (2026-10-16)
 
@@ -285,7 +285,7 @@ recorded separately. Infrastructure release 0.6.8 retains its upstream embedded
 module version 1.0.0. Legacy helper/setup scripts remain dormant.
 
 The founder preapproved the exact `bmad-method@6.12.4` release-age exception through
-2026-10-21. The Codex exception above applies only to its seven reviewed CLI packages. Application dependencies retain the seven-day cooling period.
+2026-10-21. Application dependencies retain the seven-day cooling period.
 
 The current OpenCode 2.3.2 exact-tuple review is `.devcontainer/tools/opencode-2.3.2-review.json`. Both Linux archives satisfy the normal seven-day policy; no age exception is applied. Earlier reviews remain historical; fresh native verification is required for the new runtime.
 
@@ -293,7 +293,7 @@ OpenCode 2.1 changes persisted compaction metadata ([upstream changelog](https:/
 
 ### Repository-scoped Codex implementation loop
 
-The owner-approved age exception expires at **2026-12-18 23:37:55.658 UTC**. Avoid scheduling a loop across that boundary. At or after expiry, recheck both registry signatures, both attestations, integrity and publication time for each of the seven reviewed packages. Replace `preCutoffReview` with `postCutoffRefresh` using the fresh UTC observation time and exact elapsed milliseconds for each tuple. Remove `decision.releaseAgeException`, preserve the matching compatibility evidence and rerun qualification on the reviewed revision. The launcher refuses an expired early record until the refreshed record passes the ordinary seven-day check.
+The December 29 refresh verified both registry signatures, both attestations, integrity and publication time for each of the seven Codex 0.177.3 packages. The admission record uses `postCutoffRefresh` with the UTC observation time and exact elapsed milliseconds per package. The early exception expired on December 18. Keep the matching compatibility evidence and rerun qualification on the reviewed revision.
 
 Qualify a candidate in its exact clean Project 015 worktree beneath `/workspace/.worktrees` using the entry's read-only canary profile. The native Linux workspace-write sandbox refuses the generated `.agents` symlink there. The synchronized primary uses its installed real `.agents` directory and must complete its own workspace-write qualification. After it lands, qualify production separately at synchronized primary `/workspace` only after admission of the Codex 0.177.3 source and verification of its Linux x64 binary. Follow the [implementation loop contract](../_bmad-output/planning-artifacts/implementation-loop.md). The launcher verifies the native executable and reviewed pnpm launcher against the admitted artifacts, checks exact candidate and project configuration bytes, corroborates the whole visible model listing against the typed catalog, and replaces exactly four V2 values with V1 in a private per-process file. The catalog is a client-typed current-or-cache/fallback snapshot. Role checks cover declarations and discovered role files in the native-reported configuration layers. Fresh V1 spawns with an explicit or omitted role both resolve to the built-in default in that scope. The receipt keeps native null values when a role was omitted. App-server configuration and model listing are verified on the connection that will run the native turn. The process disables account apps and verifies that no MCP servers are registered. Shared account and client settings stay outside this process scope.
 

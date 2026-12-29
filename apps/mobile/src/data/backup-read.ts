@@ -26,10 +26,9 @@
 //     never serialized).
 // SELECT-only by construct; rows are returned in the authoritative order.
 import { VERDICTS, type Verdict } from "@forgetfuldrinker/domain";
-
+import { type JournalNotes, readJournal } from "../journal.ts";
 import type { RowQuery } from "./draft-read.ts";
-
-export interface BackupRawRow {
+export interface BackupRawRow extends Partial<JournalNotes> {
 	id: string;
 	type: string;
 	distillery: string | null;
@@ -53,7 +52,7 @@ export interface BackupRawRow {
  * gains nothing, ever) and never the palate derivation seam.
  */
 const BACKUP_SNAPSHOT_SELECT =
-	'SELECT "id", "type", "distillery", "expression", "name_override", "origin", "flavor_tags", "slider_sweet_dry", "slider_light_full", "slider_smooth_punchy", "verdict", "notes", "price_paid", "logged_at", "activity_at" FROM "entries" ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC';
+	'SELECT "id", "type", "distillery", "expression", "name_override", "origin", "flavor_tags", "slider_sweet_dry", "slider_light_full", "slider_smooth_punchy", "verdict", "notes", "price_paid", "logged_at", "activity_at", "nose_flavor_tags", "finish_flavor_tags", "finish_afterfeel", "finish_persistence" FROM "entries" ORDER BY "activity_at" DESC, "logged_at" DESC, "id" ASC';
 
 function isNullableString(value: unknown): value is string | null {
 	return value === null || typeof value === "string";
@@ -131,6 +130,7 @@ function parseBackupRow(value: unknown): BackupRawRow {
 		price_paid: row.price_paid as string | null,
 		logged_at: row.logged_at,
 		activity_at: row.activity_at,
+		...readJournal(row, true),
 	};
 }
 
