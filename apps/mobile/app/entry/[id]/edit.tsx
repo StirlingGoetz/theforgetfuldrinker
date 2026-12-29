@@ -945,7 +945,6 @@ export default function EntryEditScreen() {
 			    immediately — never swallowed by the RN default dismissal. */}
 			<ScrollView
 				ref={journalScroll.scroll}
-				onLayout={journalScroll.onLayout}
 				onScroll={journalScroll.onScroll}
 				scrollEventThrottle={16}
 				testID="edit-flow-scroll"
@@ -1030,7 +1029,7 @@ export default function EntryEditScreen() {
 					{form.loggedVisible}
 				</Text>
 				{/* Each stage owns its selections. Unknown IDs survive unrelated edits. */}
-				<View onLayout={journalScroll.notesLayout} style={styles.section}>
+				<View style={styles.section}>
 					<SectionLabel label={strings.journalHeading} />
 					<Journal
 						reveal={journalScroll.reveal}
@@ -1066,9 +1065,9 @@ export default function EntryEditScreen() {
 				</View>
 				{/* 2.3 §8 — How intense: three edit-mode rows; hollow unset, zero
 				    is a value; a type re-key never touches intensity. */}
-				<View onLayout={journalScroll.intensityLayout} style={styles.section}>
+				<View style={styles.section}>
 					<Disclosure
-						reveal={journalScroll.revealIntensity}
+						reveal={journalScroll.reveal}
 						id="journal-intensity"
 						title={strings.entryDetailIntensityLabel}
 						summary={

@@ -1015,7 +1015,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				<View style={styles.body}>
 					<ScrollView
 						ref={journalScroll.scroll}
-						onLayout={journalScroll.onLayout}
 						onScroll={journalScroll.onScroll}
 						scrollEventThrottle={16}
 						testID="log-flow-scroll"
@@ -1099,11 +1098,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 							/>
 						</View>
 
-						<View
-							onLayout={journalScroll.notesLayout}
-							testID="log-flow-flavors"
-							style={styles.section}
-						>
+						<View testID="log-flow-flavors" style={styles.section}>
 							<SectionLabel label={strings.journalHeading} />
 							<Journal
 								reveal={journalScroll.reveal}
@@ -1121,13 +1116,9 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 								onCaskLensChange={handleCaskLensChange}
 							/>
 						</View>
-						<View
-							onLayout={journalScroll.intensityLayout}
-							testID="log-flow-intensity"
-							style={styles.intensitySection}
-						>
+						<View testID="log-flow-intensity" style={styles.intensitySection}>
 							<Disclosure
-								reveal={journalScroll.revealIntensity}
+								reveal={journalScroll.reveal}
 								id="journal-intensity"
 								title={strings.logIntensityLabel}
 								summary={intensitySummary}

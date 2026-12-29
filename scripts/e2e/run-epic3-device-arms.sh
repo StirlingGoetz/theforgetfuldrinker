@@ -395,8 +395,13 @@ j6_draft_continuity() {
 		return 1
 	fi
 	[ -s "$cap2" ] || { echo "$label RED: resume flow rc=0 but captured NO output (named)" >&2; return 1; }
-	local remote="/sdcard/fd-journal-${BASHPID}.xml"
-	if ! dump="$(adb_dev shell "trap 'rm -f $remote || exit 1' EXIT; uiautomator dump $remote >/dev/null && cat $remote")"; then
+	# Allocate and clean up in one remote shell. Reused process IDs must
+	# never grant ownership over a previous run's file.
+	if ! dump="$(adb_dev shell '
+		remote=$(mktemp /sdcard/fd-journal.XXXXXXXX) || exit 1
+		trap "rm -f \"$remote\" || exit 1" EXIT
+		uiautomator dump "$remote" >/dev/null && cat "$remote"
+	')"; then
 		echo "$label RED: fresh hierarchy capture or cleanup failed" >&2
 		return 1
 	fi

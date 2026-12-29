@@ -26,8 +26,20 @@ export function createRestoreBudget(): () => void {
  * quote/escape-aware depth scan. Neither pass normalizes the input/BOM. */
 export function admitRestoreText(text: string, checkBudget: () => void): boolean {
 	let bytes = 0;
+	let nextBlock = 0;
 	for (let index = 0; index < text.length; index += 1) {
-		if ((index & (RESTORE_CHUNK_BYTES - 1)) === 0) checkBudget();
+		if (index >= nextBlock) {
+			checkBudget();
+			nextBlock = Math.min(text.length, index + RESTORE_CHUNK_BYTES);
+			// ASCII has one UTF-8 byte per code unit. Skip only a proved
+			// single-byte block, retaining the scalar path across split pairs.
+			if (!/[\u0080-\uffff]/.test(text.slice(index, nextBlock))) {
+				bytes += nextBlock - index;
+				if (bytes > RESTORE_BYTE_LIMIT) return false;
+				index = nextBlock - 1;
+				continue;
+			}
+		}
 		const code = text.charCodeAt(index);
 		if (code < 0x80) bytes += 1;
 		else if (code < 0x800) bytes += 2;
@@ -44,7 +56,14 @@ export function admitRestoreText(text: string, checkBudget: () => void): boolean
 	let quoted = false;
 	let escaped = false;
 	for (let index = 0; index < text.length; index += 1) {
-		if ((index & (RESTORE_CHUNK_BYTES - 1)) === 0) checkBudget();
+		if ((index & (RESTORE_CHUNK_BYTES - 1)) === 0) {
+			checkBudget();
+			const end = Math.min(text.length, index + RESTORE_CHUNK_BYTES);
+			if (!escaped && !/["\\[\]{}]/.test(text.slice(index, end))) {
+				index = end - 1;
+				continue;
+			}
+		}
 		const code = text.charCodeAt(index);
 		if (quoted) {
 			if (escaped) escaped = false;
@@ -115,7 +134,22 @@ export function inspectRestoreShape(
 		if (text.charCodeAt(cursor++) !== 34) return syntax();
 		let name = "",
 			length = 0;
+		// Bound the scan to a single budget interval. Only plain string
+		// spans can skip per-character grammar checks. Never skip a key.
+		let scanAt = cursor + 256;
 		while (cursor < text.length) {
+			if (!key && cursor >= scanAt && cursor < nextBudget) {
+				const end = Math.min(nextBudget, text.length);
+				// biome-ignore lint/suspicious/noControlCharactersInRegex: JSON strings cannot contain raw control characters.
+				const special = text.slice(cursor, end).search(/["\\\x00-\x1f]/);
+				if (special < 0) {
+					cursor = end;
+					checkpoint();
+					continue;
+				}
+				cursor += special;
+				scanAt = cursor + 256;
+			}
 			let c = text.charCodeAt(cursor++);
 			checkpoint();
 			if (c === 34) return length <= 64 ? name : "";

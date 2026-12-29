@@ -1,7 +1,6 @@
 import { colors, spacing, typeScale } from "@forgetfuldrinker/design-tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
-	type LayoutChangeEvent,
 	type NativeScrollEvent,
 	type NativeSyntheticEvent,
 	Platform,
@@ -45,34 +44,38 @@ export function finishLabels(j: JournalNotes) {
 
 // Reveal the full card only when a deliberate expansion would otherwise
 // leave its controls below the pinned bar. Never scroll on restore or selection.
-// Native layout gives each position relative to its immediate parent.
-// Use the same content coordinates as ScrollView.scrollTo, even if the
-// keyboard has shortened the viewport or the user has already scrolled.
+// Measure the committed card and the native viewport in the same frame.
+// The first expansion can happen before ScrollView emits any scroll event.
 export function useJournalScroll() {
 	const scroll = useRef<ScrollView>(null);
-	const pos = useRef({ height: 0, offset: 0, notes: 0, intensity: 0 });
-	function reveal(top: number, height: number) {
-		const view = pos.current;
-		if (!view.height || (top >= view.offset && top + height <= view.offset + view.height)) return;
-		const y = Math.max(0, top - spacing["space-xs"]);
-		scroll.current?.scrollTo({ y, animated: false });
-	}
+	const offset = useRef(0);
+	const generation = useRef(0);
 	return {
 		scroll,
-		onLayout: (event: LayoutChangeEvent) => {
-			pos.current.height = event.nativeEvent.layout.height;
-		},
 		onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-			pos.current.offset = event.nativeEvent.contentOffset.y;
+			offset.current = event.nativeEvent.contentOffset.y;
 		},
-		notesLayout: (event: LayoutChangeEvent) => {
-			pos.current.notes = event.nativeEvent.layout.y;
+		reveal: (card: View) => {
+			const id = ++generation.current;
+			const viewport = scroll.current?.getNativeScrollRef?.();
+			viewport?.measureInWindow((_left, top, _width, height) => {
+				if (!height || generation.current !== id) return;
+				card.measureInWindow((_x, y, _w, cardHeight) => {
+					if (
+						!cardHeight ||
+						generation.current !== id ||
+						scroll.current?.getNativeScrollRef() !== viewport
+					)
+						return;
+					const relative = y - top;
+					if (relative >= 0 && relative + cardHeight <= height) return;
+					scroll.current.scrollTo({
+						y: Math.max(0, offset.current + relative - spacing["space-xs"]),
+						animated: false,
+					});
+				});
+			});
 		},
-		intensityLayout: (event: LayoutChangeEvent) => {
-			pos.current.intensity = event.nativeEvent.layout.y;
-		},
-		reveal: (top: number, height: number) => reveal(pos.current.notes + top, height),
-		revealIntensity: (top: number, height: number) => reveal(pos.current.intensity + top, height),
 	};
 }
 export function Disclosure({
@@ -91,12 +94,20 @@ export function Disclosure({
 	children: ReactNode | ((requestReveal: () => void) => ReactNode);
 	onToggle?: () => void;
 	initial?: boolean;
-	reveal: (top: number, height: number) => void;
+	reveal: (card: View) => void;
 	count?: number;
 }) {
 	const [open, setOpen] = useState(initial);
 
+	const card = useRef<View>(null);
 	const opening = useRef(false);
+	const frame = useRef<number | null>(null);
+	useEffect(
+		() => () => {
+			if (frame.current !== null) cancelAnimationFrame(frame.current);
+		},
+		[],
+	);
 	const visible = open && count !== undefined ? (count ? String(count) : "") : summary;
 	const spoken = open && count ? s.journalSelected.replace("{count}", String(count)) : summary;
 	const name = spoken
@@ -104,12 +115,17 @@ export function Disclosure({
 		: title;
 	return (
 		<View
+			ref={card}
+			collapsable={false}
 			style={styles.card}
-			onLayout={({ nativeEvent: { layout } }) => {
-				if (opening.current && open) {
-					opening.current = false;
-					reveal(layout.y, layout.height);
-				}
+			onLayout={() => {
+				if (!opening.current || !open) return;
+				opening.current = false;
+				if (frame.current !== null) cancelAnimationFrame(frame.current);
+				frame.current = requestAnimationFrame(() => {
+					frame.current = null;
+					if (card.current) reveal(card.current);
+				});
 			}}
 		>
 			<Pressable
@@ -197,7 +213,7 @@ function Choice({
 }
 
 interface JournalProps extends FlavorPickerProps {
-	reveal: (top: number, height: number) => void;
+	reveal: (card: View) => void;
 	testID: string;
 	onCaskLensChange: (caskId: string | null) => void;
 	journal: JournalNotes;
@@ -383,7 +399,7 @@ export function Journal(props: JournalProps) {
 	const freeze = () => {
 		touched.current = true;
 	};
-	const stackTop = useRef(0);
+
 	useEffect(() => {
 		let live = true;
 		void readShortcuts(createStoreQuery()).then(
@@ -406,19 +422,13 @@ export function Journal(props: JournalProps) {
 		finish: finishLabels(j),
 	};
 	return (
-		<View
-			style={styles.stack}
-			onLayout={(event) => {
-				stackTop.current = event.nativeEvent.layout.y;
-			}}
-			onTouchStart={freeze}
-		>
+		<View style={styles.stack} onTouchStart={freeze}>
 			{(["nose", "palate", "finish"] as const).map((stage) => (
 				<Disclosure
 					key={stage}
 					id={"journal-" + stage}
 					initial={stage === "palate"}
-					reveal={(top, height) => props.reveal(stackTop.current + top, height)}
+					reveal={props.reveal}
 					title={stages[stage]}
 					onToggle={() => {
 						freeze();

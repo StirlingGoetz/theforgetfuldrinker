@@ -3,7 +3,11 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test } from "node:test";
 import { EMPTY_JOURNAL, type JournalNotes, readJournal } from "../journal.ts";
 import { isCompleteSnapshot } from "../services/backup/replacement-journal.ts";
-import { RESTORE_BYTE_LIMIT } from "../services/backup/restore-admission.ts";
+import {
+	admitRestoreText,
+	RESTORE_BYTE_LIMIT,
+	RESTORE_CHUNK_BYTES,
+} from "../services/backup/restore-admission.ts";
 import { validateSnapshotFile } from "../services/backup/restore-decisions.ts";
 import { isAppOwnedSnapshotText, serializeSnapshot } from "../services/backup/serializer.ts";
 import { createBackupSnapshotReader } from "./backup-read.ts";
@@ -238,4 +242,28 @@ test("An admissible old library near the byte cap cannot be replaced by an overs
 	const loaded = await createBackupSnapshotReader(driver(db)).readEntries();
 	assert.equal(loaded.length, rows.length);
 	assert.throws(() => serializeSnapshot(loaded, date), /restore byte limit/);
+});
+
+test("Large restored notes retain escaped punctuation and split Unicode at scan boundaries", () => {
+	const c = RESTORE_CHUNK_BYTES;
+	const value = "a".repeat(c * 17) + '"\\[{{{{' + "é".repeat(c) + "\nend";
+	const payload = serializeSnapshot([{ ...example, ...notes, notes: value }], date);
+	const parsed = validateSnapshotFile(payload);
+	assert.ok(parsed.ok);
+	assert.equal(parsed.snapshot.entries[0]?.notes, value);
+	assert.equal(
+		validateSnapshotFile(payload.replace("a".repeat(512), "a".repeat(511) + "\n")).ok,
+		false,
+	);
+	const boundary = '"' + "x".repeat(c - 2);
+	for (const text of [boundary + '😀"', boundary + '\\"' + '[[[[["']) {
+		assert.equal(
+			admitRestoreText(text, () => {}),
+			true,
+		);
+		assert.equal(
+			admitRestoreText(text + "[[[[[", () => {}),
+			false,
+		);
+	}
 });

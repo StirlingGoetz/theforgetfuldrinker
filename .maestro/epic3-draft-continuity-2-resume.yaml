@@ -7,7 +7,7 @@
 # launch routing sends a draft-resume device to /log/new (never catalog), the
 # selections are restored exactly once on mount, and untouched sliders stay
 # unset (hollow — never a neutral midpoint). The asserts below pin the route,
-# both restored selections, and the first axis's endpoint labels (the sliders
+# all four restored selections, and the first axis's endpoint labels (the sliders
 # rendered untouched).
 #
 # EVERY asserted string is single-sourced (M4):
@@ -26,7 +26,9 @@ appId: com.forgetfuldrinker
 - extendedWaitUntil:
     visible: "What kind of spirit?"
     timeout: 120000
-- assertVisible: "Scotch"
+- assertVisible:
+    text: "Scotch"
+    selected: true
 # Smoke is a default quick pick on the empty-history fixture.
 - scrollUntilVisible:
     element:
