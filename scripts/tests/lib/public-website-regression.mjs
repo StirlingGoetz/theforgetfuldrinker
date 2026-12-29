@@ -214,14 +214,21 @@ function localLayout(root, home) {
 		"styles.css",
 		"assets/icon.svg",
 		".nojekyll",
+		"assets/log-a-pour.png",
+		"assets/finish.png",
+		"assets/tasting-notes.png",
+		"assets/palate.png",
 	];
 	const mappings = [...checklist.matchAll(/^\| `website\/([^`]+)` \| `([^`]+)` \|$/gm)];
 	requireProof(
-		mappings.length === 5 && mappings.every((m, i) => m[1] === expected[i] && m[2] === expected[i]),
-		"five exact payload-root mappings",
+		mappings.length === expected.length &&
+			mappings.every((m, i) => m[1] === expected[i] && m[2] === expected[i]),
+		"nine exact payload-root mappings",
 	);
 	requireProof(
-		checklist.includes("explicitly approved public repository visibility and GitHub Pages publication") &&
+		checklist.includes(
+			"explicitly approved public repository visibility and GitHub Pages publication",
+		) &&
 			checklist.includes("necessary managed-deployment permission") &&
 			checklist.includes("legacy branch-source mechanism") &&
 			checklist.includes("branch root (`/`)"),
@@ -262,7 +269,7 @@ function localLayout(root, home) {
 		}
 	}
 	requireProof(links > 0, "staging links non-vacuous");
-	proof(`five exact branch-root destinations; local targets=${links}`);
+	proof(`nine exact branch-root destinations; local targets=${links}`);
 }
 
 async function regressions(root, home) {
@@ -273,15 +280,16 @@ async function regressions(root, home) {
 	requireProof(
 		result.code === 0 &&
 			!result.timedOut &&
-			result.output.includes("checked=19 fixtures-cleaned=19") &&
+			result.output.includes("checked=20 fixtures-cleaned=20") &&
+			result.output.includes("selftest case: screenshot-mismatch → expected verdict") &&
 			ORIGINAL_CASES.every((label) =>
 				result.output.includes(`selftest case: ${label} → expected verdict`),
 			) &&
 			!result.output.includes("MISMATCH"),
-		"19 selftests including all ten originals",
+		"20 selftests including all ten originals",
 	);
 	emptyScratch(tmp);
-	proof("selftest checked=19 fixtures-cleaned=19; original-ten preserved");
+	proof("selftest checked=20 fixtures-cleaned=20; original-ten preserved");
 	for (const kind of Object.keys(PLANTS)) {
 		requireProof(
 			validPlant(kind, await childRun(gate, ["--plant", kind], tmp)),
