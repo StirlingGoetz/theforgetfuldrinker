@@ -16,7 +16,7 @@ test('A07 AC5 historical restore evidence and exact Journal inputs for fresh res
   // source. Journal requires fresh resource runs, never reuse of those results.
   const beforeJournal = '365b277aa2d70863ce08c54949c0df926c345da9';
   const journal = new Map([
-    ['apps/mobile/src/services/backup/restore-admission.ts', '40115fcecdff33490db166d7b4ef81d5e2aa56b31ad60642423691072ede5297'],
+    ['apps/mobile/src/services/backup/restore-admission.ts', '1e05a4ce72eb1fc204dab4938b51d6d41c3e97bca13d3524f8ba1c7a861bbca3'],
     ['apps/mobile/src/services/backup/restore-decisions.ts', '420148c9baabbe6f58011f13f6bf7c5f36c18a4c5fe3e56749be22ea6ccad710'],
     ['apps/mobile/src/services/backup/restore-flow.ts', '9a28d042dccb1b4befa6ad2beb8ff71d4e52b29ac581c3e574715ade9e32dd48'],
     ['apps/mobile/src/services/backup/restore-security-sqlite.test.ts', '1c8474382c2244c221b4425de2cd4f06ba083140fba4eca65b1289af5431fc22'],

@@ -28,19 +28,27 @@ export function admitRestoreText(text: string, checkBudget: () => void): boolean
 	let bytes = 0;
 	let nextBlock = 0;
 	for (let index = 0; index < text.length; index += 1) {
+		let code: number;
 		if (index >= nextBlock) {
 			checkBudget();
-			nextBlock = Math.min(text.length, index + RESTORE_CHUNK_BYTES);
-			// ASCII has one UTF-8 byte per code unit. Skip only a proved
-			// single-byte block, retaining the scalar path across split pairs.
-			if (!/[\u0080-\uffff]/.test(text.slice(index, nextBlock))) {
-				bytes += nextBlock - index;
-				if (bytes > RESTORE_BYTE_LIMIT) return false;
-				index = nextBlock - 1;
+			nextBlock = Math.min(
+				text.length,
+				index + RESTORE_CHUNK_BYTES,
+				index + RESTORE_BYTE_LIMIT - bytes + 1,
+			);
+			// Consume the verified ASCII prefix once, then handle the returned
+			// non-ASCII unit without walking back over any part of the prefix.
+			const match = /[\u0080-\uffff]/.exec(text.slice(index, nextBlock));
+			const ascii = match?.index ?? nextBlock - index;
+			bytes += ascii;
+			if (bytes > RESTORE_BYTE_LIMIT) return false;
+			index += ascii;
+			if (!match) {
+				index -= 1;
 				continue;
 			}
-		}
-		const code = text.charCodeAt(index);
+			code = match[0].charCodeAt(0);
+		} else code = text.charCodeAt(index);
 		if (code < 0x80) bytes += 1;
 		else if (code < 0x800) bytes += 2;
 		else if (code >= 0xd800 && code <= 0xdbff && index + 1 < text.length) {
@@ -56,15 +64,20 @@ export function admitRestoreText(text: string, checkBudget: () => void): boolean
 	let quoted = false;
 	let escaped = false;
 	for (let index = 0; index < text.length; index += 1) {
+		let code: number;
 		if ((index & (RESTORE_CHUNK_BYTES - 1)) === 0) {
 			checkBudget();
-			const end = Math.min(text.length, index + RESTORE_CHUNK_BYTES);
-			if (!escaped && !/["\\[\]{}]/.test(text.slice(index, end))) {
-				index = end - 1;
-				continue;
-			}
-		}
-		const code = text.charCodeAt(index);
+			if (!escaped) {
+				const end = Math.min(text.length, index + RESTORE_CHUNK_BYTES);
+				const match = /["\\[\]{}]/.exec(text.slice(index, end));
+				if (!match) {
+					index = end - 1;
+					continue;
+				}
+				index += match.index;
+				code = match[0].charCodeAt(0);
+			} else code = text.charCodeAt(index);
+		} else code = text.charCodeAt(index);
 		if (quoted) {
 			if (escaped) escaped = false;
 			else if (code === 92) escaped = true;
@@ -138,19 +151,20 @@ export function inspectRestoreShape(
 		// spans can skip per-character grammar checks. Never skip a key.
 		let scanAt = cursor + 256;
 		while (cursor < text.length) {
+			let c: number;
 			if (!key && cursor >= scanAt && cursor < nextBudget) {
 				const end = Math.min(nextBudget, text.length);
 				// biome-ignore lint/suspicious/noControlCharactersInRegex: JSON strings cannot contain raw control characters.
-				const special = text.slice(cursor, end).search(/["\\\x00-\x1f]/);
-				if (special < 0) {
+				const special = /["\\\x00-\x1f]/.exec(text.slice(cursor, end));
+				if (!special) {
 					cursor = end;
 					checkpoint();
 					continue;
 				}
-				cursor += special;
+				cursor += special.index + 1;
+				c = special[0].charCodeAt(0);
 				scanAt = cursor + 256;
-			}
-			let c = text.charCodeAt(cursor++);
+			} else c = text.charCodeAt(cursor++);
 			checkpoint();
 			if (c === 34) return length <= 64 ? name : "";
 			if (c < 32) return syntax();
