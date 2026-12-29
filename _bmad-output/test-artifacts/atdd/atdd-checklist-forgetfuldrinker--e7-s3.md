@@ -1,3 +1,16 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e7-s3
+storyId: '7.3'
+storyKey: !!str forgetfuldrinker--e7-s3
+ticketRef: 7.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e7-s3.md
+workflowType: testarch-atdd
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-7-3-change-folder-plain-file-format.md
+resolvedSources: []
+---
 # Story 7.3 ATDD checklist — Change Folder & Plain-File Format (red-phase scaffolds; interleave contract)
 
 **Task:** TEA ATDD red-phase scaffolds BEFORE DEV (story Tasks 1; the interleave contract epics.md L1310). **Worktree:** `/workspace/.worktrees/agent-7-3-change-folder-plain-file-format-20260921` · **branch** `agent/7-3-change-folder-plain-file-format-20260921` · **observed HEAD** `6446f3f3c154baa490118513d8ab2d1da98c4220` (frozen; zero tracked production edits — all writes are test-side scaffolds + evidence). **Binding inputs (hash-verified at execution):** story spec `_bmad-output/implementation-artifacts/7-3-change-folder-plain-file-format.md` @ `b8422997…` · test brief `_bmad-output/test-artifacts/test-design/test-design-story-7-3.md` @ `9ff04b36…` · readiness map `_bmad-output/implementation-artifacts/7-3-readiness-map.json` @ `f587b98d…`. **Environment:** Linux 060-dev container, node v24.18.0, pnpm 10.

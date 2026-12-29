@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s6
+storyId: '2.6'
+storyKey: !!str forgetfuldrinker--e2-s6
+ticketRef: 2.6 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s6.md
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-08-29'
 workflowType: 'testarch-atdd'
-storyId: '2.6'
-storyKey: '2-6-performance-budgets-e2e-harness'
-storyFile: '_bmad-output/implementation-artifacts/2-6-performance-budgets-e2e-harness.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-2-6-performance-budgets-e2e-harness.md'
 generatedTestFiles:
   - 'packages/test-utils/src/public-surface.test.ts (A1 census)'
   - 'packages/test-utils/src/catalog-fixture.test.ts (G1/G2 + G2-purity closure scan)'
@@ -23,6 +27,22 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design/test-design-story-2-6.md (@ ef47c8a — SOLE authority for arm details; §B–§I pin-downs + Coverage Plan + Execution Order interleave M → B → A/H/G/S → F)'
   - '_bmad-output/implementation-artifacts/2-6-performance-budgets-e2e-harness.md (§Test-design inputs four P0 families + D-26-1…D-26-7 + standing obligation C-2/R-001 + verified environment facts)'
   - '_bmad-output/planning-artifacts/implementation-loop-manual.md §3 step-4 rule cell, §3A clauses 2–4, no-false-green #1–#3, probe hygiene, §4.5 noreply'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-2-6-performance-budgets-e2e-harness.md
+  storyId: '2.6'
+  storyKey: 2-6-performance-budgets-e2e-harness
+  storyFile: _bmad-output/implementation-artifacts/2-6-performance-budgets-e2e-harness.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-2-6-performance-budgets-e2e-harness.md
+resolvedSources:
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-6.md (@ ef47c8a — SOLE authority for arm details; §B–§I pin-downs + Coverage Plan + Execution Order interleave M → B → A/H/G/S → F)
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-6.md
+  status: resolved
+- original: _bmad-output/implementation-artifacts/2-6-performance-budgets-e2e-harness.md (§Test-design inputs four P0 families + D-26-1…D-26-7 + standing obligation C-2/R-001 + verified environment facts)
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-performance-budgets-e2e-harness-plan.md
+  status: resolved
+- original: '_bmad-output/planning-artifacts/implementation-loop-manual.md §3 step-4 rule cell, §3A clauses 2–4, no-false-green #1–#3, probe hygiene, §4.5 noreply'
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # ATDD Checklist — Epic 2, Story 2.6: Performance Budgets & E2E Harness (loop step 4)

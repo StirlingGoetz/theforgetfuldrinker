@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s3
+storyId: '3.3'
+storyKey: !!str forgetfuldrinker--e3-s3
+ticketRef: 3.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-3-3.md
+resolvedSources: []
+---
 # Automation expansion — Story 3.3 (Expression Capture with Own-Catalog Autocomplete), loop step 7
 
 **Session:** bmad-tea (Murat) via `bmad-testarch-automate` — fresh isolated session; NON-INTERACTIVE.

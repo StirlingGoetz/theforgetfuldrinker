@@ -1,7 +1,20 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s6
 storyId: '2.6'
+storyKey: !!str forgetfuldrinker--e2-s6
+ticketRef: 2.6 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+targetType: story
+targetId: '2.6'
+targetLabel: 'Story 2.6: Performance Budgets & E2E Harness'
+workflowType: testarch-trace
 date: '2026-08-30'
 gate: CONCERNS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-2-6.md
+  storyId: '2.6'
+resolvedSources: []
 ---
 
 # Traceability & Quality Gate — Story 2.6: Performance Budgets & E2E Harness

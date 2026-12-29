@@ -1,3 +1,16 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s7
+storyId: '4.7'
+storyKey: !!str forgetfuldrinker--e4-s7
+ticketRef: 4.7 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s7.md
+workflowType: testarch-atdd
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-4-7-edit-entry-full-editability-type-re-key.md
+resolvedSources: []
+---
 # Story 4.7 ATDD checklist + executed RED receipt
 
 Story: 4-7-edit-entry-full-editability-type-re-key (Edit Entry — Full Editability & Type Re-Key)

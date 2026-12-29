@@ -1,9 +1,22 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s2
+storyId: '1.2'
+storyKey: !!str forgetfuldrinker--e1-s2
+ticketRef: 1.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+targetType: story
+targetId: '1.2'
+targetLabel: 'Story 1.2: Monorepo Skeleton & Hygiene Gates'
+workflowType: testarch-trace
 story: '1.2'
-storyKey: '1-2-monorepo-skeleton-hygiene-gates'
 date: '2026-08-11'
 phase: 'loop §3 step 9 (trace)'
 gateDecision: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-1-2.md
+  storyKey: 1-2-monorepo-skeleton-hygiene-gates
+resolvedSources: []
 ---
 
 # Traceability Matrix & Quality Gate — Story 1.2

@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s2
+storyId: '4.2'
+storyKey: !!str forgetfuldrinker--e4-s2
+ticketRef: 4.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s2.md
+workflowStatus: completed
 workflowType: testarch-atdd
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: step-05-validate-and-complete
 lastSaved: '2026-09-14'
-storyId: '4.2'
-storyKey: '4-2-live-local-search'
-storyFile: '_bmad-output/implementation-artifacts/4-2-live-local-search.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-4-2-live-local-search.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/catalog-search.atdd.test.ts'
   - 'apps/mobile/src/data/catalog-read.atdd.test.ts'
@@ -18,6 +22,31 @@ inputDocuments:
   - 'apps/mobile/src/data/catalog-read.ts'
   - 'apps/mobile/app/(tabs)/catalog.tsx'
   - 'apps/mobile/src/strings/en.ts'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-4-2-live-local-search.md
+  storyId: '4.2'
+  storyKey: 4-2-live-local-search
+  storyFile: _bmad-output/implementation-artifacts/4-2-live-local-search.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-4-2-live-local-search.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/4-2-live-local-search.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-live-local-search-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-4-2-live-local-search.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-4-2-live-local-search.md
+  status: resolved
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
+- original: apps/mobile/src/data/catalog-read.ts
+  current: apps/mobile/src/data/catalog-read.ts
+  status: resolved
+- original: apps/mobile/app/(tabs)/catalog.tsx
+  current: apps/mobile/app/(tabs)/catalog.tsx
+  status: resolved
+- original: apps/mobile/src/strings/en.ts
+  current: apps/mobile/src/strings/en.ts
+  status: resolved
 ---
 
 # ATDD Checklist — Story 4.2: Live Local Search

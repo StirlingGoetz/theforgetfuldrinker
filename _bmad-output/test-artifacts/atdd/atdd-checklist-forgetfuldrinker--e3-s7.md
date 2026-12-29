@@ -1,11 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s7
+storyId: '3.7'
+storyKey: !!str forgetfuldrinker--e3-s7
+ticketRef: 3.7 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s7.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-09-06'
-storyId: '3.7'
-storyKey: '3-7-derived-entry-naming'
-storyFile: '_bmad-output/implementation-artifacts/3-7-derived-entry-naming.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md'
 candidateHead: 'f1250ad96f55e42aef011528fbdf99f970e0bc64'
 sourceTestHead: 'a3661230366a10936b7b8273d92c78d53916a71b'
 storySpecSha256: 'c0bc2b23f4fce88f7b7a7e06d9399a162187f69ffcc95d71fc09957c7266233c'
@@ -20,10 +25,38 @@ inputDocuments:
   - '_bmad/tea/config.yaml'
   - '_bmad-output/implementation-artifacts/3-7-derived-entry-naming.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-3-7.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/data-factories.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/component-tdd.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/test-quality.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/test-healing-patterns.md'
+  - &citation3 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/data-factories.md'
+  - &citation4 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/component-tdd.md'
+  - &citation5 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/test-quality.md'
+  - &citation6 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/test-healing-patterns.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md
+  storyId: '3.7'
+  storyKey: 3-7-derived-entry-naming
+  storyFile: _bmad-output/implementation-artifacts/3-7-derived-entry-naming.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md
+resolvedSources:
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
+- original: _bmad-output/implementation-artifacts/3-7-derived-entry-naming.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-derived-entry-naming-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-7.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-7.md
+  status: resolved
+- original: *citation3
+  current: .agents/skills/bmod-tea/knowledge/data-factories.md
+  status: resolved
+- original: *citation4
+  current: .agents/skills/bmod-tea/knowledge/component-tdd.md
+  status: resolved
+- original: *citation5
+  current: .agents/skills/bmod-tea/knowledge/test-quality.md
+  status: resolved
+- original: *citation6
+  current: .agents/skills/bmod-tea/knowledge/test-healing-patterns.md
+  status: resolved
 ---
 # ATDD Checklist — Story 3.7 Derived Entry Naming
 

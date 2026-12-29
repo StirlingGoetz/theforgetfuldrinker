@@ -1,9 +1,22 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s1
+storyId: '1.1'
+storyKey: !!str forgetfuldrinker--e1-s1
+ticketRef: 1.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+targetType: story
+targetId: '1.1'
+targetLabel: 'Story 1.1: Repository Initialization & Secret/PII Hygiene Gates'
+workflowType: testarch-trace
 story: '1.1'
-storyKey: '1-1-repository-initialization-secret-pii-hygiene-gates'
 date: '2026-08-10'
 phase: 'loop §3 step 9 (trace)'
 gateDecision: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-1-1.md
+  storyKey: 1-1-repository-initialization-secret-pii-hygiene-gates
+resolvedSources: []
 ---
 
 # Traceability Matrix & Quality Gate — Story 1.1

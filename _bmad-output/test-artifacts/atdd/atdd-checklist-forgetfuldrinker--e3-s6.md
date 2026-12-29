@@ -1,11 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s6
+storyId: '3.6'
+storyKey: !!str forgetfuldrinker--e3-s6
+ticketRef: 3.6 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s6.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: step-05-validate-and-complete
 lastSaved: '2026-09-06'
-storyId: '3.6'
-storyKey: 3-6-unset-by-default-intensity-sliders
-storyFile: _bmad-output/implementation-artifacts/3-6-unset-by-default-intensity-sliders.md
-atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-6-unset-by-default-intensity-sliders.md
 sourceHead: 683dae363b9f204a7ca5e21b017ec808cdd93d3e
 status: red-confirmed
 inputDocuments:
@@ -17,6 +22,22 @@ generatedTestFiles:
   - apps/mobile/app/log/intensity-sliders.render.test.tsx
   - apps/mobile/src/log/intensity-state.test.ts
   - apps/mobile/src/data/intensity-projection.atdd.test.ts
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-3-6-unset-by-default-intensity-sliders.md
+  storyId: '3.6'
+  storyKey: 3-6-unset-by-default-intensity-sliders
+  storyFile: _bmad-output/implementation-artifacts/3-6-unset-by-default-intensity-sliders.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-6-unset-by-default-intensity-sliders.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/3-6-unset-by-default-intensity-sliders.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-unset-by-default-intensity-sliders-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-6-unset-by-default-intensity-sliders.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-6-unset-by-default-intensity-sliders.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-3.md
+  current: _bmad-output/test-artifacts/test-design-epic-3.md
+  status: resolved
 ---
 # Story 3.6 ATDD handoff
 

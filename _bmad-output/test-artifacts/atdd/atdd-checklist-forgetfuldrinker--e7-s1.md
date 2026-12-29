@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e7-s1
+storyId: '7.1'
+storyKey: !!str forgetfuldrinker--e7-s1
+ticketRef: 7.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e7-s1.md
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-04-generate-tests', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-09-20'
 workflowType: 'testarch-atdd'
-storyId: '7.1'
-storyKey: '7-1-backup-engine-one-time-setup'
-storyFile: '_bmad-output/implementation-artifacts/7-1-backup-engine-one-time-setup.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-7-1-backup-engine-one-time-setup.md'
 storyId_note: 'story-delta adapter run (run key story-7-1): the brief test-design-story-7-1.md is the binding generation spec; the interactive strategy/generation steps were resolved from its ATDD handoff + the dispatch assignment, not re-derived'
 generatedTestFiles:
   - 'apps/mobile/src/services/backup/round-trip.test.ts'
@@ -18,6 +22,22 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design-story-7-1.md @ 3afa1c76f0fdbb103c89b3ebec7dc0731d2a25ace8bad4867e56115e0b7f7f21 (the binding brief; sha re-verified at receipt time)'
   - '_bmad-output/implementation-artifacts/7-1-backup-engine-one-time-setup.md @ 36c427427b777ab5fad59c02ed9cbb0dcb110947cd9a8ac6ac4a5f9ac534a94b (the story spec incl. the COMMITTED T-Q1…T-Q7 table)'
   - 'design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/5.1-settings-data.md (frozen copy bytes L250–262, re-verified against the render literals)'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-7-1-backup-engine-one-time-setup.md
+  storyId: '7.1'
+  storyKey: 7-1-backup-engine-one-time-setup
+  storyFile: _bmad-output/implementation-artifacts/7-1-backup-engine-one-time-setup.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-7-1-backup-engine-one-time-setup.md
+resolvedSources:
+- original: _bmad-output/test-artifacts/test-design-story-7-1.md @ 3afa1c76f0fdbb103c89b3ebec7dc0731d2a25ace8bad4867e56115e0b7f7f21 (the binding brief; sha re-verified at receipt time)
+  current: _bmad-output/test-artifacts/test-design/test-design-story-7-1.md
+  status: resolved
+- original: _bmad-output/implementation-artifacts/7-1-backup-engine-one-time-setup.md @ 36c427427b777ab5fad59c02ed9cbb0dcb110947cd9a8ac6ac4a5f9ac534a94b (the story spec incl. the COMMITTED T-Q1…T-Q7 table)
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/tickets/story-backup-engine-one-time-setup-plan.md
+  status: resolved
+- original: design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/5.1-settings-data.md (frozen copy bytes L250–262, re-verified against the render literals)
+  current: design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/5.1-settings-data.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 7.1: Backup Engine & One-Time Setup (RED scaffolds)

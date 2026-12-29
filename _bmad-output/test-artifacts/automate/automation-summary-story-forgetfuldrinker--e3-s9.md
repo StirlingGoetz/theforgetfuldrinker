@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s9
+storyId: '3.9'
+storyKey: !!str forgetfuldrinker--e3-s9
+ticketRef: 3.9 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-summary-3-9-verdict-as-save-write-failure-handling.md
+resolvedSources: []
+---
 # Story 3.9 — Initial Bounded Automation-Expansion Summary (Verdict-as-Save & Write-Failure Handling)
 
 - Head audited: `a19d1aca86d454ac4d28cac50b24537360fda1fe` (story 3.9 in review)

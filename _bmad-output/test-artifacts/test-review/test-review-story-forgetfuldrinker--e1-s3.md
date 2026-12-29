@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s3
+storyId: '1.3'
+storyKey: !!str forgetfuldrinker--e1-s3
+ticketRef: 1.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+workflowType: testarch-test-review
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-reviews/test-review-story-1-3.md
+resolvedSources: []
+---
 # Test Quality Review — Story 1.3: Devcontainer Toolchain Persistence & Secret Management
 
 **Date:** 2026-08-11 · **Scope:** the 5 new test scripts + updated `test-git-auth-bridge.sh` + new gate `check-no-secrets.sh` · **Reviewer:** TEA review lane (loop §3 step 6)

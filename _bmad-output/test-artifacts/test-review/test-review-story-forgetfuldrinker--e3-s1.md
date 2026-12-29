@@ -1,10 +1,15 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s1
+storyId: '3.1'
+storyKey: !!str forgetfuldrinker--e3-s1
+ticketRef: 3.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+workflowStatus: completed
 workflowType: 'testarch-test-review'
 stepsCompleted: ['step-01-load-context', 'step-02-discover-tests', 'step-03f-aggregate-scores', 'step-04-generate-report']
 lastStep: 'step-04-generate-report'
 lastSaved: '2026-09-01'
-storyId: '3.1'
-storyKey: '3-1-log-flow-shell-type-cascade-entries-table'
 inputDocuments:
   - '_bmad/tea/config.yaml'
   - '_bmad-output/implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md'
@@ -19,6 +24,50 @@ inputDocuments:
   - 'apps/mobile/src/data/migrations/0001_left_jasper_sitwell.sql'
   - 'apps/mobile/src/strings/en.ts'
   - 'packages/ui-native/src/components/chip-group.tsx'
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-reviews/test-review-story-3-1.md
+  storyId: '3.1'
+  storyKey: 3-1-log-flow-shell-type-cascade-entries-table
+resolvedSources:
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
+- original: _bmad-output/implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-log-flow-shell-type-cascade-entries-table-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-1.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-1.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s1.md
+  status: resolved
+- original: _bmad-output/test-artifacts/automation-summary.md
+  current: _bmad-output/test-artifacts/automate/automation-summary-story-forgetfuldrinker--e3-s1.md
+  status: resolved
+- original: apps/mobile/app/log/new.tsx
+  current: apps/mobile/app/log/new.tsx
+  status: resolved
+- original: apps/mobile/src/data/origin-options.ts
+  current: apps/mobile/src/data/origin-options.ts
+  status: resolved
+- original: apps/mobile/src/data/schema.ts
+  current: apps/mobile/src/data/schema.ts
+  status: resolved
+- original: apps/mobile/src/data/migrations/chain.ts
+  current: apps/mobile/src/data/migrations/chain.ts
+  status: resolved
+- original: apps/mobile/src/data/migrations/migrations.js
+  current: apps/mobile/src/data/migrations/migrations.js
+  status: resolved
+- original: apps/mobile/src/data/migrations/0001_left_jasper_sitwell.sql
+  current: apps/mobile/src/data/migrations/0001_left_jasper_sitwell.sql
+  status: resolved
+- original: apps/mobile/src/strings/en.ts
+  current: apps/mobile/src/strings/en.ts
+  status: resolved
+- original: packages/ui-native/src/components/chip-group.tsx
+  current: packages/ui-native/src/components/chip-group.tsx
+  status: resolved
 ---
 
 # Test Quality Review: Story 3.1 remediation rerun 9

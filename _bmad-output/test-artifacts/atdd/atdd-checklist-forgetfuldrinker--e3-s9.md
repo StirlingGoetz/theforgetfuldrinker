@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s9
+storyId: '3.9'
+storyKey: !!str forgetfuldrinker--e3-s9
+ticketRef: 3.9 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s9.md
+workflowStatus: in-progress
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-red-execution', 'step-05-handoff']
 lastStep: 'step-05-handoff'
 lastSaved: '2026-09-07'
 workflowType: 'testarch-atdd'
-storyId: '3.9'
-storyKey: '3-9-verdict-as-save-write-failure-handling'
-storyFile: '_bmad-output/implementation-artifacts/3-9-verdict-as-save-write-failure-handling.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-9-verdict-as-save-write-failure-handling.md'
 sourceHead: 'eb1a7ea'
 status: 'in-progress'
 inputDocuments:
@@ -23,6 +27,28 @@ generatedTestFiles:
   - packages/ui-native/src/components/verdict-selector.tsx
   - packages/ui-native/src/components/verdict-selector.render.test.tsx
   - packages/ui-native/src/index.ts
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-3-9-verdict-as-save-write-failure-handling.md
+  storyId: '3.9'
+  storyKey: 3-9-verdict-as-save-write-failure-handling
+  storyFile: _bmad-output/implementation-artifacts/3-9-verdict-as-save-write-failure-handling.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-9-verdict-as-save-write-failure-handling.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/3-9-verdict-as-save-write-failure-handling.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-verdict-as-save-write-failure-handling-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-9-verdict-as-save-write-failure-handling.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-9-verdict-as-save-write-failure-handling.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-3.md
+  current: _bmad-output/test-artifacts/test-design-epic-3.md
+  status: resolved
+- original: AGENTS.md
+  current: AGENTS.md
+  status: resolved
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
 ---
 
 # Story 3.9 ATDD handoff

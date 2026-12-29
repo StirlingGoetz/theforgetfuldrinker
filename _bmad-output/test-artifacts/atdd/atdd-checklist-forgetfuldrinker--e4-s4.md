@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s4
+storyId: '4.4'
+storyKey: !!str forgetfuldrinker--e4-s4
+ticketRef: 4.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s4.md
+workflowStatus: completed
 workflowType: testarch-atdd
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: step-05-validate-and-complete
 lastSaved: '2026-09-15'
-storyId: '4.4'
-storyKey: '4-4-query-state-continuity-catalog-states'
-storyFile: '_bmad-output/implementation-artifacts/4-4-query-state-continuity-catalog-states.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-4-4-query-state-continuity-catalog-states.md'
 generatedTestFiles:
   - 'apps/mobile/app/(tabs)/catalog.render.test.tsx'
   - 'apps/mobile/src/data/catalog-read.atdd.test.ts'
@@ -24,6 +28,52 @@ inputDocuments:
   - 'packages/domain/src/errors.ts'
   - 'packages/ui-native/src/components/quiet-error.tsx'
   - '_bmad-output/test-artifacts/atdd-checklist-4-3-verdict-filter.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-4-4-query-state-continuity-catalog-states.md
+  storyId: '4.4'
+  storyKey: 4-4-query-state-continuity-catalog-states
+  storyFile: _bmad-output/implementation-artifacts/4-4-query-state-continuity-catalog-states.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-4-4-query-state-continuity-catalog-states.md
+resolvedSources:
+- original: _bmad-output/test-artifacts/test-design/test-design-story-4-4-query-state-continuity-catalog-states.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-4-4-query-state-continuity-catalog-states.md
+  status: resolved
+- original: _bmad-output/implementation-artifacts/4-4-query-state-continuity-catalog-states.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-query-state-continuity-catalog-states-plan.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/epics.md
+  current: _bmad-output/initiative-forgetfuldrinker/archive-v6/epics.md
+  status: resolved
+- original: AGENTS.md
+  current: AGENTS.md
+  status: resolved
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
+- original: apps/mobile/app/(tabs)/catalog.tsx
+  current: apps/mobile/app/(tabs)/catalog.tsx
+  status: resolved
+- original: apps/mobile/src/strings/en.ts
+  current: apps/mobile/src/strings/en.ts
+  status: resolved
+- original: apps/mobile/src/data/catalog-read.ts
+  current: apps/mobile/src/data/catalog-read.ts
+  status: resolved
+- original: apps/mobile/src/data/catalog-search.ts
+  current: apps/mobile/src/data/catalog-search.ts
+  status: resolved
+- original: apps/mobile/src/__mocks__/expo-router.ts
+  current: apps/mobile/src/__mocks__/expo-router.ts
+  status: resolved
+- original: packages/domain/src/errors.ts
+  current: packages/domain/src/errors.ts
+  status: resolved
+- original: packages/ui-native/src/components/quiet-error.tsx
+  current: packages/ui-native/src/components/quiet-error.tsx
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-4-3-verdict-filter.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s3.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 4.4: Query-State Continuity & Catalog States

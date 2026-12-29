@@ -1,8 +1,11 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s2
+storyId: '2.2'
+storyKey: !!str forgetfuldrinker--e2-s2
+ticketRef: 2.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
 workflowType: 'testarch-automate'
-storyId: '2-2'
-storyKey: '2-2-quiet-error-externalized-copy-infrastructure'
-storyFile: '_bmad-output/implementation-artifacts/2-2-quiet-error-externalized-copy-infrastructure.md'
 date: '2026-08-16'
 author: 'Murat (TEA, loop step 6a — fresh worktree session)'
 inputDocuments:
@@ -10,6 +13,24 @@ inputDocuments:
   - '_bmad-output/test-artifacts/atdd-checklist-2-2-quiet-error-externalized-copy-infrastructure.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-2-2.md'
   - '_bmad-output/planning-artifacts/implementation-loop-manual.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-2-2.md
+  storyId: 2-2
+  storyKey: 2-2-quiet-error-externalized-copy-infrastructure
+  storyFile: _bmad-output/implementation-artifacts/2-2-quiet-error-externalized-copy-infrastructure.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/2-2-quiet-error-externalized-copy-infrastructure.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-quiet-error-externalized-copy-infrastructure-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-2-2-quiet-error-externalized-copy-infrastructure.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s2.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-2.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-2.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/implementation-loop-manual.md
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # Automation Expansion — Story 2.2: Quiet Error & Externalized-Copy Infrastructure (loop step 6a)

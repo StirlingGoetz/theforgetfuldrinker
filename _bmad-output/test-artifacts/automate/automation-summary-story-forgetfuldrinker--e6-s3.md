@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e6-s3
+storyId: '6.3'
+storyKey: !!str forgetfuldrinker--e6-s3
+ticketRef: 6.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-6-3-preview-is-the-promise.md
+resolvedSources: []
+---
 # Automation expansion — Story 6.3 (Preview-Is-the-Promise), loop step: initial automation pass
 
 **Session:** bmad-testarch-automate analytical core — fresh isolated leaf task; NON-INTERACTIVE; route (frozen): executor opencode, model `synthetic/hf:zai-org/GLM-5.3-Flash`, effort null; provider usage/turn metrics: null (unavailable); wall time: null (not exposed to the agent).

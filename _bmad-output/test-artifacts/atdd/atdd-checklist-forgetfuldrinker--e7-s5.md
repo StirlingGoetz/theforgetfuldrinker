@@ -1,3 +1,16 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e7-s5
+storyId: '7.5'
+storyKey: !!str forgetfuldrinker--e7-s5
+ticketRef: 7.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e7-s5.md
+workflowType: testarch-atdd
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-7-5-restore-validate-before-touch-confirm-before-replace.md
+resolvedSources: []
+---
 # Story 7.5 ATDD checklist — Restore: Validate-Before-Touch, Confirm-Before-Replace (red-phase scaffolds; interleave contract)
 
 **Task:** TEA ATDD red-phase scaffolds BEFORE DEV (the brief's binding interleave contract, `test-design-story-7-5.md` §ATDD handoff L194–210). **Worktree:** `/workspace/.worktrees/agent-7-5-restore-validate-before-touch-confirm-before-replace-20260921` · **branch** `agent/7-5-restore-validate-before-touch-confirm-before-replace-20260921` · **observed HEAD** `1eaa046b2512d1ddba126d859589c8d99dab657c` (frozen; zero tracked production edits — all writes are test-side scaffolds + evidence). **Binding inputs (sha256-verified at execution and re-verified after the writes):** test brief `_bmad-output/test-artifacts/test-design/test-design-story-7-5.md` @ `428ce03f…` · transition table `_bmad-output/implementation-artifacts/7-5-transition-table.json` @ `7ec63756…` · readiness map `_bmad-output/implementation-artifacts/7-5-readiness-map.json` @ `1344e85b…`. **Environment:** Linux 060-dev container, node v24.18.0, pnpm 11.15.0 (worktree dependencies materialized `--frozen-lockfile` before execution).

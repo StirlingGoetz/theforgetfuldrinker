@@ -1,14 +1,26 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s5
+storyId: '3.5'
+storyKey: !!str forgetfuldrinker--e3-s5
+ticketRef: 3.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s5.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: [step-01-preflight-and-context, step-02-generation-mode, step-03-test-strategy, step-04-generate-tests, step-04c-aggregate, step-05-validate-and-complete]
 lastStep: step-05-validate-and-complete
 lastSaved: '2026-09-05'
-storyId: '3.5'
-storyKey: 3-5-closed-lexicon-flavor-tagging
-storyFile: _bmad-output/implementation-artifacts/3-5-closed-lexicon-flavor-tagging.md
-atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-5-closed-lexicon-flavor-tagging.md
 generatedTestFiles: [apps/mobile/app/log/flavor-tagging.render.test.tsx]
 sourceHead: 9d6081fd8bbfe65fa05d45fcb617ce292e39d884
 status: behavioral-red-confirmed
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-3-5-closed-lexicon-flavor-tagging.md
+  storyId: '3.5'
+  storyKey: 3-5-closed-lexicon-flavor-tagging
+  storyFile: _bmad-output/implementation-artifacts/3-5-closed-lexicon-flavor-tagging.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-5-closed-lexicon-flavor-tagging.md
+resolvedSources: []
 ---
 # Story 3.5 ATDD
 

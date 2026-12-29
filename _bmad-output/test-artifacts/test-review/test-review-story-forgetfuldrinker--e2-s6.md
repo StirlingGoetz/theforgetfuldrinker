@@ -1,9 +1,18 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s6
+storyId: '2.6'
+storyKey: !!str forgetfuldrinker--e2-s6
+ticketRef: 2.6 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
 lastSaved: '2026-08-29'
 workflowType: 'testarch-test-review'
-storyId: '2.6'
-storyKey: '2-6-performance-budgets-e2e-harness'
 reviewHead: '4043439e417f1e8f38865bbf792acb94b380e302'
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-reviews/test-review-story-2-6.md
+  storyId: '2.6'
+  storyKey: 2-6-performance-budgets-e2e-harness
+resolvedSources: []
 ---
 
 # Test Quality Review: Story 2.6 test corpus (loop step 6b — fresh session, distinct from 6a)

@@ -1,9 +1,22 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s4
+storyId: '1.4'
+storyKey: !!str forgetfuldrinker--e1-s4
+ticketRef: 1.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+targetType: story
+targetId: '1.4'
+targetLabel: 'Story 1.4: CI/CD & Release Machinery'
+workflowType: testarch-trace
 story: '1.4'
-storyKey: '1-4-ci-cd-release-machinery'
 date: '2026-08-12'
 phase: 'loop §3 steps 9-10 (trace + close)'
 gateDecision: PASS — merge integration held open by an external GitHub Actions execution block (escalated to Stirling 2026-08-12; evidence + decision options in the story file); two mandatory post-merge verification items (AA-2) remain scheduled
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-1-4.md
+  storyKey: 1-4-ci-cd-release-machinery
+resolvedSources: []
 ---
 
 # Traceability Matrix & Quality Gate — Story 1.4

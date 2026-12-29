@@ -1,4 +1,11 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s7
+storyId: '3.7'
+storyKey: !!str forgetfuldrinker--e3-s7
+ticketRef: 3.7 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+workflowType: testarch-automate
 lastSaved: '2026-09-06'
 story: 3-7-derived-entry-naming
 step: 10
@@ -12,6 +19,18 @@ inputDocuments:
   - _bmad-output/implementation-artifacts/3-7-derived-entry-naming.md
   - _bmad-output/test-artifacts/test-design/test-design-story-3-7.md
   - _bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-summary-3-7-derived-entry-naming.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/3-7-derived-entry-naming.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-derived-entry-naming-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-7.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-7.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-3-7-derived-entry-naming.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s7.md
+  status: resolved
 ---
 # Story 3.7 remediation wave 7 automation summary
 

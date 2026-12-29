@@ -1,4 +1,11 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s6
+storyId: '3.6'
+storyKey: !!str forgetfuldrinker--e3-s6
+ticketRef: 3.6 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+workflowType: testarch-automate
 story: 3-6-unset-by-default-intensity-sliders
 step: 7
 status: completed-with-inherited-external-limitation
@@ -10,6 +17,21 @@ inputDocuments:
   - _bmad-output/test-artifacts/test-design/test-design-story-3-6-unset-by-default-intensity-sliders.md
   - _bmad-output/test-artifacts/atdd-checklist-3-6-unset-by-default-intensity-sliders.md
   - _bmad-output/test-artifacts/verification-story-3-6-implementation.md
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-summary-3-6-unset-by-default-intensity-sliders.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/3-6-unset-by-default-intensity-sliders.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-unset-by-default-intensity-sliders-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-6-unset-by-default-intensity-sliders.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-6-unset-by-default-intensity-sliders.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-3-6-unset-by-default-intensity-sliders.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s6.md
+  status: resolved
+- original: _bmad-output/test-artifacts/verification-story-3-6-implementation.md
+  current: _bmad-output/test-artifacts/verification-story-3-6-implementation.md
+  status: resolved
 ---
 # Story 3.6 initial automation pass
 

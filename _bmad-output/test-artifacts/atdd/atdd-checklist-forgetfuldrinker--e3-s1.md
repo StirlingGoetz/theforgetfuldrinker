@@ -1,11 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s1
+storyId: '3.1'
+storyKey: !!str forgetfuldrinker--e3-s1
+ticketRef: 3.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s1.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-09-01'
-storyId: '3.1'
-storyKey: '3-1-log-flow-shell-type-cascade-entries-table'
-storyFile: '_bmad-output/implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/origin-options.atdd.test.ts'
   - 'apps/mobile/src/data/entries-migration.atdd.test.ts'
@@ -16,12 +21,46 @@ inputDocuments:
   - '_bmad/tea/config.yaml'
   - '_bmad-output/implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-3-1.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/data-factories.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/component-tdd.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/test-quality.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/test-healing-patterns.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/mobile-test-strategy.md'
-  - '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/evidence-integrity.md'
+  - &citation3 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/data-factories.md'
+  - &citation4 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/component-tdd.md'
+  - &citation5 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/test-quality.md'
+  - &citation6 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/test-healing-patterns.md'
+  - &citation7 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/mobile-test-strategy.md'
+  - &citation8 '/workspace/.agents/skills/bmad-testarch-atdd/resources/knowledge/evidence-integrity.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md
+  storyId: '3.1'
+  storyKey: 3-1-log-flow-shell-type-cascade-entries-table
+  storyFile: _bmad-output/implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md
+resolvedSources:
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
+- original: _bmad-output/implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-log-flow-shell-type-cascade-entries-table-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-1.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-1.md
+  status: resolved
+- original: *citation3
+  current: .agents/skills/bmod-tea/knowledge/data-factories.md
+  status: resolved
+- original: *citation4
+  current: .agents/skills/bmod-tea/knowledge/component-tdd.md
+  status: resolved
+- original: *citation5
+  current: .agents/skills/bmod-tea/knowledge/test-quality.md
+  status: resolved
+- original: *citation6
+  current: .agents/skills/bmod-tea/knowledge/test-healing-patterns.md
+  status: resolved
+- original: *citation7
+  current: .agents/skills/bmod-tea/knowledge/mobile-test-strategy.md
+  status: resolved
+- original: *citation8
+  current: .agents/skills/bmod-tea/knowledge/evidence-integrity.md
+  status: resolved
 ---
 
 # ATDD Checklist: Story 3.1 — Log Flow Shell, Type Cascade & Entries Table

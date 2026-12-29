@@ -1,4 +1,11 @@
 ---
+runScope: story
+runKey: story-backlog--story-8-102-bounded-restore-admission
+storyId: story-8-102-bounded-restore-admission.md
+storyKey: !!str backlog--story-8-102-bounded-restore-admission
+ticketRef: story-8-102-bounded-restore-admission.md @ _bmad-output/backlog
+storyFile: _bmad-output/backlog/story-8-102-bounded-restore-admission.md
+workflowType: testarch-automate
 story: '8.102'
 request: app-security-remediation-20261119-r2
 phase: implementation
@@ -8,6 +15,9 @@ worker: 01a1f53d-93a0-7de1-a3c9-471831f8f464
 sourceHead: 73c9a614a6c71a176711d8b923f793849056e32a
 stepsCompleted: [preflight-and-context, identify-targets, generate-tests, aggregate, validate-and-summarize]
 status: findings
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-summary-8.102.md
+resolvedSources: []
 ---
 
 # Story 8.102 initial automation pass

@@ -1,11 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s1
+storyId: '2.1'
+storyKey: !!str forgetfuldrinker--e2-s1
+ticketRef: 2.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s1.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-08-15'
-storyId: '2.1'
-storyKey: '2-1-design-tokens-design-system-chrome-components'
-storyFile: '_bmad-output/implementation-artifacts/2-1-design-tokens-design-system-chrome-components.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-2-1-design-tokens-design-system-chrome-components.md'
 generatedTestFiles:
   - packages/design-tokens/src/tokens.test.ts
   - packages/design-tokens/src/contrast.test.ts
@@ -25,6 +30,13 @@ generatedTestFiles:
   - packages/ui-native/src/components/drill-in-header.render.test.tsx
   - packages/ui-native/src/components/action-bar.render.test.tsx
   - packages/ui-native/src/components/section-label.render.test.tsx
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-2-1-design-tokens-design-system-chrome-components.md
+  storyId: '2.1'
+  storyKey: 2-1-design-tokens-design-system-chrome-components
+  storyFile: _bmad-output/implementation-artifacts/2-1-design-tokens-design-system-chrome-components.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-2-1-design-tokens-design-system-chrome-components.md
+resolvedSources: []
 ---
 
 # ATDD Checklist — Story 2.1 (loop §3 step 4; interleave contract)

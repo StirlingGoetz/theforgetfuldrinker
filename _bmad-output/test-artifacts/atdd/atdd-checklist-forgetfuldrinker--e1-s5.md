@@ -1,9 +1,20 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s5
 storyId: '1.5'
+storyKey: !!str forgetfuldrinker--e1-s5
+ticketRef: 1.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e1-s5.md
+workflowType: testarch-atdd
 epic: 'Epic 1 — Build & Tooling'
 date: '2026-08-14'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md'
 implementationStatus: red-phase-scaffolds-recorded
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md
+  storyId: '1.5'
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-1-5-security-posture-completion-alex-validation-gate.md
+resolvedSources: []
 ---
 
 # ATDD Checklist — Story 1.5: Security Posture Completion & Alex Validation Gate

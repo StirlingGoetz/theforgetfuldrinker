@@ -1,7 +1,20 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s5
 storyId: '1.5'
+storyKey: !!str forgetfuldrinker--e1-s5
+ticketRef: 1.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+targetType: story
+targetId: '1.5'
+targetLabel: 'Story 1.5: Security Posture Completion & Alex Validation Gate'
+workflowType: testarch-trace
 date: '2026-08-14'
 gate: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-1-5.md
+  storyId: '1.5'
+resolvedSources: []
 ---
 
 # Traceability & Quality Gate — Story 1.5: Security Posture Completion & Alex Validation Gate

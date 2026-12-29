@@ -1,17 +1,42 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s5
+storyId: '2.5'
+storyKey: !!str forgetfuldrinker--e2-s5
+ticketRef: 2.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+workflowStatus: completed
 workflowType: 'testarch-test-review'
 stepsCompleted: ['step-01-load-context', 'step-02-discover-tests', 'step-03-quality-evaluation', 'step-03f-aggregate-scores', 'step-04-generate-report']
 lastStep: 'step-04-generate-report'
 lastSaved: '2026-08-26'
-storyId: '2-5'
-storyKey: '2-5-bundled-data-artifacts'
-storyFile: '_bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md'
 inputDocuments:
   - '_bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md (ACs + D-25 decisions + loop record + rulings ledger)'
   - '_bmad-output/test-artifacts/test-design/test-design-story-2-5.md (§A levels · §B–§I pin-downs · R-register · Coverage Plan priorities)'
   - '_bmad-output/test-artifacts/atdd-checklist-2-5-bundled-data-artifacts.md (arm inventory + red evidence + deviation register #1–#7)'
   - '_bmad-output/test-artifacts/automation-expansion-story-2-5.md (6a expansion + completion pass incl. negative controls)'
   - '_bmad-output/planning-artifacts/implementation-loop-manual.md §3 step-6b rule cell, any-step remediation rule, §3A clauses 2–4, no-false-green #1–#3, probe hygiene'
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-reviews/test-review-story-2-5.md
+  storyId: 2-5
+  storyKey: 2-5-bundled-data-artifacts
+  storyFile: _bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md (ACs + D-25 decisions + loop record + rulings ledger)
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-bundled-data-artifacts-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-5.md (§A levels · §B–§I pin-downs · R-register · Coverage Plan priorities)
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-5.md
+  status: resolved
+- original: '_bmad-output/test-artifacts/atdd-checklist-2-5-bundled-data-artifacts.md (arm inventory + red evidence + deviation register #1–#7)'
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s5.md
+  status: resolved
+- original: _bmad-output/test-artifacts/automation-expansion-story-2-5.md (6a expansion + completion pass incl. negative controls)
+  current: _bmad-output/test-artifacts/automate/automation-summary-story-forgetfuldrinker--e2-s5.md
+  status: resolved
+- original: '_bmad-output/planning-artifacts/implementation-loop-manual.md §3 step-6b rule cell, any-step remediation rule, §3A clauses 2–4, no-false-green #1–#3, probe hygiene'
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # Test Quality Review: Story 2.5 test corpus (loop step 6b — fresh session, distinct from 6a)

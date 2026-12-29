@@ -1,7 +1,17 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s5
 storyId: '1.5'
+storyKey: !!str forgetfuldrinker--e1-s5
+ticketRef: 1.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+workflowType: testarch-test-review
 date: '2026-08-14'
 reviewer: 'TEA test-review (executed by Kilo per manual loop §3 step 6)'
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-reviews/test-review-story-1-5.md
+  storyId: '1.5'
+resolvedSources: []
 ---
 
 # Test Review — Story 1.5: Security Posture Completion & Alex Validation Gate

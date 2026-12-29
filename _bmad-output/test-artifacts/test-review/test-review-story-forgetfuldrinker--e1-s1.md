@@ -1,11 +1,21 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s1
+storyId: '1.1'
+storyKey: !!str forgetfuldrinker--e1-s1
+ticketRef: 1.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+workflowType: testarch-test-review
 reviewType: test-quality
 story: '1.1'
-storyKey: '1-1-repository-initialization-secret-pii-hygiene-gates'
 date: '2026-08-10'
 reviewer: 'Kilo (TEA test review, manual loop §3 step 6)'
 scope: 'scripts/tests/ — 8 gate scripts'
 verdict: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-reviews/test-review-story-1-1.md
+  storyKey: 1-1-repository-initialization-secret-pii-hygiene-gates
+resolvedSources: []
 ---
 
 # Test Review — Story 1.1 Gate Suite

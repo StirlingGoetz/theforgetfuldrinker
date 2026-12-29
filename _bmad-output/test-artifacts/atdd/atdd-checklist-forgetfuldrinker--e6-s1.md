@@ -1,12 +1,15 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e6-s1
+storyId: '6.1'
+storyKey: !!str forgetfuldrinker--e6-s1
+ticketRef: 6.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e6-s1.md
 stepsCompleted: ['step-04-generate-tests']
 lastStep: 'step-04-generate-tests'
 lastSaved: '2026-09-19'
 workflowType: 'testarch-atdd'
-storyId: '6.1'
-storyKey: '6-1-share-entry-point-three-targets'
-storyFile: '_bmad-output/implementation-artifacts/6-1-share-entry-point-three-targets.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-6-1-share-entry-point-three-targets.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/share-decisions.atdd.test.ts'
   - 'apps/mobile/src/data/share-decisions-sqlite.atdd.test.ts'
@@ -17,6 +20,25 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design/test-design-story-6-1-share-entry-point-three-targets.md'
   - '_bmad-output/test-artifacts/test-design-epic-6.md'
   - 'AGENTS.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-6-1-share-entry-point-three-targets.md
+  storyId: '6.1'
+  storyKey: 6-1-share-entry-point-three-targets
+  storyFile: _bmad-output/implementation-artifacts/6-1-share-entry-point-three-targets.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-6-1-share-entry-point-three-targets.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/6-1-share-entry-point-three-targets.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on/tickets/story-share-entry-point-three-targets-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-6-1-share-entry-point-three-targets.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-6-1-share-entry-point-three-targets.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-6.md
+  current: _bmad-output/test-artifacts/test-design-epic-6.md
+  status: resolved
+- original: AGENTS.md
+  current: AGENTS.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 6.1: Share Entry Point & Three Targets (RED phase)

@@ -1,7 +1,20 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s4
 storyId: '2.4'
+storyKey: !!str forgetfuldrinker--e2-s4
+ticketRef: 2.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+targetType: story
+targetId: '2.4'
+targetLabel: 'Story 2.4: App Shell — Navigation, Launch Routing & Cold-Open'
+workflowType: testarch-trace
 date: '2026-08-20'
 gate: CONCERNS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-2-4.md
+  storyId: '2.4'
+resolvedSources: []
 ---
 
 # Traceability & Quality Gate — Story 2.4: App Shell — Navigation, Launch Routing & Cold-Open

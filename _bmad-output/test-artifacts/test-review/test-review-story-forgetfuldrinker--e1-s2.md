@@ -1,11 +1,21 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s2
+storyId: '1.2'
+storyKey: !!str forgetfuldrinker--e1-s2
+ticketRef: 1.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+workflowType: testarch-test-review
 reviewType: test-quality
 story: '1.2'
-storyKey: '1-2-monorepo-skeleton-hygiene-gates'
 date: '2026-08-11'
 reviewer: 'Kilo (TEA test review, manual loop §3 step 6)'
 scope: 'scripts/tests/ — 10 Story-1.2 scripts + shared lib + fixture trees'
 verdict: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-reviews/test-review-story-1-2.md
+  storyKey: 1-2-monorepo-skeleton-hygiene-gates
+resolvedSources: []
 ---
 
 # Test Review — Story 1.2 Gate Suite

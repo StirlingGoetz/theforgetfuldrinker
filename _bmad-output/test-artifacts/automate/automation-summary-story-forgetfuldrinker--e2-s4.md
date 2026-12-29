@@ -1,8 +1,11 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s4
+storyId: '2.4'
+storyKey: !!str forgetfuldrinker--e2-s4
+ticketRef: 2.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
 workflowType: 'testarch-automate'
-storyId: '2-4'
-storyKey: '2-4-app-shell-navigation-launch-routing-cold-open'
-storyFile: '_bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md'
 date: '2026-08-19'
 author: 'Murat (TEA, loop step 6a — fresh worktree sessions; the window-end round 4 + terminal battery executed in the 2nd fresh session)'
 inputDocuments:
@@ -10,6 +13,24 @@ inputDocuments:
   - '_bmad-output/test-artifacts/atdd-checklist-2-4-app-shell-navigation-launch-routing-cold-open.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-2-4.md'
   - '_bmad-output/planning-artifacts/implementation-loop-manual.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-2-4.md
+  storyId: 2-4
+  storyKey: 2-4-app-shell-navigation-launch-routing-cold-open
+  storyFile: _bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-app-shell-navigation-launch-routing-cold-open-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-2-4-app-shell-navigation-launch-routing-cold-open.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s4.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-4.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-4.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/implementation-loop-manual.md
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # Automation Expansion — Story 2.4: App Shell: Navigation, Launch Routing & Cold-Open (loop step 6a)

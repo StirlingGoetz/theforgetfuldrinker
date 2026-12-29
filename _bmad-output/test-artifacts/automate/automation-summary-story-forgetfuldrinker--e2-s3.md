@@ -1,8 +1,11 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s3
+storyId: '2.3'
+storyKey: !!str forgetfuldrinker--e2-s3
+ticketRef: 2.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
 workflowType: 'testarch-automate'
-storyId: '2-3'
-storyKey: '2-3-encrypted-local-store-ota-safe-schema'
-storyFile: '_bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md'
 date: '2026-08-17'
 author: 'Murat (TEA, loop step 6a — fresh worktree session)'
 inputDocuments:
@@ -10,6 +13,24 @@ inputDocuments:
   - '_bmad-output/test-artifacts/atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-2-3.md'
   - '_bmad-output/planning-artifacts/implementation-loop-manual.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-2-3.md
+  storyId: 2-3
+  storyKey: 2-3-encrypted-local-store-ota-safe-schema
+  storyFile: _bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-encrypted-local-store-ota-safe-schema-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s3.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-3.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-3.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/implementation-loop-manual.md
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # Automation Expansion — Story 2.3: Encrypted Local Store & OTA-Safe Schema (loop step 6a)

@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e7-s4
+storyId: '7.4'
+storyKey: !!str forgetfuldrinker--e7-s4
+ticketRef: 7.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-7-4-manual-export.md
+resolvedSources: []
+---
 # Automation expansion — Story 7.4 (Manual Export), loop step 7
 
 **Session:** fresh isolated leaf via `bmad-testarch-automate` — NON-INTERACTIVE; bounded initial pass (the ONE automation pass per story).

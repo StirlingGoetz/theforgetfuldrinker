@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e7-s6
+storyId: '7.6'
+storyKey: !!str forgetfuldrinker--e7-s6
+ticketRef: 7.6 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e7-s6.md
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-04-generate-tests', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-09-23'
 workflowType: 'testarch-atdd'
-storyId: '7.6'
-storyKey: '7-6-exhaustive-settings-page'
-storyFile: '_bmad-output/implementation-artifacts/7-6-exhaustive-settings-page.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-7-6-exhaustive-settings-page.md'
 storyId_note: 'story-delta adapter run (run key story-7-6): the brief test-design/test-design-story-7-6.md is the binding generation spec; the interactive strategy/generation steps were resolved from its ATDD handoff + the dispatch assignment, not re-derived'
 generatedTestFiles:
   - 'apps/mobile/src/data/backup-relative-date-announcement.test.ts (NEW; the co-located plain-Node suite beside backup-relative-date.ts — the assigned location)'
@@ -16,6 +20,22 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design/test-design-story-7-6.md @ e0f14afbe77b4d6ed004101fa89d3ccaccb0eeb3b71897c905a1e9cf6911e7d1 (the binding generation brief; sha verified before execution and re-verified after the writes)'
   - '_bmad-output/implementation-artifacts/7-6-exhaustive-settings-page.md @ 6febae00cfa2372f5df0c4f458060ebee57c69c68227850859fbece813e772d9 (the story spec; Tasks 1–5 + Dev Notes consumed; Status ready-for-dev — byte-untouched)'
   - 'design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/5.1-settings-data.md (the frozen byte authorities L184–188/L202/L211/L233–234/L246–262/L290/L295) + Sketches/5.1-settings-data-ascii-v1.md L37/L43 (the ABOUT caps label + the feedback link — the copy-table-gap disposition)'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-7-6-exhaustive-settings-page.md
+  storyId: '7.6'
+  storyKey: 7-6-exhaustive-settings-page
+  storyFile: _bmad-output/implementation-artifacts/7-6-exhaustive-settings-page.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-7-6-exhaustive-settings-page.md
+resolvedSources:
+- original: _bmad-output/test-artifacts/test-design/test-design-story-7-6.md @ e0f14afbe77b4d6ed004101fa89d3ccaccb0eeb3b71897c905a1e9cf6911e7d1 (the binding generation brief; sha verified before execution and re-verified after the writes)
+  current: _bmad-output/test-artifacts/test-design/test-design-story-7-6.md
+  status: resolved
+- original: _bmad-output/implementation-artifacts/7-6-exhaustive-settings-page.md @ 6febae00cfa2372f5df0c4f458060ebee57c69c68227850859fbece813e772d9 (the story spec; Tasks 1–5 + Dev Notes consumed; Status ready-for-dev — byte-untouched)
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/tickets/story-exhaustive-settings-page-plan.md
+  status: resolved
+- original: design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/5.1-settings-data.md (the frozen byte authorities L184–188/L202/L211/L233–234/L246–262/L290/L295) + Sketches/5.1-settings-data-ascii-v1.md L37/L43 (the ABOUT caps label + the feedback link — the copy-table-gap disposition)
+  current: design-artifacts/C-UX-Scenarios/05-cole-protects-the-record/5.1-settings-data/5.1-settings-data.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 7.6: Exhaustive Settings Page (RED scaffolds; the story-delta adapter)

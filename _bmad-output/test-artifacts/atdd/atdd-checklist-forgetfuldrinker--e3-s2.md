@@ -1,11 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s2
+storyId: '3.2'
+storyKey: !!str forgetfuldrinker--e3-s2
+ticketRef: 3.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s2.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-09-02'
-storyId: '3.2'
-storyKey: '3-2-distillery-picker-from-bundled-data'
-storyFile: '_bmad-output/implementation-artifacts/3-2-distillery-picker-from-bundled-data.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-2-distillery-picker-from-bundled-data.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/distillery-options.atdd.test.ts'
   - 'apps/mobile/src/data/entry-distillery-read.atdd.test.ts'
@@ -15,6 +20,22 @@ inputDocuments:
   - '_bmad-output/implementation-artifacts/3-2-distillery-picker-from-bundled-data.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-3-2.md'
   - '_bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-3-2-distillery-picker-from-bundled-data.md
+  storyId: '3.2'
+  storyKey: 3-2-distillery-picker-from-bundled-data
+  storyFile: _bmad-output/implementation-artifacts/3-2-distillery-picker-from-bundled-data.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-2-distillery-picker-from-bundled-data.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/3-2-distillery-picker-from-bundled-data.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-distillery-picker-from-bundled-data-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-2.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-2.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s1.md
+  status: resolved
 ---
 
 # ATDD Checklist: Story 3.2 — Distillery Picker from Bundled Data

@@ -1,3 +1,16 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s3
+storyId: '1.3'
+storyKey: !!str forgetfuldrinker--e1-s3
+ticketRef: 1.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e1-s3.md
+workflowType: testarch-atdd
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-1-3-devcontainer-toolchain-persistence-secret-management.md
+resolvedSources: []
+---
 # ATDD Checklist — Story 1.3: Devcontainer Toolchain Persistence & Secret Management
 
 **Date:** 2026-08-11 · **Phase:** RED (pre-implementation, loop §3 step 4) · **Worktree:** agent/E1-S3 @ c214b8c+scaffolds

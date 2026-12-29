@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s8
+storyId: '3.8'
+storyKey: !!str forgetfuldrinker--e3-s8
+ticketRef: 3.8 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-summary-3-8-draft-continuity-discard.md
+resolvedSources: []
+---
 # Story 3.8 — Initial Bounded Automation-Expansion Summary (Draft Continuity & Discard)
 
 - Head audited: `6268091` (story 3.8 in review)

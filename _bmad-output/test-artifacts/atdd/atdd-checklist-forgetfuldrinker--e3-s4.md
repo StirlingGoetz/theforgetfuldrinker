@@ -1,11 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s4
+storyId: '3.4'
+storyKey: !!str forgetfuldrinker--e3-s4
+ticketRef: 3.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s4.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-09-05'
-storyId: '3.4'
-storyKey: '3-4-adaptive-origin-selection'
-storyFile: '_bmad-output/implementation-artifacts/3-4-adaptive-origin-selection.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-4-adaptive-origin-selection.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/origin-preselection.atdd.test.ts'
   - 'apps/mobile/app/log/origin-selection.render.test.tsx'
@@ -14,6 +19,22 @@ inputDocuments:
   - '_bmad-output/implementation-artifacts/3-4-adaptive-origin-selection.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-3-4.md'
   - '_bmad-output/test-artifacts/atdd-checklist-3-3-expression-capture-with-own-catalog-autocomplete.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-3-4-adaptive-origin-selection.md
+  storyId: '3.4'
+  storyKey: 3-4-adaptive-origin-selection
+  storyFile: _bmad-output/implementation-artifacts/3-4-adaptive-origin-selection.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-4-adaptive-origin-selection.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/3-4-adaptive-origin-selection.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-adaptive-origin-selection-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-4.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-4.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-3-3-expression-capture-with-own-catalog-autocomplete.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s3.md
+  status: resolved
 ---
 
 # ATDD Checklist: Story 3.4 — Adaptive Origin Selection

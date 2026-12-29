@@ -1,9 +1,19 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s5
+storyId: '3.5'
+storyKey: !!str forgetfuldrinker--e3-s5
+ticketRef: 3.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+workflowType: testarch-automate
 step: 11
 status: complete-zero-gap
 sourceHead: b5288af59953cacc4a967030c95cee0345ea6aca
 skill: bmad-testarch-automate
 specialistTags: [accessibility]
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-story-3-5.md
+resolvedSources: []
 ---
 # Story 3.5 automation receipt
 

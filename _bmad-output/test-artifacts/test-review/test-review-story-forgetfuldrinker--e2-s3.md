@@ -1,17 +1,44 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s3
+storyId: '2.3'
+storyKey: !!str forgetfuldrinker--e2-s3
+ticketRef: 2.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+workflowStatus: completed
 workflowType: 'testarch-test-review'
 stepsCompleted: ['step-01-load-context', 'step-02-discover-tests', 'step-03-quality-evaluation', 'step-03f-aggregate-scores', 'step-04-generate-report']
 lastStep: 'step-04-generate-report'
 lastSaved: '2026-08-17'
-storyId: '2-3'
-storyKey: '2-3-encrypted-local-store-ota-safe-schema'
-storyFile: '_bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md'
 inputDocuments:
   - '_bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-2-3.md'
   - '_bmad-output/test-artifacts/atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md'
   - '_bmad-output/test-artifacts/automation-expansion-story-2-3.md'
   - '_bmad-output/planning-artifacts/implementation-loop-manual.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-review-story-2-3.md
+  storyId: 2-3
+  storyKey: 2-3-encrypted-local-store-ota-safe-schema
+  storyFile: _bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md
+  citedBy:
+  - scripts/tests/lib/store-key-sweep.mjs
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-encrypted-local-store-ota-safe-schema-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-3.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-3.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s3.md
+  status: resolved
+- original: _bmad-output/test-artifacts/automation-expansion-story-2-3.md
+  current: _bmad-output/test-artifacts/automate/automation-summary-story-forgetfuldrinker--e2-s3.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/implementation-loop-manual.md
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # Test Quality Review: Story 2.3 test corpus (loop step 6b — fresh session, distinct from 6a)
@@ -316,10 +343,10 @@ The story's Test-design inputs mandated: ATDD red-before-DEV (✔ recorded), non
 
 ### Related Artifacts
 
-- **Story File**: [2-3-encrypted-local-store-ota-safe-schema.md](../../implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md)
+- **Story File**: [2-3-encrypted-local-store-ota-safe-schema.md](../../initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-encrypted-local-store-ota-safe-schema-plan.md)
 - **Test Design**: [test-design-story-2-3.md](../test-design/test-design-story-2-3.md) — Risk ≥6 trio R-001/R-002/R-003 mitigations verified live (taxonomy honored; sweep + options pin live; bookkeeping + L3 posture live)
-- **ATDD evidence**: [atdd-checklist-2-3-…](../atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md)
-- **6a expansion + attack list**: [automation-expansion-story-2-3.md](../automation-expansion-story-2-3.md)
+- **ATDD evidence**: [atdd-checklist-2-3-…](../atdd/atdd-checklist-forgetfuldrinker--e2-s3.md)
+- **6a expansion + attack list**: [automation-expansion-story-2-3.md](../automate/automation-summary-story-forgetfuldrinker--e2-s3.md)
 
 ---
 
@@ -327,7 +354,7 @@ The story's Test-design inputs mandated: ATDD red-before-DEV (✔ recorded), non
 
 This review consulted: `test-quality.md` (Definition of Done), `test-levels-framework.md` (L1-preference honored: 17 L1 vs 2 L2 vs 1 L3 script), `data-factories.md` (applicability), `selective-testing.md` (de-dup: 6a suites complement ATDD suites, no overlap), `test-healing-patterns.md`, `timing-debugging.md` (injected clocks), `mobile-test-strategy.md` (L3 device-economics concordance). `selector-resilience.md` + Playwright fragments skipped per stack rules (mobile review; no Playwright surface).
 
-See [tea-index.csv](../../../agents/bmad-tea/resources/tea-index.csv) for the complete base.
+See [tea-index.csv](../../../.agents/skills/bmod-tea/knowledge/tea-index.csv) for the complete base.
 
 ---
 

@@ -1,9 +1,22 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s3
+storyId: '1.3'
+storyKey: !!str forgetfuldrinker--e1-s3
+ticketRef: 1.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+targetType: story
+targetId: '1.3'
+targetLabel: 'Story 1.3: Devcontainer Toolchain Persistence & Secret Management'
+workflowType: testarch-trace
 story: '1.3'
-storyKey: '1-3-devcontainer-toolchain-persistence-secret-management'
 date: '2026-08-12'
 phase: 'loop §3 steps 9-10 (trace + close)'
 gateDecision: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-1-3.md
+  storyKey: 1-3-devcontainer-toolchain-persistence-secret-management
+resolvedSources: []
 ---
 
 # Traceability Matrix & Quality Gate — Story 1.3

@@ -1,7 +1,20 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s3
 storyId: '2.3'
+storyKey: !!str forgetfuldrinker--e2-s3
+ticketRef: 2.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+targetType: story
+targetId: '2.3'
+targetLabel: 'Story 2.3: Encrypted Local Store & OTA-Safe Schema'
+workflowType: testarch-trace
 date: '2026-08-17'
 gate: CONCERNS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-2-3.md
+  storyId: '2.3'
+resolvedSources: []
 ---
 
 # Traceability & Quality Gate — Story 2.3: Encrypted Local Store & OTA-Safe Schema

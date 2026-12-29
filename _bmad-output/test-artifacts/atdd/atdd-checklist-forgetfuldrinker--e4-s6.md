@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s6
+storyId: '4.6'
+storyKey: !!str forgetfuldrinker--e4-s6
+ticketRef: 4.6 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s6.md
+workflowStatus: completed
 workflowType: testarch-atdd
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: step-05-validate-and-complete
 lastSaved: '2026-09-16'
-storyId: '4.6'
-storyKey: '4-6-detail-actions-entry-missing-handling'
-storyFile: '_bmad-output/implementation-artifacts/4-6-detail-actions-entry-missing-handling.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-4-6-detail-actions-entry-missing-handling.md'
 generatedTestFiles:
   - 'apps/mobile/app/entry/[id].render.test.tsx'
   - 'apps/mobile/app/entry/[id]/edit.render.test.tsx'
@@ -31,6 +35,67 @@ inputDocuments:
   - 'packages/ui-native/src/components/quiet-error.tsx'
   - 'packages/ui-native/src/components/drill-in-header.tsx'
   - '_bmad-output/test-artifacts/atdd-checklist-4-5-entry-detail-complete-fresh-read-view.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-4-6-detail-actions-entry-missing-handling.md
+  storyId: '4.6'
+  storyKey: 4-6-detail-actions-entry-missing-handling
+  storyFile: _bmad-output/implementation-artifacts/4-6-detail-actions-entry-missing-handling.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-4-6-detail-actions-entry-missing-handling.md
+resolvedSources:
+- original: _bmad-output/test-artifacts/test-design/test-design-story-4-6-detail-actions-entry-missing-handling.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-4-6-detail-actions-entry-missing-handling.md
+  status: resolved
+- original: _bmad-output/implementation-artifacts/4-6-detail-actions-entry-missing-handling.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-detail-actions-entry-missing-handling-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-4.md
+  current: _bmad-output/test-artifacts/test-design-epic-4.md
+  status: resolved
+- original: AGENTS.md
+  current: AGENTS.md
+  status: resolved
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
+- original: apps/mobile/app/entry/[id].tsx
+  current: apps/mobile/app/entry/[id].tsx
+  status: resolved
+- original: apps/mobile/app/entry/[id].render.test.tsx
+  current: apps/mobile/app/entry/[id].render.test.tsx
+  status: resolved
+- original: apps/mobile/app/settings.tsx
+  current: apps/mobile/app/settings.tsx
+  status: resolved
+- original: apps/mobile/app/settings.render.test.tsx
+  current: apps/mobile/app/settings.render.test.tsx
+  status: resolved
+- original: apps/mobile/src/data/entry-read.ts
+  current: apps/mobile/src/data/entry-read.ts
+  status: resolved
+- original: apps/mobile/src/data/entry-detail-projection.ts
+  current: apps/mobile/src/data/entry-detail-projection.ts
+  status: resolved
+- original: apps/mobile/src/data/entry-detail-fresh-read.atdd.test.ts
+  current: apps/mobile/src/data/entry-detail-fresh-read.atdd.test.ts
+  status: resolved
+- original: apps/mobile/src/strings/en.ts
+  current: apps/mobile/src/strings/en.ts
+  status: resolved
+- original: apps/mobile/src/__mocks__/expo-router.ts
+  current: apps/mobile/src/__mocks__/expo-router.ts
+  status: resolved
+- original: packages/ui-native/src/components/action-bar.tsx
+  current: packages/ui-native/src/components/action-bar.tsx
+  status: resolved
+- original: packages/ui-native/src/components/quiet-error.tsx
+  current: packages/ui-native/src/components/quiet-error.tsx
+  status: resolved
+- original: packages/ui-native/src/components/drill-in-header.tsx
+  current: packages/ui-native/src/components/drill-in-header.tsx
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-4-5-entry-detail-complete-fresh-read-view.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s5.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 4.6: Detail Actions & Entry-Missing Handling

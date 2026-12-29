@@ -1,11 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s3
+storyId: '3.3'
+storyKey: !!str forgetfuldrinker--e3-s3
+ticketRef: 3.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s3.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-09-04'
-storyId: '3.3'
-storyKey: '3-3-expression-capture-with-own-catalog-autocomplete'
-storyFile: '_bmad-output/implementation-artifacts/3-3-expression-capture-with-own-catalog-autocomplete.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-3-expression-capture-with-own-catalog-autocomplete.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/entry-expression-read.atdd.test.ts'
   - 'apps/mobile/app/log/expression-autocomplete.render.test.tsx'
@@ -15,6 +20,25 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design/test-design-story-3-3.md'
   - '_bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md'
   - '_bmad-output/test-artifacts/atdd-checklist-3-2-distillery-picker-from-bundled-data.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-3-3-expression-capture-with-own-catalog-autocomplete.md
+  storyId: '3.3'
+  storyKey: 3-3-expression-capture-with-own-catalog-autocomplete
+  storyFile: _bmad-output/implementation-artifacts/3-3-expression-capture-with-own-catalog-autocomplete.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-3-expression-capture-with-own-catalog-autocomplete.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/3-3-expression-capture-with-own-catalog-autocomplete.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-expression-capture-with-own-catalog-autocomplete-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-3.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-3.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s1.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-3-2-distillery-picker-from-bundled-data.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s2.md
+  status: resolved
 ---
 
 # ATDD Checklist: Story 3.3 — Expression Capture with Own-Catalog Autocomplete

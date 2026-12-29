@@ -1,12 +1,15 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s4
+storyId: '2.4'
+storyKey: !!str forgetfuldrinker--e2-s4
+ticketRef: 2.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s4.md
 stepsCompleted: ['step-c-01', 'step-c-02', 'red-phase-scaffolds', 'red-execution-evidence', 'recovery-repair']
 lastStep: 'recovery-repair'
 lastSaved: '2026-08-19'
 workflowType: 'testarch-atdd'
-storyId: '2.4'
-storyKey: '2-4-app-shell-navigation-launch-routing-cold-open'
-storyFile: '/workspace/.worktrees/agent-E2-S4/_bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md'
-atddChecklistPath: '/workspace/.worktrees/agent-E2-S4/_bmad-output/test-artifacts/atdd-checklist-2-4-app-shell-navigation-launch-routing-cold-open.md'
 generatedTestFiles:
   - apps/mobile/src/navigation/launch-decision.test.ts
   - apps/mobile/src/navigation/boot.test.ts
@@ -45,6 +48,25 @@ inputDocuments:
   - _bmad-output/test-artifacts/test-design/test-design-story-2-4.md
   - _bmad-output/planning-artifacts/implementation-loop-manual.md
   - docs/ci-cd.md
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-2-4-app-shell-navigation-launch-routing-cold-open.md
+  storyId: '2.4'
+  storyKey: 2-4-app-shell-navigation-launch-routing-cold-open
+  storyFile: _bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-2-4-app-shell-navigation-launch-routing-cold-open.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-app-shell-navigation-launch-routing-cold-open-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-4.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-4.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/implementation-loop-manual.md
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
+- original: docs/ci-cd.md
+  current: docs/ci-cd.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 2.4: App Shell: Navigation, Launch Routing & Cold-Open

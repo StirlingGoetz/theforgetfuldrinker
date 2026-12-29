@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e7-s3
+storyId: '7.3'
+storyKey: !!str forgetfuldrinker--e7-s3
+ticketRef: 7.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-pass-story-7-3.md
+resolvedSources: []
+---
 # Story 7.3 automation-expansion pass — verdict: NO GENUINE GAP
 
 - Leaf: ses_f38c1f9f9ffemtWbkFZUf9vNNk (primary-medium, route frozen). HEAD at pass: 596c1b03879d3f63e44c49929949c9ae3611bb11 (review HEAD unchanged — zero files changed, zero commits).

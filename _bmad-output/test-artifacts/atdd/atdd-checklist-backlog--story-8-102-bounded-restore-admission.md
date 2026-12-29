@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-backlog--story-8-102-bounded-restore-admission
+storyId: story-8-102-bounded-restore-admission.md
+storyKey: !!str backlog--story-8-102-bounded-restore-admission
+ticketRef: story-8-102-bounded-restore-admission.md @ _bmad-output/backlog
+storyFile: _bmad-output/backlog/story-8-102-bounded-restore-admission.md
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-backlog--story-8-102-bounded-restore-admission.md
+workflowStatus: completed
 stepsCompleted: [step-01-preflight-and-context, step-02-generation-mode, step-03-test-strategy, step-04-generate-tests, step-04c-aggregate]
 lastStep: step-05-validate-and-complete
 lastSaved: '2026-11-19'
 workflowType: testarch-atdd
-storyId: '8.102'
-storyKey: '8.102'
-storyFile: _bmad-output/test-artifacts/test-design/test-design-story-8.102.md
-atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-8.102.md
 generatedTestFiles:
   - apps/mobile/src/services/backup/restore-security.test.ts
   - apps/mobile/src/services/backup/restore-security-resource.test.ts
@@ -18,6 +22,28 @@ inputDocuments:
   - _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/acceptance-test-plan.md
   - _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/ARCHITECTURE-SPINE.md
   - _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/transport-validation-state-table.md
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-8.102.md
+  storyId: '8.102'
+  storyKey: '8.102'
+  storyFile: _bmad-output/test-artifacts/test-design/test-design-story-8.102.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-8.102.md
+resolvedSources:
+- original: _bmad-output/test-artifacts/test-design/test-design-story-8.102.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-8.102.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/SPEC.md
+  current: _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/SPEC.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/acceptance-test-plan.md
+  current: _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/acceptance-test-plan.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/ARCHITECTURE-SPINE.md
+  current: _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/ARCHITECTURE-SPINE.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/transport-validation-state-table.md
+  current: _bmad-output/planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/transport-validation-state-table.md
+  status: resolved
 ---
 
 # Story 8.102 R2 / SEC-01 ATDD authorship checklist
@@ -119,4 +145,4 @@ One skill only: `/workspace/.agents/skills/bmad-testarch-atdd/SKILL.md`. Actual 
 
 ## Approved a+c harness reconciliation
 
-[The bounded resolution](../planning-artifacts/app-security-remediation-20261119/r2-sec01-resolution.md) and its complete125→138 name mapping amend only size/partition selection and exact SDK-double definitions preload before ready/R0/start. Retain51 Node/5 automation and all48 non-resource render cases; amended native resource34 gives82 render, including2 explicit Unicode rollover controls. Original one-byte-B is explicitly FAILED/unqualified, never skipped/waived/PASS; original S1/all-partition timing remains unproven. Retain all P01–06/M01 contracts and every other safety, resource, work, state and fact assertion. New preload/copy/rollover/retention/sentinel oracle plants require exact restoration and focused GREEN; whole V/W/issue observations and independent reviews remain pending, not inferred from passed timing. Parent owns full-host validation after the leaf freeze; no typecheck/native/release assurance follows.
+[The bounded resolution](../../planning-artifacts/app-security-remediation-20261119/r2-sec01-resolution.md) and its complete125→138 name mapping amend only size/partition selection and exact SDK-double definitions preload before ready/R0/start. Retain51 Node/5 automation and all48 non-resource render cases; amended native resource34 gives82 render, including2 explicit Unicode rollover controls. Original one-byte-B is explicitly FAILED/unqualified, never skipped/waived/PASS; original S1/all-partition timing remains unproven. Retain all P01–06/M01 contracts and every other safety, resource, work, state and fact assertion. New preload/copy/rollover/retention/sentinel oracle plants require exact restoration and focused GREEN; whole V/W/issue observations and independent reviews remain pending, not inferred from passed timing. Parent owns full-host validation after the leaf freeze; no typecheck/native/release assurance follows.

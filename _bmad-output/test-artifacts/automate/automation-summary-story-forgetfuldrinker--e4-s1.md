@@ -1,16 +1,38 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s1
+storyId: '4.1'
+storyKey: !!str forgetfuldrinker--e4-s1
+ticketRef: 4.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+workflowType: testarch-automate
 stepsCompleted:
   - remediation-wave-1
   - remediation-wave-2
 lastStep: remediation-wave-2-validation
 lastSaved: '2026-09-08'
-storyId: '4.1'
 sourceHead: eb28ecf12487a03cd0a452f7d57321ff52ada2dc
 inputDocuments:
   - _bmad-output/implementation-artifacts/4-1-activity-ordered-catalog-listing.md
   - _bmad-output/test-artifacts/test-design/test-design-story-4-1-activity-ordered-catalog-listing.md
   - _bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md
-  - /workspace/.worktrees/loop-control/4-1-activity-ordered-catalog-listing-20260908/review-packet.md
+  - &citation3 /workspace/.worktrees/loop-control/4-1-activity-ordered-catalog-listing-20260908/review-packet.md
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-summary-4-1-activity-ordered-catalog-listing.md
+  storyId: '4.1'
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/4-1-activity-ordered-catalog-listing.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-activity-ordered-catalog-listing-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-4-1-activity-ordered-catalog-listing.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-4-1-activity-ordered-catalog-listing.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s1.md
+  status: resolved
+- original: *citation3
+  current: ''
+  status: unresolved
 ---
 
 # Automation Summary — Story 4.1 Remediation Wave 2

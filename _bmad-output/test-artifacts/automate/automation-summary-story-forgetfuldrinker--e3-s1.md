@@ -1,4 +1,12 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s1
+storyId: '3.1'
+storyKey: !!str forgetfuldrinker--e3-s1
+ticketRef: 3.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+workflowType: testarch-automate
+workflowStatus: completed
 stepsCompleted:
   - 'step-01-preflight-and-context'
   - 'step-02-identify-targets'
@@ -7,12 +15,27 @@ stepsCompleted:
   - 'step-04-validate-and-summarize'
 lastStep: 'step-04-validate-and-summarize'
 lastSaved: '2026-09-01'
-storyId: '3.1'
 inputDocuments:
   - '_bmad-output/implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-3-1.md'
   - '_bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md'
   - '_bmad/tea/config.yaml'
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-summary.md
+  storyId: '3.1'
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-log-flow-shell-type-cascade-entries-table-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-1.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-1.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-3-1-log-flow-shell-type-cascade-entries-table.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s1.md
+  status: resolved
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
 ---
 
 # Automation Summary: Story 3.1

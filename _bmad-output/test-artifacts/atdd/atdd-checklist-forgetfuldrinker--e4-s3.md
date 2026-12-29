@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s3
+storyId: '4.3'
+storyKey: !!str forgetfuldrinker--e4-s3
+ticketRef: 4.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s3.md
+workflowStatus: completed
 workflowType: testarch-atdd
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: step-05-validate-and-complete
 lastSaved: '2026-09-14'
-storyId: '4.3'
-storyKey: '4-3-verdict-filter'
-storyFile: '_bmad-output/implementation-artifacts/4-3-verdict-filter.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-4-3-verdict-filter.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/catalog-read.atdd.test.ts'
   - 'apps/mobile/app/(tabs)/catalog.render.test.tsx'
@@ -21,6 +25,43 @@ inputDocuments:
   - 'apps/mobile/src/strings/en.ts'
   - 'packages/ui-native/src/components/verdict-selector.tsx'
   - 'packages/domain/src/verdict.ts'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-4-3-verdict-filter.md
+  storyId: '4.3'
+  storyKey: 4-3-verdict-filter
+  storyFile: _bmad-output/implementation-artifacts/4-3-verdict-filter.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-4-3-verdict-filter.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/4-3-verdict-filter.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-verdict-filter-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-4-3-verdict-filter.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-4-3-verdict-filter.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-4-2-live-local-search.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s2.md
+  status: resolved
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
+- original: apps/mobile/src/data/catalog-read.ts
+  current: apps/mobile/src/data/catalog-read.ts
+  status: resolved
+- original: apps/mobile/src/data/catalog-search.ts
+  current: apps/mobile/src/data/catalog-search.ts
+  status: resolved
+- original: apps/mobile/app/(tabs)/catalog.tsx
+  current: apps/mobile/app/(tabs)/catalog.tsx
+  status: resolved
+- original: apps/mobile/src/strings/en.ts
+  current: apps/mobile/src/strings/en.ts
+  status: resolved
+- original: packages/ui-native/src/components/verdict-selector.tsx
+  current: packages/ui-native/src/components/verdict-selector.tsx
+  status: resolved
+- original: packages/domain/src/verdict.ts
+  current: packages/domain/src/verdict.ts
+  status: resolved
 ---
 
 # ATDD Checklist — Story 4.3: Verdict Filter

@@ -1,7 +1,20 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s5
 storyId: '2.5'
+storyKey: !!str forgetfuldrinker--e2-s5
+ticketRef: 2.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+targetType: story
+targetId: '2.5'
+targetLabel: 'Story 2.5: Bundled Data Artifacts'
+workflowType: testarch-trace
 date: '2026-08-27'
 gate: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-2-5.md
+  storyId: '2.5'
+resolvedSources: []
 ---
 
 # Traceability & Quality Gate — Story 2.5: Bundled Data Artifacts

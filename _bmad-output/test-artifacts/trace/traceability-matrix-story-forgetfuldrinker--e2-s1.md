@@ -1,7 +1,20 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s1
 storyId: '2.1'
+storyKey: !!str forgetfuldrinker--e2-s1
+ticketRef: 2.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+targetType: story
+targetId: '2.1'
+targetLabel: 'Story 2.1: Design Tokens & Design-System Chrome Components'
+workflowType: testarch-trace
 date: '2026-08-15'
 gate: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-2-1.md
+  storyId: '2.1'
+resolvedSources: []
 ---
 
 # Traceability & Quality Gate — Story 2.1: Design Tokens & Design-System Chrome Components

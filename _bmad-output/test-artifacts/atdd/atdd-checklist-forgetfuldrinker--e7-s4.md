@@ -1,3 +1,16 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e7-s4
+storyId: '7.4'
+storyKey: !!str forgetfuldrinker--e7-s4
+ticketRef: 7.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e7-s4.md
+workflowType: testarch-atdd
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-7-4-manual-export.md
+resolvedSources: []
+---
 # Story 7.4 ATDD checklist — Manual Export (red-phase scaffolds; interleave contract)
 
 **Task:** TEA ATDD red-phase scaffolds BEFORE DEV (story Task 1; the interleave contract epics.md L1329). **Worktree:** `/workspace/.worktrees/agent-7-4-manual-export-20260921` · **branch** `agent/7-4-manual-export-20260921` · **observed HEAD** `d813d20983782136f3bce979b1755c5cc7bb2fab` (frozen; zero tracked production edits — all writes are test-side scaffolds + evidence). **Binding inputs (hash-verified at execution):** test brief `_bmad-output/test-artifacts/test-design/test-design-story-7-4.md` @ `1827ddba…` · story spec `_bmad-output/implementation-artifacts/7-4-manual-export.md` @ `08405a17…` · transition table `_bmad-output/implementation-artifacts/7-4-transition-table.json` @ `59081992…` · epic strategy `_bmad-output/test-artifacts/test-design-epic-7.md` @ `f1ec38ce…`. **Environment:** Linux 060-dev container, node v24.18.0.

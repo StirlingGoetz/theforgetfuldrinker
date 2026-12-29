@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s2
+storyId: '4.2'
+storyKey: !!str forgetfuldrinker--e4-s2
+ticketRef: 4.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-4-2-live-local-search.md
+resolvedSources: []
+---
 # Automation expansion — Story 4.2 (Live Local Search), loop step 7
 
 **Session:** bmad-tea (Murat) via `bmad-testarch-automate` — fresh isolated session; NON-INTERACTIVE; effort low (bounded pass).

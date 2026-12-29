@@ -1,15 +1,36 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s5
+storyId: '2.5'
+storyKey: !!str forgetfuldrinker--e2-s5
+ticketRef: 2.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
 workflowType: 'testarch-automate'
-storyId: '2-5'
-storyKey: '2-5-bundled-data-artifacts'
-storyFile: '_bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md'
 date: '2026-08-26'
-author: 'Murat (TEA, loop step 6a — fresh headless session per loop §3A clause 2; distinct from this story's steps 3–4 TEA sessions and the step-5 DEV session)'
+author: 'Murat (TEA, loop step 6a — fresh headless session per loop §3A clause 2; distinct from this story''s steps 3–4 TEA sessions and the step-5 DEV session)'
 inputDocuments:
   - '_bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md (ACs + D-25 decisions + step-5 handoff with the four thin surfaces + loop record)'
   - '_bmad-output/test-artifacts/test-design/test-design-story-2-5.md (§A levels · §C–§I contract pin-downs · R-010 mocked-boot substitution risk · Follow-on Workflows automate line)'
   - '_bmad-output/test-artifacts/atdd-checklist-2-5-bundled-data-artifacts.md (arm inventory + deviation register #1–#7, consumed as-is; NOT modified by this step)'
   - '_bmad-output/planning-artifacts/implementation-loop-manual.md §3 step-6a rule cell + any-step remediation rule, §3A clauses 2–4, no-false-green conventions #1–#3, probe hygiene'
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-2-5.md
+  storyId: 2-5
+  storyKey: 2-5-bundled-data-artifacts
+  storyFile: _bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md (ACs + D-25 decisions + step-5 handoff with the four thin surfaces + loop record)
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-bundled-data-artifacts-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-5.md (§A levels · §C–§I contract pin-downs · R-010 mocked-boot substitution risk · Follow-on Workflows automate line)
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-5.md
+  status: resolved
+- original: '_bmad-output/test-artifacts/atdd-checklist-2-5-bundled-data-artifacts.md (arm inventory + deviation register #1–#7, consumed as-is; NOT modified by this step)'
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s5.md
+  status: resolved
+- original: '_bmad-output/planning-artifacts/implementation-loop-manual.md §3 step-6a rule cell + any-step remediation rule, §3A clauses 2–4, no-false-green conventions #1–#3, probe hygiene'
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # Automation Expansion — Story 2.5: Bundled Data Artifacts (loop step 6a)

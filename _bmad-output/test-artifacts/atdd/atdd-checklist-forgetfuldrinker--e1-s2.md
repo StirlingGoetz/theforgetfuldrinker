@@ -1,11 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s2
+storyId: '1.2'
+storyKey: !!str forgetfuldrinker--e1-s2
+ticketRef: 1.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e1-s2.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-08-11'
-storyId: '1.2'
-storyKey: '1-2-monorepo-skeleton-hygiene-gates'
-storyFile: '_bmad-output/implementation-artifacts/1-2-monorepo-skeleton-hygiene-gates.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-1-2-monorepo-skeleton-hygiene-gates.md'
 generatedTestFiles:
   - scripts/tests/lib/expect.sh
   - scripts/tests/test-skeleton-shape.sh
@@ -16,6 +21,13 @@ generatedTestFiles:
   - scripts/tests/test-purity.sh
   - scripts/tests/test-consistency.sh
   - scripts/tests/test-mobile-scaffold.sh
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-1-2-monorepo-skeleton-hygiene-gates.md
+  storyId: '1.2'
+  storyKey: 1-2-monorepo-skeleton-hygiene-gates
+  storyFile: _bmad-output/implementation-artifacts/1-2-monorepo-skeleton-hygiene-gates.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-1-2-monorepo-skeleton-hygiene-gates.md
+resolvedSources: []
 ---
 
 # ATDD Checklist — Story 1.2 (E1 no-skip ATDD rule, loop §3 step 4)

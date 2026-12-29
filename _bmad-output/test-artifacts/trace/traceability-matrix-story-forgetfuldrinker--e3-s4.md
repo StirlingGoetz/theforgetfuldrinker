@@ -1,7 +1,20 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s4
 storyId: '3.4'
+storyKey: !!str forgetfuldrinker--e3-s4
+ticketRef: 3.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+targetType: story
+targetId: '3.4'
+targetLabel: 'Story 3.4: Adaptive Origin Selection'
+workflowType: testarch-trace
 date: '2026-09-05'
 gate: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-3-4.md
+  storyId: '3.4'
+resolvedSources: []
 ---
 
 # Traceability & Quality Gate — Story 3.4: Adaptive Origin Selection

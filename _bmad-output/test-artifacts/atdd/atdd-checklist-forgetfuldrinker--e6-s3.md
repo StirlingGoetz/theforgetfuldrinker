@@ -1,12 +1,15 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e6-s3
+storyId: '6.3'
+storyKey: !!str forgetfuldrinker--e6-s3
+ticketRef: 6.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e6-s3.md
 stepsCompleted: ['step-04-generate-tests']
 lastStep: 'step-04-generate-tests'
 lastSaved: '2026-09-20'
 workflowType: 'testarch-atdd'
-storyId: '6.3'
-storyKey: '6-3-preview-is-the-promise'
-storyFile: '_bmad-output/implementation-artifacts/6-3-preview-is-the-promise.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-6-3-preview-is-the-promise.md'
 generatedTestFiles:
   - 'apps/mobile/app/entry/[id]/share.render.test.tsx'
   - 'apps/mobile/src/strings/content.test.ts'
@@ -15,6 +18,25 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design/test-design-story-6-3-preview-is-the-promise.md'
   - '_bmad-output/test-artifacts/test-design-epic-6.md'
   - 'AGENTS.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-6-3-preview-is-the-promise.md
+  storyId: '6.3'
+  storyKey: 6-3-preview-is-the-promise
+  storyFile: _bmad-output/implementation-artifacts/6-3-preview-is-the-promise.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-6-3-preview-is-the-promise.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/6-3-preview-is-the-promise.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on/tickets/story-preview-is-the-promise-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-6-3-preview-is-the-promise.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-6-3-preview-is-the-promise.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-6.md
+  current: _bmad-output/test-artifacts/test-design-epic-6.md
+  status: resolved
+- original: AGENTS.md
+  current: AGENTS.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 6.3: Preview-Is-the-Promise (RED phase)

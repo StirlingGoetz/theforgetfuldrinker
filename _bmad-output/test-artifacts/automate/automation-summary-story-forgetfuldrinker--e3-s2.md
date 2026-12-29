@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s2
+storyId: '3.2'
+storyKey: !!str forgetfuldrinker--e3-s2
+ticketRef: 3.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-3-2.md
+resolvedSources: []
+---
 # Automation expansion — Story 3.2 (Distillery Picker from Bundled Data), loop step 7
 
 **Session:** bmad-tea (Murat) via `bmad-testarch-automate` — fresh isolated session; NON-INTERACTIVE.

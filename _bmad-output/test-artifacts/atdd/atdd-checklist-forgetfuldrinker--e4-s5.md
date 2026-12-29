@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s5
+storyId: '4.5'
+storyKey: !!str forgetfuldrinker--e4-s5
+ticketRef: 4.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s5.md
+workflowStatus: completed
 workflowType: testarch-atdd
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: step-05-validate-and-complete
 lastSaved: '2026-09-16'
-storyId: '4.5'
-storyKey: '4-5-entry-detail-complete-fresh-read-view'
-storyFile: '_bmad-output/implementation-artifacts/4-5-entry-detail-complete-fresh-read-view.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-4-5-entry-detail-complete-fresh-read-view.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/entry-detail-projection.atdd.test.ts'
   - 'apps/mobile/src/data/entry-detail-fresh-read.atdd.test.ts'
@@ -25,6 +29,52 @@ inputDocuments:
   - 'apps/mobile/src/__mocks__/expo-router.ts'
   - 'apps/mobile/src/data/entry-save-sqlite.atdd.test.ts'
   - '_bmad-output/test-artifacts/atdd-checklist-4-4-query-state-continuity-catalog-states.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-4-5-entry-detail-complete-fresh-read-view.md
+  storyId: '4.5'
+  storyKey: 4-5-entry-detail-complete-fresh-read-view
+  storyFile: _bmad-output/implementation-artifacts/4-5-entry-detail-complete-fresh-read-view.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-4-5-entry-detail-complete-fresh-read-view.md
+resolvedSources:
+- original: _bmad-output/test-artifacts/test-design/test-design-story-4-5-entry-detail-complete-fresh-read-view.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-4-5-entry-detail-complete-fresh-read-view.md
+  status: resolved
+- original: _bmad-output/implementation-artifacts/4-5-entry-detail-complete-fresh-read-view.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-entry-detail-complete-fresh-read-view-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-4.md
+  current: _bmad-output/test-artifacts/test-design-epic-4.md
+  status: resolved
+- original: AGENTS.md
+  current: AGENTS.md
+  status: resolved
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
+- original: apps/mobile/app/entry/[id].tsx
+  current: apps/mobile/app/entry/[id].tsx
+  status: resolved
+- original: apps/mobile/app/entry/[id].render.test.tsx
+  current: apps/mobile/app/entry/[id].render.test.tsx
+  status: resolved
+- original: apps/mobile/src/data/entry-read.ts
+  current: apps/mobile/src/data/entry-read.ts
+  status: resolved
+- original: apps/mobile/src/data/catalog-read.ts
+  current: apps/mobile/src/data/catalog-read.ts
+  status: resolved
+- original: apps/mobile/src/strings/en.ts
+  current: apps/mobile/src/strings/en.ts
+  status: resolved
+- original: apps/mobile/src/__mocks__/expo-router.ts
+  current: apps/mobile/src/__mocks__/expo-router.ts
+  status: resolved
+- original: apps/mobile/src/data/entry-save-sqlite.atdd.test.ts
+  current: apps/mobile/src/data/entry-save-sqlite.atdd.test.ts
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-4-4-query-state-continuity-catalog-states.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s4.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 4.5: Entry Detail — Complete Fresh Read View

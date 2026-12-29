@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s6
+storyId: '2.6'
+storyKey: !!str forgetfuldrinker--e2-s6
+ticketRef: 2.6 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-2-6.md
+resolvedSources: []
+---
 # Automation expansion — Story 2.6 (Performance Budgets & E2E Harness), loop step 6a
 
 **Session:** bmad-tea (Murat) via `bmad-testarch-automate` — fresh isolated session per §3A clause 2 (distinct from every prior pass on this story; never a resume).

@@ -1,12 +1,15 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s8
+storyId: '4.8'
+storyKey: !!str forgetfuldrinker--e4-s8
+ticketRef: 4.8 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s8.md
 stepsCompleted: ['step-01-preflight-and-context', 'step-04-generate-tests']
 lastStep: 'step-04-generate-tests'
 lastSaved: '2026-09-16'
 workflowType: 'testarch-atdd'
-storyId: '4.8'
-storyKey: '4-8-edit-save-cancel-semantics-failure-interruption-safety'
-storyFile: '_bmad-output/implementation-artifacts/4-8-edit-save-cancel-semantics-failure-interruption-safety.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-4-8-edit-save-cancel-semantics-failure-interruption-safety.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/edit-save-scaffold.ts'
   - 'apps/mobile/src/data/edit-save.atdd.test.ts'
@@ -17,6 +20,25 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design/test-design-story-4-8-edit-save-cancel-semantics-failure-interruption-safety.md'
   - '_bmad-output/test-artifacts/test-design-epic-4.md'
   - 'AGENTS.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-4-8-edit-save-cancel-semantics-failure-interruption-safety.md
+  storyId: '4.8'
+  storyKey: 4-8-edit-save-cancel-semantics-failure-interruption-safety
+  storyFile: _bmad-output/implementation-artifacts/4-8-edit-save-cancel-semantics-failure-interruption-safety.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-4-8-edit-save-cancel-semantics-failure-interruption-safety.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/4-8-edit-save-cancel-semantics-failure-interruption-safety.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-edit-save-cancel-semantics-failure-interruption-safety-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-4-8-edit-save-cancel-semantics-failure-interruption-safety.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-4-8-edit-save-cancel-semantics-failure-interruption-safety.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-4.md
+  current: _bmad-output/test-artifacts/test-design-epic-4.md
+  status: resolved
+- original: AGENTS.md
+  current: AGENTS.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 4.8: Edit Save/Cancel Semantics, Failure & Interruption Safety

@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s3
+storyId: '4.3'
+storyKey: !!str forgetfuldrinker--e4-s3
+ticketRef: 4.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-4-3-verdict-filter.md
+resolvedSources: []
+---
 # Automation expansion — Story 4.3 (Verdict Filter), loop step 7
 
 **Session:** bmad-tea (Murat) via `bmad-testarch-automate` — fresh isolated session; NON-INTERACTIVE; effort low (bounded initial pass).

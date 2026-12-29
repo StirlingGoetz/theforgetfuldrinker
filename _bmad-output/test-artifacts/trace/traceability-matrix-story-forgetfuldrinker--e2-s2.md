@@ -1,7 +1,20 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s2
 storyId: '2.2'
+storyKey: !!str forgetfuldrinker--e2-s2
+ticketRef: 2.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+targetType: story
+targetId: '2.2'
+targetLabel: 'Story 2.2: Quiet Error & Externalized-Copy Infrastructure'
+workflowType: testarch-trace
 date: '2026-08-17'
 gate: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/traceability/traceability-story-2-2.md
+  storyId: '2.2'
+resolvedSources: []
 ---
 
 # Traceability & Quality Gate — Story 2.2: Quiet Error & Externalized-Copy Infrastructure

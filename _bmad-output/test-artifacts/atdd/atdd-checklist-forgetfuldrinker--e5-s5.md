@@ -1,12 +1,15 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e5-s5
+storyId: '5.5'
+storyKey: !!str forgetfuldrinker--e5-s5
+ticketRef: 5.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-palate-proof-of-what-i-love
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e5-s5.md
 stepsCompleted: ['step-01-preflight-and-context', 'step-04-generate-tests']
 lastStep: 'step-04-generate-tests'
 lastSaved: '2026-09-19'
 workflowType: 'testarch-atdd'
-storyId: '5.5'
-storyKey: '5-5-one-time-milestone-suggestion'
-storyFile: '_bmad-output/implementation-artifacts/5-5-one-time-milestone-suggestion.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-5-5-one-time-milestone-suggestion.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/milestone-suggestion.atdd.test.ts'
   - 'apps/mobile/src/data/milestone-suggestion-sqlite.atdd.test.ts'
@@ -19,6 +22,25 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design/test-design-story-5-5-one-time-milestone-suggestion.md'
   - '_bmad-output/test-artifacts/test-design-epic-5.md'
   - 'AGENTS.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-5-5-one-time-milestone-suggestion.md
+  storyId: '5.5'
+  storyKey: 5-5-one-time-milestone-suggestion
+  storyFile: _bmad-output/implementation-artifacts/5-5-one-time-milestone-suggestion.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-5-5-one-time-milestone-suggestion.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/5-5-one-time-milestone-suggestion.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-palate-proof-of-what-i-love/tickets/story-one-time-milestone-suggestion-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-5-5-one-time-milestone-suggestion.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-5-5-one-time-milestone-suggestion.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-5.md
+  current: _bmad-output/test-artifacts/test-design-epic-5.md
+  status: resolved
+- original: AGENTS.md
+  current: AGENTS.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 5.5: One-Time Milestone Suggestion (RED phase)

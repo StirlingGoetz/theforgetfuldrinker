@@ -1,12 +1,15 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e5-s1
+storyId: '5.1'
+storyKey: !!str forgetfuldrinker--e5-s1
+ticketRef: 5.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-palate-proof-of-what-i-love
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e5-s1.md
 stepsCompleted: ['step-01-preflight-and-context', 'step-04-generate-tests']
 lastStep: 'step-04-generate-tests'
 lastSaved: '2026-09-17'
 workflowType: 'testarch-atdd'
-storyId: '5.1'
-storyKey: '5-1-pure-palate-derivation-engine'
-storyFile: '_bmad-output/implementation-artifacts/5-1-pure-palate-derivation-engine.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-5-1-pure-palate-derivation-engine.md'
 generatedTestFiles:
   - 'packages/domain/src/palate.test.ts'
   - 'packages/domain/src/palate-scaffold.ts'
@@ -17,6 +20,25 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design/test-design-story-5-1-pure-palate-derivation-engine.md'
   - '_bmad-output/test-artifacts/test-design-epic-5.md'
   - 'AGENTS.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-5-1-pure-palate-derivation-engine.md
+  storyId: '5.1'
+  storyKey: 5-1-pure-palate-derivation-engine
+  storyFile: _bmad-output/implementation-artifacts/5-1-pure-palate-derivation-engine.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-5-1-pure-palate-derivation-engine.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/5-1-pure-palate-derivation-engine.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-palate-proof-of-what-i-love/tickets/story-pure-palate-derivation-engine-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-5-1-pure-palate-derivation-engine.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-5-1-pure-palate-derivation-engine.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-5.md
+  current: _bmad-output/test-artifacts/test-design-epic-5.md
+  status: resolved
+- original: AGENTS.md
+  current: AGENTS.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 5.1: Pure Palate Derivation Engine

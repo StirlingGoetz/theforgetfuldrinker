@@ -1,11 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s1
+storyId: '1.1'
+storyKey: !!str forgetfuldrinker--e1-s1
+ticketRef: 1.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e1-s1.md
+workflowType: testarch-atdd
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-08-10'
-storyId: '1.1'
-storyKey: '1-1-repository-initialization-secret-pii-hygiene-gates'
-storyFile: '_bmad-output/implementation-artifacts/1-1-repository-initialization-secret-pii-hygiene-gates.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-1-1-repository-initialization-secret-pii-hygiene-gates.md'
 generatedTestFiles:
   - scripts/tests/test-precommit-secret-gate.sh
   - scripts/tests/test-precommit-pii-gate.sh
@@ -13,6 +18,13 @@ generatedTestFiles:
   - scripts/tests/test-repo-config.sh
   - scripts/tests/test-git-auth-bridge.sh
   - scripts/tests/test-history-hygiene.sh
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-1-1-repository-initialization-secret-pii-hygiene-gates.md
+  storyId: '1.1'
+  storyKey: 1-1-repository-initialization-secret-pii-hygiene-gates
+  storyFile: _bmad-output/implementation-artifacts/1-1-repository-initialization-secret-pii-hygiene-gates.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-1-1-repository-initialization-secret-pii-hygiene-gates.md
+resolvedSources: []
 ---
 
 # ATDD Checklist — Story 1.1 (E1 no-skip ATDD rule, loop §3 step 4)

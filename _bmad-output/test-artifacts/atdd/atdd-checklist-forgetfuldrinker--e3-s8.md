@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e3-s8
+storyId: '3.8'
+storyKey: !!str forgetfuldrinker--e3-s8
+ticketRef: 3.8 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e3-s8.md
+workflowStatus: in-progress
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-red-execution', 'step-05-handoff']
 lastStep: 'step-05-handoff'
 lastSaved: '2026-09-06'
 workflowType: 'testarch-atdd'
-storyId: '3.8'
-storyKey: '3-8-draft-continuity-discard'
-storyFile: '_bmad-output/implementation-artifacts/3-8-draft-continuity-discard.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-3-8-draft-continuity-discard.md'
 sourceHead: '739945c'
 status: 'in-progress'
 inputDocuments:
@@ -20,6 +24,25 @@ generatedTestFiles:
   - apps/mobile/src/data/draft-discard.atdd.test.ts
   - apps/mobile/app/log/draft-continuity.render.test.tsx
   - apps/mobile/src/data/draft-payload.ts
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-3-8-draft-continuity-discard.md
+  storyId: '3.8'
+  storyKey: 3-8-draft-continuity-discard
+  storyFile: _bmad-output/implementation-artifacts/3-8-draft-continuity-discard.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-3-8-draft-continuity-discard.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/3-8-draft-continuity-discard.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-draft-continuity-discard-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-3-8-draft-continuity-discard.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-3-8-draft-continuity-discard.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design-epic-3.md
+  current: _bmad-output/test-artifacts/test-design-epic-3.md
+  status: resolved
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
 ---
 
 # Story 3.8 ATDD handoff

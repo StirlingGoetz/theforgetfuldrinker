@@ -1,12 +1,15 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s3
+storyId: '2.3'
+storyKey: !!str forgetfuldrinker--e2-s3
+ticketRef: 2.3 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s3.md
 stepsCompleted: ['step-c-01', 'step-c-02', 'red-phase-scaffolds', 'red-execution-evidence']
 lastStep: 'red-execution-evidence'
 lastSaved: '2026-08-17'
 workflowType: 'testarch-atdd'
-storyId: '2.3'
-storyKey: '2-3-encrypted-local-store-ota-safe-schema'
-storyFile: '/workspace/.worktrees/agent-E2-S3/_bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md'
-atddChecklistPath: '/workspace/.worktrees/agent-E2-S3/_bmad-output/test-artifacts/atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md'
 generatedTestFiles:
   - apps/mobile/src/data/wiring-config.test.ts
   - apps/mobile/src/data/wiring-pins-edge.test.ts
@@ -34,6 +37,22 @@ inputDocuments:
   - _bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md
   - _bmad-output/test-artifacts/test-design/test-design-story-2-3.md
   - _bmad-output/planning-artifacts/implementation-loop-manual.md
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md
+  storyId: '2.3'
+  storyKey: 2-3-encrypted-local-store-ota-safe-schema
+  storyFile: _bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-2-3-encrypted-local-store-ota-safe-schema.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-encrypted-local-store-ota-safe-schema-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-3.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-3.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/implementation-loop-manual.md
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 2.3: Encrypted Local Store & OTA-Safe Schema

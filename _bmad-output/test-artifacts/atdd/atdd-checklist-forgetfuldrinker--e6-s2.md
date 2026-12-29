@@ -1,3 +1,16 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e6-s2
+storyId: '6.2'
+storyKey: !!str forgetfuldrinker--e6-s2
+ticketRef: 6.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e6-s2.md
+workflowType: testarch-atdd
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-6-2-locked-payload-composition.md
+resolvedSources: []
+---
 # Story 6.2 ATDD checklist — Locked Payload Composition (DEV closeout record)
 
 Story spec: `_bmad-output/implementation-artifacts/6-2-locked-payload-composition.md` (sha256 at dispatch `894869731fe513fd0cd50b07fff542f52709c4eb5d9b430da68660acde1e26f4`) ·

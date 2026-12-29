@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s4
+storyId: '1.4'
+storyKey: !!str forgetfuldrinker--e1-s4
+ticketRef: 1.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+workflowType: testarch-test-review
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-reviews/test-review-story-1-4.md
+resolvedSources: []
+---
 # Test Quality Review — Story 1.4: CI/CD & Release Machinery
 
 **Date:** 2026-08-12 · **Scope:** the 5 new ATDD/live test scripts + extended `test-no-secret-sweep.sh` + new gates `check-network-ban.sh` + `check-maestro-tripwire.sh` + fixtures · **Reviewer:** TEA review lane (loop §3 step 6)

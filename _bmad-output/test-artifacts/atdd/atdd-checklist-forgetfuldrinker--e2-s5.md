@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s5
+storyId: '2.5'
+storyKey: !!str forgetfuldrinker--e2-s5
+ticketRef: 2.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s5.md
+workflowStatus: completed
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-05-validate-and-complete']
 lastStep: 'step-05-validate-and-complete'
 lastSaved: '2026-08-26'
 workflowType: 'testarch-atdd'
-storyId: '2.5'
-storyKey: '2-5-bundled-data-artifacts'
-storyFile: '_bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-2-5-bundled-data-artifacts.md'
 generatedTestFiles:
   - 'packages/validation/src/taxonomy.test.ts'
   - 'packages/validation/src/retirement-helpers.test.ts'
@@ -16,7 +20,7 @@ generatedTestFiles:
   - 'apps/mobile/src/navigation/boot-taxonomy-extension.test.ts'
   - 'apps/mobile/src/navigation/live-shape-pin.ts'
   - 'apps/mobile/app/_layout.taxonomy-journey.render.test.tsx'
-  - 'scripts/tests/test-check-taxonomy-version.sh' (+ fixtures/check-taxonomy-version/{drift,legit-bump,vacuous,selftest})
+  - 'scripts/tests/test-check-taxonomy-version.sh' # (+ fixtures/check-taxonomy-version/{drift,legit-bump,vacuous,selftest})
   - 'apps/mobile/src/navigation/wiring-taxonomy-gate.test.ts'
   - 'apps/mobile/src/navigation/wiring-zod-promotion.test.ts'
   - 'apps/mobile/src/navigation/wiring-strings-parity.test.ts'
@@ -25,6 +29,22 @@ inputDocuments:
   - '_bmad-output/test-artifacts/test-design/test-design-story-2-5.md (f2bcf37 — sole scope input)'
   - '_bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md (AC wording + D-25 decisions)'
   - '_bmad-output/planning-artifacts/implementation-loop-manual.md §3 step-4 rule cell, §3A clauses 2–4, no-false-green #1–#3, probe hygiene'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-2-5-bundled-data-artifacts.md
+  storyId: '2.5'
+  storyKey: 2-5-bundled-data-artifacts
+  storyFile: _bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-2-5-bundled-data-artifacts.md
+resolvedSources:
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-5.md (f2bcf37 — sole scope input)
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-5.md
+  status: resolved
+- original: _bmad-output/implementation-artifacts/2-5-bundled-data-artifacts.md (AC wording + D-25 decisions)
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-bundled-data-artifacts-plan.md
+  status: resolved
+- original: '_bmad-output/planning-artifacts/implementation-loop-manual.md §3 step-4 rule cell, §3A clauses 2–4, no-false-green #1–#3, probe hygiene'
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # ATDD Checklist — Epic 2, Story 2.5: Bundled Data Artifacts (loop step 4)

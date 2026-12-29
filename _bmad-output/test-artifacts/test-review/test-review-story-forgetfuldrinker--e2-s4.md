@@ -1,17 +1,42 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s4
+storyId: '2.4'
+storyKey: !!str forgetfuldrinker--e2-s4
+ticketRef: 2.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+workflowStatus: completed
 workflowType: 'testarch-test-review'
 stepsCompleted: ['step-01-load-context', 'step-02-discover-tests', 'step-03-quality-evaluation', 'step-03f-aggregate-scores', 'step-04-generate-report']
 lastStep: 'step-04-generate-report'
 lastSaved: '2026-08-19'
-storyId: '2-4'
-storyKey: '2-4-app-shell-navigation-launch-routing-cold-open'
-storyFile: '_bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md'
 inputDocuments:
   - '_bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md'
   - '_bmad-output/test-artifacts/test-design/test-design-story-2-4.md'
   - '_bmad-output/test-artifacts/atdd-checklist-2-4-app-shell-navigation-launch-routing-cold-open.md'
   - '_bmad-output/test-artifacts/automation-expansion-story-2-4.md'
   - '_bmad-output/planning-artifacts/implementation-loop-manual.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-review-story-2-4.md
+  storyId: 2-4
+  storyKey: 2-4-app-shell-navigation-launch-routing-cold-open
+  storyFile: _bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-app-shell-navigation-launch-routing-cold-open-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-2-4.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-2-4.md
+  status: resolved
+- original: _bmad-output/test-artifacts/atdd-checklist-2-4-app-shell-navigation-launch-routing-cold-open.md
+  current: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e2-s4.md
+  status: resolved
+- original: _bmad-output/test-artifacts/automation-expansion-story-2-4.md
+  current: _bmad-output/test-artifacts/automate/automation-summary-story-forgetfuldrinker--e2-s4.md
+  status: resolved
+- original: _bmad-output/planning-artifacts/implementation-loop-manual.md
+  current: _bmad-output/planning-artifacts/implementation-loop.md
+  status: resolved
 ---
 
 # Test Quality Review: Story 2.4 test corpus (loop step 6b — fresh session, distinct from 6a)

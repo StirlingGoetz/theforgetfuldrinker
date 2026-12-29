@@ -1,8 +1,18 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e2-s2
 storyId: '2.2'
+storyKey: !!str forgetfuldrinker--e2-s2
+ticketRef: 2.2 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens
+storyFile: ''
+workflowType: testarch-test-review
 date: '2026-08-16'
 reviewer: 'Murat (TEA test-review, manual loop §3 step 6b — fresh session, distinct from 6a)'
 verdict: PASS
+migratedFrom:
+  path: _bmad-output/test-artifacts/test-reviews/test-review-story-2-2.md
+  storyId: '2.2'
+resolvedSources: []
 ---
 
 # Test Review — Story 2.2: Quiet Error & Externalized-Copy Infrastructure

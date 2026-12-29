@@ -1,12 +1,16 @@
 ---
+runScope: story
+runKey: story-forgetfuldrinker--e4-s1
+storyId: '4.1'
+storyKey: !!str forgetfuldrinker--e4-s1
+ticketRef: 4.1 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e4-s1.md
+workflowStatus: completed
 workflowType: testarch-atdd
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-generation-mode', 'step-03-test-strategy', 'step-04-generate-tests', 'step-04a-subagent-api-failing', 'step-04b-subagent-e2e-failing', 'step-04c-aggregate', 'step-05-validate-and-complete']
 lastStep: step-05-validate-and-complete
 lastSaved: '2026-09-08'
-storyId: '4.1'
-storyKey: '4-1-activity-ordered-catalog-listing'
-storyFile: '_bmad-output/implementation-artifacts/4-1-activity-ordered-catalog-listing.md'
-atddChecklistPath: '_bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md'
 generatedTestFiles:
   - 'apps/mobile/src/data/catalog-read.atdd.test.ts'
   - 'apps/mobile/app/(tabs)/catalog.render.test.tsx'
@@ -22,6 +26,46 @@ inputDocuments:
   - 'resources/knowledge/test-healing-patterns.md'
   - 'resources/knowledge/mobile-test-strategy.md'
   - 'resources/knowledge/evidence-integrity.md'
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md
+  storyId: '4.1'
+  storyKey: 4-1-activity-ordered-catalog-listing
+  storyFile: _bmad-output/implementation-artifacts/4-1-activity-ordered-catalog-listing.md
+  atddChecklistPath: _bmad-output/test-artifacts/atdd-checklist-4-1-activity-ordered-catalog-listing.md
+resolvedSources:
+- original: _bmad-output/implementation-artifacts/4-1-activity-ordered-catalog-listing.md
+  current: _bmad-output/initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-activity-ordered-catalog-listing-plan.md
+  status: resolved
+- original: _bmad-output/test-artifacts/test-design/test-design-story-4-1-activity-ordered-catalog-listing.md
+  current: _bmad-output/test-artifacts/test-design/test-design-story-4-1-activity-ordered-catalog-listing.md
+  status: resolved
+- original: _bmad/tea/config.yaml
+  current: _bmad/custom/config.toml
+  status: resolved
+- original: resources/knowledge/fixture-architecture.md
+  current: .agents/skills/bmod-tea/knowledge/fixture-architecture.md
+  status: resolved
+- original: resources/knowledge/data-factories.md
+  current: .agents/skills/bmod-tea/knowledge/data-factories.md
+  status: resolved
+- original: resources/knowledge/component-tdd.md
+  current: .agents/skills/bmod-tea/knowledge/component-tdd.md
+  status: resolved
+- original: resources/knowledge/network-first.md
+  current: .agents/skills/bmod-tea/knowledge/network-first.md
+  status: resolved
+- original: resources/knowledge/test-quality.md
+  current: .agents/skills/bmod-tea/knowledge/test-quality.md
+  status: resolved
+- original: resources/knowledge/test-healing-patterns.md
+  current: .agents/skills/bmod-tea/knowledge/test-healing-patterns.md
+  status: resolved
+- original: resources/knowledge/mobile-test-strategy.md
+  current: .agents/skills/bmod-tea/knowledge/mobile-test-strategy.md
+  status: resolved
+- original: resources/knowledge/evidence-integrity.md
+  current: .agents/skills/bmod-tea/knowledge/evidence-integrity.md
+  status: resolved
 ---
 
 # ATDD Checklist — Story 4.1: Activity-Ordered Catalog Listing

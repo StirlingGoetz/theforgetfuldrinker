@@ -1,3 +1,16 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e1-s4
+storyId: '1.4'
+storyKey: !!str forgetfuldrinker--e1-s4
+ticketRef: 1.4 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation
+storyFile: ''
+atddChecklistPath: _bmad-output/test-artifacts/atdd/atdd-checklist-forgetfuldrinker--e1-s4.md
+workflowType: testarch-atdd
+migratedFrom:
+  path: _bmad-output/test-artifacts/atdd-checklist-1-4-ci-cd-release-machinery.md
+resolvedSources: []
+---
 # ATDD Checklist — Story 1.4: CI/CD & Release Machinery
 
 **Date:** 2026-08-12 · **Phase:** RED (pre-implementation, loop §3 step 4) · **Worktree:** agent/E1-S4 @ a7a5949+scaffolds

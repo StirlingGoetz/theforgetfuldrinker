@@ -1,3 +1,15 @@
+---
+runScope: story
+runKey: story-forgetfuldrinker--e7-s5
+storyId: '7.5'
+storyKey: !!str forgetfuldrinker--e7-s5
+ticketRef: 7.5 @ _bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record
+storyFile: ''
+workflowType: testarch-automate
+migratedFrom:
+  path: _bmad-output/test-artifacts/automation-expansion-story-7-5-restore.md
+resolvedSources: []
+---
 # Automation expansion — Story 7.5 (Restore: Validate-Before-Touch, Confirm-Before-Replace), loop step 7
 
 **Session:** fresh isolated leaf via `bmad-testarch-automate` — NON-INTERACTIVE; bounded ONE
