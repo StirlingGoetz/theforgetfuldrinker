@@ -21,16 +21,14 @@ const find = (prefix, relative) => {
 };
 const yaml3 = find("js-yaml@3.15.2", "js-yaml");
 const yaml4 = find("js-yaml@4.3.2", "js-yaml");
-const csvParse = find("csv-parse@7.0.2", "csv-parse");
-const bmad = find("bmad-method@6.12.4", "bmad-method");
-const requireFromBmad = createRequire(path.join(bmad, "package.json"));
+const bmad7Base = "c6c0c140e7cdab1f2a237be36f016608150e7698";
+const bmad7Receipt = "security/dependency-change-bmad-20261229.json";
 // Historical bodies remain only in immutable Git baseline 6d9667. Never import them.
 // These benign source contracts are not malformed-input behavioral qualification.
 const securityBaseline = "6d9667e9a7750777abe7a83a7f20ebc541f68995";
 const installedSecurityTrees = {
 	"js-yaml@3.15.2": [36, "5acc04899f0866d67f18e3fc6a4f72294ed87f7fbea1d7f873882a597009d495"],
 	"js-yaml@4.3.2": [36, "be9bd7738a85ea26d49dbe72d7114f99fec3d88102202e3420f576d5ab1cdb88"],
-	"csv-parse@7.0.2": [33, "1699cd2ae99971117585a7caa092bd78c642d11a7f4129b47a3945a6bf22c343"],
 	"@xmldom/xmldom@0.8.15": [13, "48cfb4b1a2f97455a7a767fb29122612f873f1917e510ded4dfcc47d81e3d038"],
 	"@xmldom/xmldom@0.9.12": [15, "84284dab826a24acc37f94e596ea5dbe6f80f6894414ff930841f06cf066d6ff"],
 };
@@ -74,12 +72,16 @@ for (const [directory, version, loader] of [
 	assert.match(source, /function mergeMappings\s*\(state, destination, source, overridableKeys\)[\s\S]*?chargeMergeWork\(state\)[\s\S]*?(?:const )?sourceKeys = Object\.keys\(source\)[\s\S]*?for \([\s\S]*?chargeMergeWork\(state\)/);
 });
 
-test("current csv-parse retains frozen source and own-column property structure", () => {
-	assertInstalledSecurityTree(csvParse, "csv-parse@7.0.2");
-	for (const file of ["lib/api/index.js", "dist/cjs/sync.cjs", "dist/cjs/index.cjs"]) {
-		const source = fs.readFileSync(path.join(csvParse, file), "utf8");
-		assert.match(source, /group_columns_by_name === true &&\s*Object\.hasOwn\(obj, columns\[i\]\.name\)/);
-		assert.match(source, /Object\.defineProperty\(obj, columns\[i\]\.name, \{\s*value: record\[i\],\s*enumerable: true,\s*writable: true,\s*configurable: true,/);
+test("BMAD 6 and its final CSV requester are retired", () => {
+	const before = require(yaml4).load(historicalBytes(bmad7Base, "pnpm-lock.yaml").toString());
+	const current = require(yaml4).load(fs.readFileSync(path.join(root, "pnpm-lock.yaml"), "utf8"));
+	const caller = "bmad-method@" + before.importers["."].devDependencies["bmad-method"].version;
+	assert.equal(before.snapshots[caller].dependencies["csv-parse"], "7.0.2");
+	for (const name of ["bmad-method", "csv-parse"]) {
+		assert.ok(!Object.hasOwn(current.importers["."].devDependencies, name));
+		for (const section of [current.packages, current.snapshots, current.overrides])
+			assert.ok(!Object.keys(section).some(key => key.startsWith(name + "@")));
+		assert.equal(fs.existsSync(path.join(root, "node_modules", name)), false);
 	}
 });
 
@@ -115,10 +117,14 @@ test("current image-size obligations stay outside generic fixture structure chec
 		assert.equal(sha256(historicalBytes("7d189d7c0d1328e8cb7b8c4335af84032b701e60", file)), digest, `HISTORICAL-SOURCE-BINDING-DRIFT:${file}`);
 	const dec09 = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-dependency-high-dec09.json")));
 	assert.equal(dec09.baseCommit, "7d189d7c0d1328e8cb7b8c4335af84032b701e60");
-	const current = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-build26.json")));
-	assert.equal(current.baseCommit, "cb663161a8aa6235f7458dab3abe4cfa4d94cd9b");
+	const build26 = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-build26.json")));
+	assert.equal(build26.baseCommit, "cb663161a8aa6235f7458dab3abe4cfa4d94cd9b");
 	for (const [file, digest] of Object.entries(dec09.sourceBindings))
-		assert.equal(sha256(historicalBytes(current.baseCommit, file)), digest, `DEC09-SOURCE-BINDING-DRIFT:${file}`);
+		assert.equal(sha256(historicalBytes(build26.baseCommit, file)), digest, `DEC09-SOURCE-BINDING-DRIFT:${file}`);
+	const current = JSON.parse(fs.readFileSync(path.join(root, bmad7Receipt)));
+	assert.equal(current.baseCommit, bmad7Base);
+	for (const [file, digest] of Object.entries(build26.sourceBindings))
+		assert.equal(sha256(historicalBytes(bmad7Base, file)), digest, `BUILD26-SOURCE-BINDING-DRIFT:${file}`);
 	// The expected census is independent of the candidate receipt.
 	const requiredBindings = [
 		"AGENTS.md",
@@ -133,6 +139,7 @@ test("current image-size obligations stay outside generic fixture structure chec
 		"apps/mobile/with-android-dependency-constraints.js",
 		"docs/ci-cd.md",
 		"osv-scanner.toml",
+		"package.json",
 		"packages/validation/package.json",
 		"patches/decode-uri-component-0.5.1.patch",
 		"patches/jest-reporters-29.7.0.patch",
@@ -142,6 +149,7 @@ test("current image-size obligations stay outside generic fixture structure chec
 		"pnpm-workspace.yaml",
 		"scripts/dev/generate-mobile-third-party-notices.mjs",
 		"scripts/dev/sync-mobile-third-party-notices-module.mjs",
+		"scripts/tests/bmad7-graph.test.mjs",
 		"scripts/tests/build26-compatibility.test.mjs",
 		"scripts/tests/build26-graph.test.mjs",
 		"scripts/tests/dependency-high-dec09-data.test.mjs",
@@ -157,6 +165,7 @@ test("current image-size obligations stay outside generic fixture structure chec
 		"scripts/tests/test-source-security.sh",
 		"scripts/tests/test-supply-chain-ratchet.sh",
 		"security/AGENTS.md",
+		"security/dependency-change-build26.json",
 		"security/dependency-change-dependency-high-dec09.json",
 		"security/project015.openvex.json",
 	];
@@ -198,7 +207,7 @@ test("current JXL preserves valid dimensions through handler and public API", ()
 
 // Current exact declared-source checks; installation and supply-chain completion are separate.
 test("current OpenVEX binds the exact declared graph and preserves historical provenance", () => {
- const receipt = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-build26.json")));
+ const receipt = JSON.parse(fs.readFileSync(path.join(root, bmad7Receipt)));
  const imageReceipt = JSON.parse(fs.readFileSync(path.join(root, "security/dependency-change-image-size-20261208.json")));
  const vex = JSON.parse(fs.readFileSync(path.join(root, "security/project015.openvex.json")));
  const prior = JSON.parse(historicalBytes(imageReceipt.baseCommit, "security/project015.openvex.json"));
@@ -212,7 +221,7 @@ test("current OpenVEX binds the exact declared graph and preserves historical pr
  assert.equal(evidence.lockSha256, receipt.candidateLockSha256);
  assert.equal(sha256(fs.readFileSync(path.join(root, evidence.policyPath))), receipt.candidatePolicySha256);
  assert.equal(evidence.policySha256, receipt.candidatePolicySha256);
- assert.equal(evidence.receiptPath, "security/dependency-change-build26.json");
+ assert.equal(evidence.receiptPath, bmad7Receipt);
  assert.deepEqual(vex.statements, previous.statements);
  assert.deepEqual(evidence.historicalProvenance, previous["x-project015-evidence"].historicalProvenance);
  assert.ok(vex.version > previous.version);
@@ -231,22 +240,20 @@ test("current OpenVEX binds the exact declared graph and preserves historical pr
  assert.deepEqual(evidence.qualification, previous["x-project015-evidence"].qualification);
 });
 
-test("current js-yaml lines preserve ordinary BMAD YAML reads", () => {
+test("current js-yaml lines preserve ordinary reads from installed callers", () => {
  const policy = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8");
  assert.match(policy, /"js-yaml@>=3\.0\.0 <3\.15\.2": 3\.15\.2/);
  assert.match(policy, /"js-yaml@>=4\.0\.0 <4\.3\.2": 4\.3\.2/);
  for (const directory of [yaml3, yaml4])
   assert.deepEqual(require(directory).load("safe:\n  value: retained\n"), {safe: {value: "retained"}});
- assert.deepEqual(requireFromBmad("js-yaml").load("tooling: intact\n"), {tooling: "intact"});
-});
-
-test("current csv-parse preserves ordinary BMAD CSV reads", () => {
- const policy = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8");
- assert.match(policy, /"csv-parse@>=6\.0\.0 <7\.0\.2": 7\.0\.2/);
- const direct = require(path.join(csvParse, "dist/cjs/sync.cjs"));
- const {parse} = requireFromBmad("csv-parse/sync");
- assert.equal(parse, direct.parse);
- assert.deepEqual(parse("name,path\nagent,skills/agent.md\n", {columns: true, skip_empty_lines: true}), [{name: "agent", path: "skills/agent.md"}]);
+ for (const [prefix, parent, expected] of [
+  ["@istanbuljs+load-nyc-config@1.1.0", "@istanbuljs/load-nyc-config", yaml3],
+  ["@expo+xcpretty@4.4.4", "@expo/xcpretty", yaml4],
+ ]) {
+  const caller = createRequire(path.join(find(prefix, parent), "package.json"));
+  assert.equal(caller("js-yaml"), require(expected));
+  assert.deepEqual(caller("js-yaml").load("tooling: intact\n"), {tooling: "intact"});
+ }
 });
 
 for (const version of ["0.8.15", "0.9.12"])
@@ -278,11 +285,19 @@ test("the historical dependency-change receipt binds its exact candidate graph a
 	assert.equal(evidence.importersUnchanged, true);
 	const installed = fs.readdirSync(store).join("\n");
 	const lock = fs.readFileSync(path.join(root, "pnpm-lock.yaml"), "utf8");
-	for (const packageId of evidence.added)
+	const historical = require(yaml4).load(historicalBytes(evidence.candidateCommit, "pnpm-lock.yaml").toString());
+	for (const packageId of evidence.added) {
+		assert.ok(historical.packages[packageId], `HISTORICAL-FIX-MISSING:${packageId}`);
+		if (packageId === "csv-parse@7.0.2") {
+			assert.doesNotMatch(lock, /^  csv-parse@/m);
+			assert.ok(JSON.parse(fs.readFileSync(path.join(root, bmad7Receipt))).retiredPackages.includes(packageId));
+			continue;
+		}
 		assert.match(
 			installed,
 			new RegExp(`^${packageId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:_|\\(|$)`, "m"),
 		);
+	}
 	for (const packageId of evidence.removed)
 		assert.doesNotMatch(
 			lock,
@@ -424,7 +439,7 @@ function historicalReceiptInventory() {
 function assertHistoricalReceipts(directory, inventory) {
 	const expected = new Set(inventory.map(({ file }) => path.basename(file)));
 	for (const file of fs.readdirSync(path.join(directory, "security"))) {
-		if (!file.startsWith("dependency-change-") || file === path.basename(repairPath) || file === "dependency-change-image-size-20261208.json" || file === "dependency-change-dependency-high-dec09.json" || file === "dependency-change-build26.json") continue;
+		if (!file.startsWith("dependency-change-") || file === path.basename(repairPath) || file === "dependency-change-image-size-20261208.json" || file === "dependency-change-dependency-high-dec09.json" || file === "dependency-change-build26.json" || file === path.basename(bmad7Receipt)) continue;
 		assert.ok(expected.has(file), `HISTORICAL-RECEIPT-UNEXPECTED:security/${file}`);
 	}
 	for (const { file, digest } of inventory) {

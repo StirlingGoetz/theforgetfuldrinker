@@ -24,7 +24,7 @@ export async function startRoot(connection, cwd, route, sandbox = "workspace-wri
 		cwd, model: route.model, modelProvider: "openai", allowProviderModelFallback: false,
 		config: { model_reasoning_effort: route.effort }, ephemeral: true,
 		historyMode: "paginated", sandbox,
-		approvalPolicy,
+		approvalPolicy, approvalsReviewer: "user",
 	});
 	const root = started?.thread;
 	demand(root && nativeIdPattern.test(root.id) && root.cwd === cwd && started.cwd === cwd &&
@@ -34,6 +34,7 @@ export async function startRoot(connection, cwd, route, sandbox = "workspace-wri
 		started.reasoningEffort === route.effort && root.reasoningEffort === route.effort &&
 		started.sandbox?.type === (writable ? "workspaceWrite" : "readOnly") && started.sandbox.networkAccess === false &&
 		(!writable || started.sandbox.writableRoots?.length === 0) && started.approvalPolicy === approvalPolicy &&
+		started.approvalsReviewer === "user" &&
 		started.instructionSources?.length === 1 && started.instructionSources[0] === cwd + "/AGENTS.md",
 	"Native root route, source or permission mismatch");
 	return root;
@@ -69,7 +70,7 @@ function normalizeThread(thread, cwd, route, parent, depth) {
 		(reportedRole === null || reportedRole === "default") && sourceRole === reportedRole,
 	"Native canary role metadata disagrees at depth " + depth + " (thread " +
 		String(reportedRole).slice(0, 32) + ", source " + String(sourceRole).slice(0, 32) + ")");
-	demand(thread && nativeIdPattern.test(thread.id) && thread.cwd === cwd && thread.cliVersion === "0.177.3" &&
+	demand(thread && nativeIdPattern.test(thread.id) && thread.cwd === cwd && thread.cliVersion === "0.180.0" &&
 		thread.ephemeral === true && thread.path === null && thread.forkedFromId === null &&
 		thread.parentThreadId === parent && thread.modelProvider === "openai" && thread.model === route.model &&
 		thread.reasoningEffort === route.effort &&

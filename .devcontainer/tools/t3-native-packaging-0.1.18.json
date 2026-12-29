@@ -1,0 +1,597 @@
+{
+  "version": "0.1.18",
+  "release": "https://github.com/pingdotgg/t3code/releases/tag/v0.1.18",
+  "published": "2026-12-26T00:39:33Z",
+  "sourceCommit": "54edf6af83e72fefa86c2977afdd762b9075101c",
+  "reviewedAt": "2026-12-29T22:29:42Z",
+  "cutoff": "2026-12-22T22:29:42Z",
+  "artifacts": [
+    {
+      "name": "t3-0.1.18-linux-x64.tar.gz",
+      "published": "2026-12-26T00:39:22Z",
+      "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18/t3-0.1.18-linux-x64.tar.gz",
+      "ageEligible": false,
+      "size": 197752910,
+      "digest": "sha256:f0e117ca1fd9319a6161db432f99db7f51ef26d59e1efdb5dd3001eab97f75b2",
+      "regularFileCount": 4186,
+      "memberCount": 4456,
+      "expandedBytes": 532084695,
+      "roots": [
+        "client",
+        "lib",
+        "node_modules",
+        "resource-monitor",
+        "t3"
+      ],
+      "nativeEntrypoint": {
+        "bytes": 173108529,
+        "sha256": "50835c62e81c30aa7b340d45792f1a5c91dfb29b188db2f5bb3f67505f884193"
+      }
+    },
+    {
+      "name": "t3-0.1.18-linux-arm64.tar.gz",
+      "published": "2026-12-26T00:39:23Z",
+      "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.18/t3-0.1.18-linux-arm64.tar.gz",
+      "ageEligible": false,
+      "size": 181999740,
+      "digest": "sha256:2ca70437fa3e5ab01db0c9f97a8d4a8e9cd5f774815522816536f1ba6ed09bb5",
+      "regularFileCount": 4180,
+      "memberCount": 4450,
+      "expandedBytes": 491150015,
+      "roots": [
+        "client",
+        "lib",
+        "node_modules",
+        "resource-monitor",
+        "t3"
+      ],
+      "nativeEntrypoint": {
+        "bytes": 173225689,
+        "sha256": "71dae9314ebcb88f36ca30e4a9aa9cc2d9420b259ff679a2939bf5042cb5f16f"
+      }
+    }
+  ],
+  "bundledPackages": [
+    {
+      "package": "@breezystack/lamejs",
+      "version": "1.2.7",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2023-10-17T08:08:59.936Z",
+      "integrity": "sha512-6wc7ck65ctA75Hq7FYHTtTvGnYs6msgdxiSUICQ+A01nVOWg6rqouZB8IdyteRlfpYYiFovkf67dIeOgWIUzTA==",
+      "ageEligible": true
+    },
+    {
+      "package": "@cursor/sdk",
+      "version": "1.7.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-12-22T19:58:55.292Z",
+      "integrity": "sha512-Okn8tzugWVbHpGp3FQSr/uQ2UInG7GN/aZeACIttKdYHUutRRCKxPH+Jqn45OuZWOYkibN448ycFibzuQRa8Dw==",
+      "ageEligible": true
+    },
+    {
+      "package": "@cursor/sdk-linux-arm64",
+      "version": "1.7.0",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-12-22T19:48:41.400Z",
+      "integrity": "sha512-iSNMTlUNm/Ibh82WA8bpYMHgFqJ36ZGLhgmYkiwUzort6IOn0oMOljvwyyh7zoQVOtcogqe+PZZQdZz0zvWZNQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "@cursor/sdk-linux-x64",
+      "version": "1.7.0",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-12-22T19:49:14.313Z",
+      "integrity": "sha512-zEVKicGNLAEDbeAKXMbX8NFOzQHaxEHLQkCuIe8oq49rh6AeAZNCfMqGcbaEqzI51Z4suPDVLGV4B2UHn2k7pw==",
+      "ageEligible": true
+    },
+    {
+      "package": "@ff-labs/fff-bin-linux-arm64-gnu",
+      "version": "0.11.0",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-09-21T05:10:16.928Z",
+      "integrity": "sha512-wOTyNzovqN1+Kg3kPqfKqZ2+A262Um4bHrEIeAwKU9R7YoyMXI9oo6DTbEl2ullF3G01FaBt/PPHOZYi1q8ubw==",
+      "ageEligible": true
+    },
+    {
+      "package": "@ff-labs/fff-bin-linux-x64-gnu",
+      "version": "0.11.0",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-09-21T05:10:25.682Z",
+      "integrity": "sha512-MJ1AJz9c5kxdTiIhmlEwA+hw57vBDoa+VQSr4F+1inaEiFDtem7EnXE1P8Bdhf4okGM557mCXgRrvCt4kM5pSg==",
+      "ageEligible": true
+    },
+    {
+      "package": "@ff-labs/fff-node",
+      "version": "0.11.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-09-21T05:10:54.066Z",
+      "integrity": "sha512-/7fX4kgy28pFZghxuXCAcIPQKb2+VqVirpFcDqMKgrFLTz56tVzHjOkFSdKGq7fa6wRb6eS5Dg9SaX1qyCcKxQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "@koromix/koffi-linux-arm64",
+      "version": "3.3.6",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-10-31T03:40:27.285Z",
+      "integrity": "sha512-8LuJcdH74wTg7JcZjnRnb3z+qWPKcEDSv8HRPkWTVD56TFm0CXZXgl/WJ4maDbWem6ZoXxc87a8nQEA+wABzNA==",
+      "ageEligible": true
+    },
+    {
+      "package": "@koromix/koffi-linux-x64",
+      "version": "3.3.6",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-10-31T03:40:34.118Z",
+      "integrity": "sha512-RTRbVTZ1rf1GFowSsbuU2acYoRq66ZwJGh+rTgau1Cat3muv2884p0FRH6UKfwlgWkpjIHJ7N8N0liM7Oe2eAQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "@statsig/client-core",
+      "version": "3.31.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2025-12-15T23:55:31.383Z",
+      "integrity": "sha512-SuxQD6TmVszPG7FoMKwTk/uyBuVFk7XnxI3T/E0uyb7PL7GNjONtfsoh+NqBBVUJVse0CUeSFfgJPoZy1ZOslQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "@statsig/js-client",
+      "version": "3.31.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2025-12-15T23:55:35.146Z",
+      "integrity": "sha512-LFa5E0LjT6sTfZv3sNGoyRLSZ1078+agdgOA+Vm1ecjG+KbSOfBLTW7hMwimrJ29slRwbYDzbtKaPJo/R37N2g==",
+      "ageEligible": true
+    },
+    {
+      "package": "@transcribe-cpp/linux-arm64-cpu-vulkan",
+      "version": "0.6.0",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-12-07T14:45:01.022Z",
+      "integrity": "sha512-e5enhwuzJ9EdO9U/JrLCYunZ8cQm1065GCpI2g4LJ6zz7mSdTfSUegDpLlUX+ScKYUOtjNVT22boWkR8XOITdw==",
+      "ageEligible": true
+    },
+    {
+      "package": "@transcribe-cpp/linux-x64-cpu-vulkan",
+      "version": "0.6.0",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-12-07T14:45:08.263Z",
+      "integrity": "sha512-e263U+LEvahKQS907B+/gKymIQf0Znl8VzkD2VpJlkzYCj1W6dIkzr7qZcoy/EmKgmEg2g0xqapTZ0OrudIbUA==",
+      "ageEligible": true
+    },
+    {
+      "package": "@xmldom/xmldom",
+      "version": "0.9.12",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-08-21T22:32:42.389Z",
+      "integrity": "sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==",
+      "ageEligible": true
+    },
+    {
+      "package": "@yuuang/ffi-rs-linux-arm64-gnu",
+      "version": "1.3.7",
+      "architectures": [
+        "arm64"
+      ],
+      "published": "2026-08-09T16:02:56.638Z",
+      "integrity": "sha512-nrW4MlFlyQInfxTsI5wtcIpbV4KlHLWo2BCk4CHIETlUT+PUspNFqDg+Byy7My3hpCZlXp0WsMVP/3N0LlybNw==",
+      "ageEligible": true
+    },
+    {
+      "package": "@yuuang/ffi-rs-linux-x64-gnu",
+      "version": "1.3.7",
+      "architectures": [
+        "x64"
+      ],
+      "published": "2026-08-09T16:03:00.162Z",
+      "integrity": "sha512-upEz1Q98T51x2In872fsjgHCJbE3e8r9JxhJD+5NvSMk6BpieYWRodTbsMxV6oKWmfl12loKwF2j4OBSWKl0lA==",
+      "ageEligible": true
+    },
+    {
+      "package": "adm-zip",
+      "version": "0.6.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-09-11T10:24:22.219Z",
+      "integrity": "sha512-Xwrja8nx9e5o2N1my4DsKCeKpdrnACyr1wtbPxBDgGzKzKyE9kRtBFA8mWldI+RVlD7CBZNWY/wQ2+ydwOR6kQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "commander",
+      "version": "13.1.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2025-01-20T23:29:10.201Z",
+      "integrity": "sha512-/rFeCpNJQbhSZjGVwO9RFV3xPqbnERS8MmIQzCtD/zl6gpJuV/bMLuN92oG3F7d8oDEHHRrujSXNUr8fpjntKw==",
+      "ageEligible": true
+    },
+    {
+      "package": "define-data-property",
+      "version": "1.1.4",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-02-13T16:56:02.666Z",
+      "integrity": "sha512-rBMvIzlpA8v6E+SJZoo++HAYqsLrkg7MSfIinMPFhmkorw7X+dOXVJQs+QT69zGkzMyfDnIMN2Wid1+NbL3T+A==",
+      "ageEligible": true
+    },
+    {
+      "package": "define-properties",
+      "version": "1.2.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2023-09-13T06:05:13.962Z",
+      "integrity": "sha512-8QmQKqEASLd5nx0U1B1okLElbUuuttJ/AnYmRXbbbGDWh6uS208EjD4Xqq/I9wK7u0v6O08XhTWnt5XtEbR6Dg==",
+      "ageEligible": true
+    },
+    {
+      "package": "es-define-property",
+      "version": "1.0.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-12-06T18:16:02.148Z",
+      "integrity": "sha512-e3nRfgfUZ4rNGL232gUgX06QNyyez04KdjFrF+LTRoOXmrOgFKDg4BCdsjW8EnT69eqdYGmRpJwiPVYNrCaW3g==",
+      "ageEligible": true
+    },
+    {
+      "package": "es-errors",
+      "version": "1.3.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-02-05T08:05:51.479Z",
+      "integrity": "sha512-Zf5H2Kxt2xjTvbJvP2ZWLEICxA6j+hAmMzIlypy4xcBg1vKVnx89Wy0GbS+kf5cwCVFFzdCFh2XSCFNULS6csw==",
+      "ageEligible": true
+    },
+    {
+      "package": "escape-string-regexp",
+      "version": "4.0.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2020-04-23T07:31:25.491Z",
+      "integrity": "sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==",
+      "ageEligible": true
+    },
+    {
+      "package": "ffi-rs",
+      "version": "1.3.7",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-08-09T16:03:09.071Z",
+      "integrity": "sha512-5MMZQS2t/6f/ec3sx0f51gBcKGZPGfolPAW04lvLOSYnr7gmOKs8YzH1Rh+34WGO+VtcgcTuxaUUoJLcR4Tirg==",
+      "ageEligible": true
+    },
+    {
+      "package": "global-agent",
+      "version": "4.1.11",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-12-18T02:15:48.934Z",
+      "integrity": "sha512-QNT+6BLq0al4K+FsOd/pYdU16Uc9WrT9TV0JOc5cbnlq8ouvrRT/izYMG6LDcYxUGxWNnMQUYYFn6itjUShYRg==",
+      "ageEligible": true
+    },
+    {
+      "package": "globalthis",
+      "version": "1.0.4",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-04-30T02:35:59.115Z",
+      "integrity": "sha512-DpLKbNU4WylpxJykQujfCcwYWiV/Jhm50Goo0wrVILAv5jOr9d+H+UR3PhSCD2rCCEIg0uc+G+muBTwD54JhDQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "gopd",
+      "version": "1.2.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-12-04T16:21:52.727Z",
+      "integrity": "sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==",
+      "ageEligible": true
+    },
+    {
+      "package": "has-property-descriptors",
+      "version": "1.0.2",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-02-13T05:21:47.659Z",
+      "integrity": "sha512-55JNKuIW+vq4Ke1BjOTjM2YctQIvCT7GFzHwmfZPGo5wnrgkid0YQtnAleFSqumZm4az3n2BS+erby5ipJdgrg==",
+      "ageEligible": true
+    },
+    {
+      "package": "koffi",
+      "version": "3.3.6",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-10-31T03:42:41.223Z",
+      "integrity": "sha512-pPqCZg8o4laLvzxySGEju/T1Fd+eCJTVnJmcH6h1u98HFRoBQ9EokNuBSj3NxIQdzkEPRxPnHKjhBVkLeB+X0g==",
+      "ageEligible": true
+    },
+    {
+      "package": "matcher",
+      "version": "4.0.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2021-02-28T10:59:06.276Z",
+      "integrity": "sha512-S6x5wmcDmsDRRU/c2dkccDwQPXoFczc5+HpQ2lON8pnvHlnvHAHj5WlLVvw6n6vNyHuVugYrFohYxbS+pvFpKQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "node-addon-api",
+      "version": "7.1.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-07-12T10:15:07.595Z",
+      "integrity": "sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "node-pty",
+      "version": "1.2.0-beta.15",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-08-03T22:51:53.992Z",
+      "integrity": "sha512-vORSzHXi4Ofl7HemVWpuudLqCPdaQb4LfpRCUpE5HPxhp4JYscl8zZwxh11p26v2wvW24WMwnMfLjhRLixrfxA==",
+      "ageEligible": true
+    },
+    {
+      "package": "object-keys",
+      "version": "1.1.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2019-04-07T02:30:18.674Z",
+      "integrity": "sha512-NuAESUOUMrlIXOfHKzD6bpPu3tYt3xvjNdRIQ+FeT0lNb4K8WR70CaDxhuNguS2XG+GjkyMwOzsN5ZktImfhLA==",
+      "ageEligible": true
+    },
+    {
+      "package": "onnxruntime-common",
+      "version": "1.31.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-10-26T19:54:47.771Z",
+      "integrity": "sha512-F+nnYNiQtmNJ95V6R/isBJqiVpdANCrsMEg1OaF+Bkbl3GAtzWLR7Ng17Ld0QtYtYJyotOHPJzOQn1Y6PLZjpg==",
+      "ageEligible": true
+    },
+    {
+      "package": "onnxruntime-node",
+      "version": "1.31.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-10-26T19:56:35.055Z",
+      "integrity": "sha512-ijnSghbDHVWaQ2nDPmVccPlCHI8kH1Mx1aJ4a/qzRP16bBcVs4E3EqZQKZCkhWnbqN1tuQWxagimFtDpbPYYQw==",
+      "ageEligible": true
+    },
+    {
+      "package": "playwright-core",
+      "version": "1.64.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-10-14T11:54:58.323Z",
+      "integrity": "sha512-BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "semver",
+      "version": "7.8.6",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-11-02T17:05:43.359Z",
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+      "ageEligible": true
+    },
+    {
+      "package": "serialize-error",
+      "version": "8.1.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2021-04-19T09:45:35.529Z",
+      "integrity": "sha512-3NnuWfM6vBYoy5gZFvHiYsVbafvI9vZv/+jlIigFn4oP4zjNPK3LhcY0xSCgeb1a5L8jO71Mit9LlNoi2UfDDQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "speech-rule-engine",
+      "version": "4.1.5",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-10-26T11:09:27.630Z",
+      "integrity": "sha512-Nx4d44Ca0FQ4ve9WS8Ja6w2zkI9q7JvH1+3nI9zh4aU/vICXTZWzzYR4MyYRkk/5vcF7OMkwjYkX3qrfahfOgg==",
+      "ageEligible": true
+    },
+    {
+      "package": "transcribe-cpp",
+      "version": "0.6.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-12-07T14:43:17.533Z",
+      "integrity": "sha512-tWm0W3i+Z6momq8xEV303TdD2tUCfg7OCeZBZ/C3X/8YmQVE7ncjYkwFtYNAuigrT7/uOQQp7NP5A76VKZn0HQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "tree-sitter",
+      "version": "0.21.1",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-03-28T21:42:20.573Z",
+      "integrity": "sha512-7dxoA6kYvtgWw80265MyqJlkRl4yawIjO7S5MigytjELkX43fV2WsAXzsNfO7sBpPPCF5Gp0+XzHk0DwLCq3xQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "tree-sitter-bash",
+      "version": "0.21.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2024-03-13T00:38:56.759Z",
+      "integrity": "sha512-UuXf+wliu1mmS/O2Iz7OQghExM4a+lk+GaVPndZVpAJnFuzanaN33UcHOsrmngHxaOXHz5JSZrwp6i2qM/PKag==",
+      "ageEligible": true
+    },
+    {
+      "package": "type-fest",
+      "version": "0.20.2",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2020-11-27T09:50:36.147Z",
+      "integrity": "sha512-Ne+eE4r0/iWnpAxD852z3A+N0Bt5RN//NjJwRd2VFHEmrywxf5vsZlh4R6lixl6B+wz/8d+maTSAkN1FIkI3LQ==",
+      "ageEligible": true
+    },
+    {
+      "package": "undici",
+      "version": "8.12.4",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-11-05T08:55:59.361Z",
+      "integrity": "sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==",
+      "ageEligible": true
+    },
+    {
+      "package": "wicked-good-xpath",
+      "version": "1.3.0",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2016-04-01T09:11:19.912Z",
+      "integrity": "sha512-Gd9+TUn5nXdwj/hFsPVx5cuHHiF5Bwuc30jZ4+ronF1qHK5O7HD0sgmXWSEgwKquT3ClLoKPVbO6qGwVwLzvAw==",
+      "ageEligible": true
+    },
+    {
+      "package": "zod",
+      "version": "4.6.7",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "published": "2026-10-12T16:29:37.778Z",
+      "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==",
+      "ageEligible": true
+    }
+  ],
+  "ageException": {
+    "authority": "Owner approval on 2026-12-29 for reviewed stable releases under seven days",
+    "decision": "admit",
+    "reason": "Both official Linux assets match the release metadata and pass the checks below. All separately packaged npm components meet the ordinary age policy.",
+    "digests": [
+      "sha256:f0e117ca1fd9319a6161db432f99db7f51ef26d59e1efdb5dd3001eab97f75b2",
+      "sha256:2ca70437fa3e5ab01db0c9f97a8d4a8e9cd5f774815522816536f1ba6ed09bb5"
+    ]
+  },
+  "nativeBuildProvenance": "GitHub reports a verified release commit. Both official archive SHA-256 values were independently reproduced. No native source-build attestation was verified. Compiled-in dependencies are outside the npm manifest inventory.",
+  "supplyChainReview": {
+    "releaseMetadata": "https://api.github.com/repos/pingdotgg/t3code/releases/tags/v0.1.18",
+    "sourceArchive": "https://codeload.github.com/pingdotgg/t3code/tar.gz/refs/tags/v0.1.18",
+    "sourceArchiveSha256": "45d356f07dbad7db6ab1e25adcba296fa3895f819643e7ef7a8f619396209a90",
+    "releaseChannel": "Stable, published by GitHub Actions. Draft and prerelease flags false.",
+    "archiveInspection": "Both native payloads have unique in-root regular files and directories only. No setuid, setgid or world-writable members. All 58 ELF headers match their target architectures. No package install or lifecycle commands run.",
+    "registryVerification": "All 46 bundled npm name/version pairs passed registry signature checks and SHA-512 tarball verification. Included tree-sitter manifests are vendored inside the Cursor platform packages.",
+    "installedFiles": "6,106 files under node_modules matched registry bytes directly. All 16 differences matched after applying these release-source patches to the registry tarballs.",
+    "advisories": {
+      "https://api.github.com/repos/pingdotgg/t3code/security-advisories": "No published repository advisories returned.",
+      "https://registry.npmjs.org/-/npm/v1/security/advisories/bulk": "No findings for 46 npm tuples.",
+      "https://api.osv.dev/v1/querybatch": "No findings for 46 npm tuples."
+    },
+    "releasePatches": [
+      {
+        "package": "@cursor/sdk",
+        "version": "1.7.0",
+        "sha256": "47a9f46b03981430fe70c5ba27df1918bd979e5d93385d4e0f7898c6b46b6b12"
+      },
+      {
+        "package": "@ff-labs/fff-node",
+        "version": "0.11.0",
+        "sha256": "93f62a76399b435a76588b2bef237db0a1e85880c1ac0d0759c416e9cc579252"
+      },
+      {
+        "package": "node-pty",
+        "version": "1.2.0-beta.15",
+        "sha256": "baeeeb71bb6889010408bed607ca71f8699497fc26ca4cc7e0eefd006a806eff"
+      }
+    ]
+  },
+  "migration": {
+    "linuxX64": "Started the reviewed 0.1.11 binary with disposable empty state, upgraded to 0.1.18 and restarted 0.1.18 in an isolated network namespace. The project server arguments and environment descriptor worked on all starts. Identity persisted and SQLite integrity checks passed at migration heads 102, 185 and 185.",
+    "boundaries": "No live data, linked machines or external services were used. Requalify the supervised linked release route before any use. Do not downgrade converted state."
+  }
+}

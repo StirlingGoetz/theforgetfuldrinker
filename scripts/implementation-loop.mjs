@@ -510,7 +510,10 @@ export function run(root, command, request, input = {}) {
 				.filter(Boolean);
 			ensure(
 				changed.length > 0 &&
-					changed.every((p) => p.startsWith("_bmad-output/") && /\.(md|yaml|json)$/.test(p)),
+					changed.every((p) =>
+						p.startsWith("_bmad-output/") &&
+						(/\.(md|yaml|json)$/.test(p) || p.endsWith("/tickets/tickets.toml")),
+					),
 				"decomposition requires a planning-only diff",
 			);
 			const mapping = JSON.parse(trackedArtifact(root, input.main, input.acceptanceMap));

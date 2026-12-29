@@ -1,0 +1,59 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Repository Initialization & Secret/PII Hygiene Gates"
+description = "As a project founder, I want the Git repository initialized locally with a private GitHub remote, `noreply` commit identity, Windows GCM-bridge git authentication, and enforced secret/PII commit gates, so that the full history stays publishable from commit zero and no secret or personal data can ever reach the remote."
+verify = "`git ls-remote https://github.com/StirlingGoetz/theforgetfuldrinker` authenticates without prompting and without any token existing as a file or environment variable inside the container"
+covers = ["R1"]
+after = []
+hitl = false
+risk = "high"
+v6_key = "1-1-repository-initialization-secret-pii-hygiene-gates"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Monorepo Skeleton & Hygiene Gates"
+description = "As a project founder, I want the Turborepo monorepo skeleton established with all packages scaffolded and hygiene conventions enforced by gates, so that every later epic lands app code in a governed, consistent structure from its first commit."
+verify = "the workspace contains `apps/mobile` (Expo SDK 57 + Expo Router scaffold) and packages `domain`, `validation`, `design-tokens`, `ui-native`, `config-typescript`, `test-utils` — and no `apps/web`, no `convex/`"
+covers = ["R2"]
+after = [1]
+hitl = false
+risk = "high"
+v6_key = "1-2-monorepo-skeleton-hygiene-gates"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Devcontainer Toolchain Persistence & Secret Management"
+description = "As a project founder, I want the devcontainer to install the complete BMAD toolchain with durable per-project named-volume git authentication (loop manual §4.4a, amended 2026-08-11 — story statement amended 2026-08-12 per AA-3; the GCM bridge is retired as this project's write path) and zero persisted secrets, so that every agent and developer gets an identical, rebuild-safe environment and no credential can survive in an image or the repo."
+verify = "BMAD Method (core, BMM, TEA, CIS) and the community infra-devops module **pinned to commit SHA `b867f45`** are installed and functional"
+covers = ["R3"]
+after = [1, 2]
+hitl = false
+risk = "high"
+v6_key = "1-3-devcontainer-toolchain-persistence-secret-management"
+
+[[entry]]
+id = 4
+type = "story"
+title = "CI/CD & Release Machinery"
+description = "As a project founder, I want the full CI/CD and release pipeline wired with supply-chain hardening and Free-tier-appropriate controls, so that every pull request passes through the current implementation-loop quality gate and releases carry provenance without depending on unavailable GHAS features."
+verify = "`ci.yml` (lint, typecheck, test, build, frozen-lockfile check, hygiene gates from 1.2, no-secret sweep from 1.3, Biome network-import ban gate), `mobile-preview.yml`, `mobile-e2e.yml` (Maestro runs one trivial flow against the Expo placeholder screen from day one — cold-open the app, assert the placeholder screen renders — and carries a **tripwire**: a check that fails loudly at Epic 2 start if the flow was never made real; a placeholder that no-ops green forever is forbidden), `scheduled-security.yml`, and `release.yml` (SBOM via Syft, build provenance via cosign, manual release gate — protected environment with required reviewers if the plan tier allows, else the compensating control from AC5) all exist"
+covers = ["R4"]
+after = [1, 2, 3]
+hitl = false
+risk = "high"
+v6_key = "1-4-ci-cd-release-machinery"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Security Posture Completion & Alex Validation Gate"
+description = "As a project founder, I want the Infrastructure & DevOps lead (Alex) to validate the entire repo, security, and toolchain configuration against the spine's checklist — with every finding remediated, so that implementation begins only on a foundation that has passed a checklist-driven DevSecOps validation against an external artifact (the community module's checklist) with evidence-forcing — named honestly: structured self-review against an external checklist, not an independent audit."
+verify = "a validation report is written to the infra-artifacts location covering every spine row cited by Stories 1.1–1.4, with each row marked compliant (with evidence) or non-compliant (with finding)"
+covers = ["R5"]
+after = [1, 2, 3, 4]
+hitl = false
+risk = "high"
+v6_key = "1-5-security-posture-completion-alex-validation-gate"

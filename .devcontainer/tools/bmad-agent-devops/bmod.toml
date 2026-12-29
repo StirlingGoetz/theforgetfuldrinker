@@ -1,0 +1,18 @@
+# Project adapter for the standalone upstream skill. Only the reviewed
+# infrastructure release is restored. The shared YAML view is generated.
+[bmod]
+code = "infra"
+version = "0.6.8"
+update_source = "file:.devcontainer/tools"
+required_skills = [{ skill = "bmad", version = "7.3.0", source = "github:bmad-code-org/BMAD-METHOD/skills/core-tools" }]
+
+[bmod.config_defaults]
+infra_artifacts = "{project-root}/_bmad-output/infra-artifacts"
+infra_cloud_provider = "hybrid"
+infra_container_platform = "none"
+infra_iac_tool = "terraform"
+infra_gitops_tool = "none"
+
+[skill.help]
+phase = "anytime"
+when = "Review or validate infrastructure changes with Alex"

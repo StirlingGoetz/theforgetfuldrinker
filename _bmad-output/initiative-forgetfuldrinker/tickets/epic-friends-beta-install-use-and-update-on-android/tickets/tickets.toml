@@ -1,0 +1,95 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Establish the private-beta account and audience plan"
+description = "As the release owner, I want the store, Expo ownership and invited audience to be ready, So that I can prepare the beta without accidental public distribution or account surprises."
+verify = "all remaining account/device/package requirements are either completed with evidence or named as blockers, **and** absence of a task is distinguished from explicit verification."
+covers = ["R1", "R2", "R5"]
+after = []
+hitl = true
+risk = "high"
+v6_key = "8-1-establish-the-private-beta-account-and-audience-plan"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Give beta users a working feedback route"
+description = "As a beta tester, I want the app's feedback action to reach a real support destination, So that I can report problems without losing my record or exposing it unexpectedly."
+verify = "the existing OS-owned mail action addresses that destination instead of the placeholder, **and** no automatic send, telemetry, private notes, price or backup attachment is introduced."
+covers = ["R4", "R5"]
+after = [1]
+hitl = false
+risk = "high"
+v6_key = "8-2-give-beta-users-a-working-feedback-route"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Create a signed Android store build with durable update identity"
+description = "As the release owner, I want an identifiable, signed EAS store bundle, So that friends can install it through Google Play and receive compatible updates."
+verify = "it produces an optimized non-debuggable `.aab` with bundled JavaScript under `com.forgetfuldrinker`, **and** benchmark seed/observation hooks and development-only controls are absent from the ordinary store app."
+covers = ["R2"]
+after = [1, 2]
+hitl = true
+risk = "high"
+v6_key = "8-3-create-a-signed-android-store-build-with-durable-update-iden"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Reconcile the passing performance evidence with release authorization"
+description = "As the release owner, I want the recorded performance passes tied honestly to the store candidate, So that I can release without repeating resolved work or bypassing an existing gate."
+verify = "374.977 ms first display and all three passing scrolling trials remain accepted as measured, **and** the founder-approved percentile/deadline criteria, exact source/APK identities and historical failed diagnostics remain distinguishable."
+covers = ["R3"]
+after = [3]
+hitl = false
+risk = "high"
+v6_key = "8-4-reconcile-the-passing-performance-evidence-with-release-auth"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Verify records survive normal beta use and upgrades"
+description = "As a beta tester, I want my saved pours and backups to survive everyday use and updates, So that trying the beta does not risk my record."
+verify = "committed data and current derived views match expected records, **and** cancellation/failure paths preserve their documented state; deletion is tested only after its approved implementation is present."
+covers = ["R2", "R3"]
+after = [3, 4]
+hitl = false
+risk = "high"
+v6_key = "8-5-verify-records-survive-normal-beta-use-and-upgrades"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Verify accessible, offline use on the Android candidate"
+description = "As a beta tester, I want to use the app offline and with Android accessibility features, So that the beta works in the conditions where I record and recall pours."
+verify = "they retain the existing offline behavior, **and** OS-provider-dependent external destinations are described accurately rather than claimed as universally offline."
+covers = ["R3"]
+after = [3, 5]
+hitl = false
+risk = "high"
+v6_key = "8-6-verify-accessible-offline-use-on-the-android-candidate"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Prepare truthful store materials and simple tester guidance"
+description = "As an invited friend, I want clear app information, privacy details and setup instructions, So that I know what the beta does and how to test it."
+verify = "every feature claim matches that build, screenshots use synthetic records and the established branding, **and** absent features, device data or unsupported platform claims are excluded."
+covers = ["R1", "R4", "R5"]
+after = [1, 2, 3, 5, 6]
+hitl = true
+risk = "high"
+v6_key = "8-7-prepare-truthful-store-materials-and-simple-tester-guidance"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Deliver and verify the invited Google Play beta"
+description = "Current Android distribution is restricted to invited friends through supervised Google Play Closed testing (Alpha). Historical references to Internal testing are superseded. No release, audience expansion or iPhone work follows from this migration.\n\nOriginal contract (historical track references apply only as superseded planning evidence)\n\nAs an invited friend,\nI want to install and update the beta directly through Google Play,\nSo that I can test it without developer tools and keep my saved pours.\n\n**Requirements:** BETA-FR1–BETA-FR5; BETA-NFR1–BETA-NFR5.\n**Dependencies:** 8.1–8.7 all complete on the selected candidate; private tester account inputs and release-owner final review.\n\n**Acceptance Criteria:**\n\n- **Given** the candidate bundle and all required checks, **when** the release review is presented, **then** the exact app, track, version, artifact, invited audience and outstanding Console decisions are visible, **and** no upload/rollout bypasses mandatory evidence or an applicable explicit action-time confirmation.\n- **Given** the approved Internal testing release, **when** it is uploaded and rolled out, **then** only the selected invited Google accounts are eligible, **and** production/open tracks remain inactive; processing/review delay or rejection is reported without claiming delivery.\n- **Given** an eligible account and the opt-in link, **when** the app is installed from Play, **then** package/version/signing identity and a concise core-flow smoke check match the approved release, **and** an authorized non-invited-account check proves it cannot join/install the private test. Do not use an unrelated account or broaden the list to obtain a pass.\n- **Given** a Play-installed beta containing known synthetic records, **when** a subsequent approved higher-version Play build is delivered to the same small invited scope, **then** in-place update and record preservation are verified from Play, **and** that build independently carries valid candidate evidence; the pre-Play update check alone does not prove Play delivery.\n- **Given** successful delivery or a failed rollout, **when** the owner receives the operating handoff, **then** opt-in/support instructions, feedback triage, safe halt/removal-of-access limits, higher-version recovery and remaining issues are documented, **and** invitations are sent only if explicitly authorized; no rollback promise implies forced downgrade or recovery of already deleted local data.\n- **Given** completion or interruption, **when** closeout runs, **then** no test helper/capture, temporary credentials, installer, staging bundle or unneeded scratch copy remains, **and** only necessary final build/evidence records are retained with exact paths; merged task worktrees and branches are retired under the existing guardrail."
+verify = "the exact app, track, version, artifact, invited audience and outstanding Console decisions are visible, **and** no upload/rollout bypasses mandatory evidence or an applicable explicit action-time confirmation."
+covers = ["R1", "R2", "R3", "R4", "R5"]
+after = [1, 2, 3, 4, 5, 6, 7]
+hitl = true
+risk = "high"
+v6_key = "8-8-deliver-and-verify-the-invited-google-play-beta"

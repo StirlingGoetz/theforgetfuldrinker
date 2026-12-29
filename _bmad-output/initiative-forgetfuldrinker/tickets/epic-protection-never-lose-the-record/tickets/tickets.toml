@@ -1,0 +1,71 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Backup Engine & One-Time Setup"
+description = "As a user, I want to point the app at a folder once and have it prove the arrangement works before I rely on it, so that protection starts verified, not assumed."
+verify = "the OS picker (Android SAF / iOS file provider) grants a persisted read/write permission (surviving relaunch), setup validates with a test-file round-trip (write → read → delete), the first full snapshot is written immediately, and the page transitions State A → State B: the status row appears showing the real first-backup timestamp (proof at setup, not promises)"
+covers = ["R1"]
+after = []
+hitl = false
+risk = "high"
+v6_key = "7-1-backup-engine-one-time-setup"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Automatic Snapshot After Every Save"
+description = "As a user, I want every save to quietly refresh my backup without ever getting in the way of saving, so that protection is a byproduct of using the app, not a chore."
+verify = "a complete full snapshot (never a delta) is written atomically after the save, fire-and-forget — the save path never blocks on backup — and no-op saves trigger nothing"
+covers = ["R2", "R3"]
+after = [1]
+hitl = false
+risk = "high"
+v6_key = "7-2-automatic-snapshot-after-every-save"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Change Folder & Plain-File Format"
+description = "As a user, I want to move my backup folder whenever I choose, and to know plainly what the backup file is, so that my record lives where I decide with no illusions about who can read it."
+verify = "the control is never disabled, a backup is written to the new folder immediately, and the old folder's file is left untouched (verified, not deleted)"
+covers = ["R4", "R5"]
+after = [1, 2]
+hitl = false
+risk = "high"
+v6_key = "7-3-change-folder-plain-file-format"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Manual Export"
+description = "As a user, I want to export a copy of my record at any moment, folder or no folder, so that I can always take my data with me on my own initiative."
+verify = "the current catalog writes to the OS save sheet fire-and-forget, and success shows the transient \"Copy saved ✓\" that auto-reverts (and ✓ never carries meaning alone — accompanying text per FR-49)"
+covers = ["R6"]
+after = [1]
+hitl = false
+risk = "high"
+v6_key = "7-4-manual-export"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Restore — Validate-Before-Touch, Confirm-Before-Replace"
+description = "As a user, I want restore to prove a backup is good before it touches my record, and to ask me plainly before replacing anything, so that recovery can never destroy what it was meant to save."
+verify = "it is always present at a fixed position, never hidden or disabled in any state (including restore-outcome overlays), and all three entry paths (⚙ header, milestone suggestion, empty-catalog restore link) invoke identical behavior"
+covers = ["R7", "R8"]
+after = [1, 2, 3, 4]
+hitl = false
+risk = "high"
+v6_key = "7-5-restore-validate-before-touch-confirm-before-replace"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Exhaustive Settings Page"
+description = "As a user, I want the settings page to contain exactly what protects my record — and nothing that could ever nag, track, or upsell me, so that every word on it stays literally true."
+verify = "it contains exactly the FR-49 inventory — backup folder control (State A) / status row + Change folder (State B), Export a copy now, Restore from backup, Send feedback (mailto:), About/privacy statement — rendered on the 2.1 chrome with the status row page-local (UX-DR9), one SR announcement in the frozen format (\"Backed up. Last backup today, 21:14. Folder: {name}\"), and ✓ never carrying meaning alone"
+covers = ["R9"]
+after = [1, 2, 3, 4, 5]
+hitl = false
+risk = "high"
+v6_key = "7-6-exhaustive-settings-page"

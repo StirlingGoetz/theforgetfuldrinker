@@ -20,16 +20,16 @@ ARG PNPM_VERSION=11.28.2
 ARG PNPM_SHA512=755ce2fe3c05bfd7bb412b42aff3c5c55cd38c529c6eca810475497ae36746c571e4b6e1814e6e7e4b97d7ee864b8a0e44673c3b297a50e0ac28771c5ce15d27
 ARG UV_VERSION
 ARG PYTHON_VERSION
-ARG BMAD_LOOP_VERSION=0.9.0
-ARG BMAD_LOOP_COMMIT=72551742617b4e1c9cb72d2038dc67ce973f7eea
+ARG BMAD_LOOP_VERSION=0.13.2
+ARG BMAD_LOOP_COMMIT=4a5c45390ff46c0fc28d316004ffe0ed7c8eea60
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_AMD64_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 ARG GITLEAKS_ARM64_SHA256=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
-ARG CODEX_VERSION=0.177.3
-ARG OPENCODE_VERSION=2.3.2
-ARG T3_VERSION=0.1.11
-ARG OPENCODE_AMD64_SHA512=13db7151ce1f36dbee110522131f38878fdb77f2c965c007748bb4c9f6513fc28354fefd5a1ce111dec14dc909532bd651ce7c64ffe8fa77e07274d09ef7c983
-ARG OPENCODE_ARM64_SHA512=b78e19b96e4229a5a2452a78816503bab31fe1e7725f0fd2994b72d69462f36ef375ad13d916ad2968f82e73147b03422f4e4238b0753e983c45689cb3084569
+ARG CODEX_VERSION=0.180.0
+ARG OPENCODE_VERSION=2.7.0
+ARG T3_VERSION=0.1.18
+ARG OPENCODE_AMD64_SHA512=04740a40b4825d10d9c03a1cd40d54a4ea15fc6d5bbeff0ad11642f693aa247c90e8ff8edaa9db49dafb5325510837e94d2f0c3bcf8a81f75b658720be3b1c64
+ARG OPENCODE_ARM64_SHA512=781bca7009c4016446afe6526a7c7bb4f9255abb66bcfe6a8e158b306ad478b9b7ba1d755941c9ca3c977fb9b6094d954b85b01fdcc8469cb3c94e3a921aa727
 ARG GH_VERSION=2.96.0
 ARG GH_AMD64_SHA256=83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60
 ARG GH_ARM64_SHA256=06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909
@@ -179,6 +179,7 @@ RUN UV_TOOL_DIR=/opt/uv-tools \
       --with pygments==2.20.0 \
       --with pyte==0.8.2 \
       --with pyyaml==6.0.3 \
+      --with regex==2026.7.19 \
       --with rich==15.0.0 \
       --with textual==8.2.8 \
       --with tomlkit==0.15.1 \
@@ -217,13 +218,15 @@ RUN architecture="$(dpkg --print-architecture)" \
     && test "$(opencode --version)" = "opencode v${OPENCODE_VERSION}"
 
 # Complete native T3 bundle: no npm launcher, lifecycle scripts or writable downloader.
-COPY .devcontainer/tools/t3-native-packaging-0.1.11.json /usr/local/share/t3-native-review.json
+COPY .devcontainer/tools/t3-install.py /usr/local/share/t3-install.py
+COPY .devcontainer/tools/t3-native-packaging-0.1.18.json /usr/local/share/t3-native-review.json
 RUN set -eu; \
-    echo '40b9d73fd37087f36326cc8a10318c0177eadf5568f1f5c3d206bf31f8aaab6b  /usr/local/share/t3-native-review.json' | sha256sum --check --strict; \
+    echo '298d1411cfbb56eb6158d9bb801b49702443872913c964e71052a19ed4e873f2  /usr/local/share/t3-native-review.json' | sha256sum --check --strict; \
     case "$(dpkg --print-architecture)" in amd64) t3_arch=x64 ;; arm64) t3_arch=arm64 ;; *) exit 1 ;; esac; \
     curl --fail --silent --show-error --location --proto '=https' --connect-timeout 30 --max-time 300 \
       "https://github.com/pingdotgg/t3code/releases/download/v${T3_VERSION}/t3-${T3_VERSION}-linux-${t3_arch}.tar.gz" -o /tmp/t3.tar.gz; \
-    python3 -c 'import hashlib,json,pathlib,sys,tarfile; version,arch=sys.argv[1:]; review=json.load(open("/usr/local/share/t3-native-review.json")); prefix=f"t3-{version}-linux-{arch}"; spec=next(a for a in review["artifacts"] if a["name"]==prefix+".tar.gz"); archive=pathlib.Path("/tmp/t3.tar.gz"); assert version==review["version"]=="0.1.11" and spec["ageEligible"]; assert archive.stat().st_size==spec["size"] and "sha256:"+hashlib.sha256(archive.read_bytes()).hexdigest()==spec["digest"]; t=tarfile.open(archive); members=t.getmembers(); assert 0<len(members)<=4000; assert len({m.name.rstrip("/") for m in members})==len(members); assert all((m.isfile() or m.isdir()) and not m.name.startswith("/") and ".." not in pathlib.PurePosixPath(m.name).parts and pathlib.PurePosixPath(m.name).parts[0]==prefix for m in members); assert sum(m.isfile() for m in members)==spec["regularFileCount"] and sum(m.size for m in members if m.isfile())==spec["expandedBytes"]; assert sorted({pathlib.PurePosixPath(m.name).parts[1] for m in members if len(pathlib.PurePosixPath(m.name).parts)>1})==spec["roots"]; t.extractall("/tmp/t3-release",filter="data"); root=pathlib.Path("/tmp/t3-release")/prefix; binary=root/"t3"; assert binary.stat().st_size==spec["nativeEntrypoint"]["bytes"] and hashlib.sha256(binary.read_bytes()).hexdigest()==spec["nativeEntrypoint"]["sha256"]; pathlib.Path("/opt/t3").mkdir(); root.rename("/opt/t3/"+version)' "${T3_VERSION}" "${t3_arch}"; \
+    python3 -I -B /usr/local/share/t3-install.py "${T3_VERSION}" "${t3_arch}" \
+      /tmp/t3.tar.gz /usr/local/share/t3-native-review.json /opt/t3; \
     chown -R root:root /opt/t3; chmod -R u=rwX,go=rX /opt/t3; chmod -R a-w /opt/t3; \
     test -z "$(find /opt/t3 -xdev ! -type l -perm /0222 -print -quit)"; \
     mkdir /tmp/t3-check; \
@@ -232,7 +235,7 @@ RUN set -eu; \
       "exec /opt/t3/${T3_VERSION}/t3 \"\$@\"" > /usr/local/bin/t3; \
     chown root:root /usr/local/bin/t3; chmod 0555 /usr/local/bin/t3; \
     bash -n /usr/local/bin/t3; \
-    rm -rf /tmp/t3-release /tmp/t3-check /tmp/t3.tar.gz
+    rm -rf /tmp/t3-check /tmp/t3.tar.gz
 ENV T3CODE_TELEMETRY_ENABLED=false T3CODE_CLOUDFLARED_PATH=/dev/null
 EXPOSE 3773/tcp
 

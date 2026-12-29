@@ -8,3 +8,4 @@ await import('../dependency-high-dec09-cleanup.test.mjs');
 await import('../image-size-metro-compatibility.test.cjs');
 await import('../build26-compatibility.test.mjs');
 await import('../build26-graph.test.mjs');
+await import('../bmad7-graph.test.mjs');

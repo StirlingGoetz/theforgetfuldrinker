@@ -171,8 +171,8 @@ grep -q '^minimumReleaseAge: 10080$' "$WS" || fail "minimumReleaseAge: 10080 alt
 allowlist=$(awk '/^allowBuilds:/{f=1;next} /^[a-zA-Z]/{f=0} f' "$WS" | grep -E '^  [a-z@]' || true)
 [ "$allowlist" = "  esbuild: true" ] || fail "allowBuilds not minimal — expected only 'esbuild: true', got: $(echo "$allowlist" | tr '\n' ' | ')"
 
-# (b3) 1.4 patch overrides preserved (regression guard — never decayed by this story).
-for ov in '"brace-expansion@>=4.0.0 <5.0.12": 5.0.12' '"csv-parse@>=6.0.0 <7.0.2": 7.0.2' '"js-yaml@>=3.0.0 <3.15.2": 3.15.2' '"js-yaml@>=4.0.0 <4.3.2": 4.3.2' 'uuid@7.0.3: 11.1.1' '"esbuild@>=0.18.0 <0.25.0": 0.28.2'; do
+# (b3) Preserve live patch overrides. The BMAD 6 CSV requester has been retired.
+for ov in '"brace-expansion@>=4.0.0 <5.0.12": 5.0.12' '"js-yaml@>=3.0.0 <3.15.2": 3.15.2' '"js-yaml@>=4.0.0 <4.3.2": 4.3.2' 'uuid@7.0.3: 11.1.1' '"esbuild@>=0.18.0 <0.25.0": 0.28.2'; do
   grep -qF "$ov" "$WS" || fail "supply-chain patch override removed or altered: $ov"
 done
 
@@ -191,6 +191,9 @@ try {
   const osv = spawnSync('python3', ['-c', 'import json,sys,tomllib; print(json.dumps(tomllib.load(open(sys.argv[1], "rb"))))', process.argv[4]], {encoding: 'utf8'});
   assert.ifError(osv.error);
   assert.equal(osv.status, 0, 'OSV-CONFIG-UNREADABLE');
+  for (const section of [policy.overrides, lock.overrides, lock.packages, lock.snapshots]) {
+    assert.ok(!Object.keys(section).some(key => /^(bmad-method|csv-parse)@/.test(key)), 'RETIRED-BMAD6-CSV');
+  }
   assert.deepEqual(policy.auditConfig ?? {}, {}, 'PNPM-AUDIT-EXCEPTIONS');
   assert.deepEqual(JSON.parse(osv.stdout).IgnoredVulns ?? [], [], 'OSV-EXCEPTIONS');
   assert.equal(policy.overrides['metro@0.84.4>image-size'], '2.0.3', 'FIXED-POLICY-REQUESTER');

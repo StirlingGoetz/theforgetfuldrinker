@@ -20,9 +20,9 @@ Coordinate a brief merge pause with contributors for the cutover. Before rewriti
 
 ## Exact T3 toolchain
 
-T3 `0.1.11` is the complete reviewed GitHub native bundle under `/opt/t3/0.1.11`, root-owned and read-only, including adjacent `client/`, `lib/`, `resource-monitor/` and `node_modules/` resources. Validate archive size/hash, safe extraction, exact file count/expanded size and native executable hash against the [immutable native packaging review](../../.devcontainer/tools/t3-native-packaging-0.1.11.json). All reviewed native assets and bundled tuple ages satisfy its frozen seven-day cutoff; no age exception applies. The obsolete npm launcher/isolated closure is absent. Never install packages or execute package-manager lifecycle scripts inside the native bundle.
+T3 `0.1.18` is the complete reviewed GitHub native bundle under `/opt/t3/0.1.18`, root-owned and read-only, including adjacent `client/`, `lib/`, `resource-monitor/` and `node_modules/` resources. Validate archive size/hash, safe extraction, exact file count/expanded size and native executable hash against the [immutable native packaging review](../../.devcontainer/tools/t3-native-packaging-0.1.18.json). The owner approved an early admission for the two checked Linux assets only. All bundled package versions satisfy the seven-day rule. The obsolete npm launcher/isolated closure is absent. Never install packages or execute package-manager lifecycle scripts inside the native bundle.
 
-The November review binds the native archives to the official GitHub asset digests and checks the installed executables. It records the limits of native source-build provenance.
+The December 29 review binds the native archives to the official GitHub asset digests and checks the installed executables. It records the limits of native source-build provenance.
 
 ## Recovery and reviewed cutover
 
@@ -40,6 +40,6 @@ Follow the current [container contracts](../../.devcontainer/AGENTS.md) and [reb
 
 ## Evidence sources
 
-- [Exact native review and provenance limits](../../.devcontainer/tools/t3-native-packaging-0.1.11.json)
+- [Exact native review and provenance limits](../../.devcontainer/tools/t3-native-packaging-0.1.18.json)
 - [Canonical lifecycle, state, identity and qualification contracts](../../.devcontainer/AGENTS.md)
 - [Current version pins and reviewed rebuild procedure](../devcontainer.md)

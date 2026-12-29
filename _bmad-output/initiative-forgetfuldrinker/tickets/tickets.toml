@@ -1,0 +1,62 @@
+[[epic]]
+id = 1
+slug = "epic-build-tooling-the-foundation"
+title = "Build & Tooling — The Foundation"
+covers = []
+after = []
+
+[[epic]]
+id = 2
+slug = "epic-foundation-a-trustworthy-app-that-opens"
+title = "Foundation — A Trustworthy App That Opens"
+covers = ["R1", "R18"]
+after = [{ epic = 1, needs = "Build & Tooling — The Foundation" }]
+
+[[epic]]
+id = 3
+slug = "epic-capture-log-a-pour-between-sips"
+title = "Capture — Log a Pour Between Sips"
+covers = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R18"]
+after = [{ epic = 2, needs = "Foundation — A Trustworthy App That Opens" }]
+
+[[epic]]
+id = 4
+slug = "epic-recall-correction-find-it-fix-it"
+title = "Recall & Correction — Find It, Fix It"
+covers = ["R13", "R14", "R15", "R16", "R17", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28"]
+after = [{ epic = 2, needs = "Foundation — A Trustworthy App That Opens" }, { epic = 3, needs = "Capture — Log a Pour Between Sips" }]
+
+[[epic]]
+id = 5
+slug = "epic-palate-proof-of-what-i-love"
+title = "Palate — Proof of What I Love"
+covers = ["R29", "R30", "R31", "R32", "R33", "R34"]
+after = [{ epic = 2, needs = "Foundation — A Trustworthy App That Opens" }, { epic = 4, needs = "Recall & Correction — Find It, Fix It" }]
+
+[[epic]]
+id = 6
+slug = "epic-share-tips-frida-can-act-on"
+title = "Share — Tips Frida Can Act On"
+covers = ["R35", "R36", "R37", "R38", "R39", "R40"]
+after = [{ epic = 2, needs = "Foundation — A Trustworthy App That Opens" }, { epic = 4, needs = "Recall & Correction — Find It, Fix It" }]
+
+[[epic]]
+id = 7
+slug = "epic-protection-never-lose-the-record"
+title = "Protection — Never Lose the Record"
+covers = ["R41", "R42", "R43", "R44", "R45", "R46", "R47", "R48", "R49"]
+after = [{ epic = 2, needs = "Foundation — A Trustworthy App That Opens" }]
+
+[[epic]]
+id = 8
+slug = "epic-friends-beta-install-use-and-update-on-android"
+title = "Friends Beta — Install, Use and Update on Android"
+covers = ["R50", "R51", "R52", "R53", "R54"]
+after = [{ epic = 1, needs = "Build & Tooling — The Foundation" }, { epic = 2, needs = "Foundation — A Trustworthy App That Opens" }, { epic = 3, needs = "Capture — Log a Pour Between Sips" }, { epic = 4, needs = "Recall & Correction — Find It, Fix It" }, { epic = 5, needs = "Palate — Proof of What I Love" }, { epic = 6, needs = "Share — Tips Frida Can Act On" }, { epic = 7, needs = "Protection — Never Lose the Record" }]
+
+[[epic]]
+id = 9
+slug = "epic-iphone-beta-test-the-same-record-on-ios-deferred"
+title = "iPhone Beta — Test the Same Record on iOS (Deferred)"
+covers = ["R55"]
+after = []

@@ -1,0 +1,193 @@
+{
+  "version": "2.7.0",
+  "reviewedAt": "2026-12-29T22:30:00Z",
+  "cutoff": "2026-12-22T22:30:00Z",
+  "release": "https://github.com/anomalyco/opencode/releases/tag/v2.7.0",
+  "releasePublished": "2026-12-29T08:51:22Z",
+  "immutableRelease": true,
+  "sourceCommit": "0bca64a044e2313bc4120aabb9b7eef995dcee1c",
+  "supplyChain": {
+    "registry": "https://registry.npmjs.org",
+    "trust": "ECDSA registry signatures verified against the npm key independently pinned by Corepack. Checked each archive against the signed SHA-512, rejected links, duplicate, special, escaping and set-ID members, and checked the archive manifest identity.",
+    "attestations": "Verified npm publish and SLSA v1 attestations with Sigstore, binding subject PURL and archive SHA-512 for the npm wrapper, both platform packages, AI and schema. Issuer and workflow identity matched the GitHub Actions release job.",
+    "issuer": "https://token.actions.githubusercontent.com",
+    "workflow": "https://github.com/anomalyco/opencode/.github/workflows/release.yml@refs/heads/dev",
+    "buildCommit": "970b8e7a32ed4846141088e528a2eba61fc5fb0a",
+    "tagComparison": "https://github.com/anomalyco/opencode/compare/970b8e7a32ed4846141088e528a2eba61fc5fb0a...0bca64a044e2313bc4120aabb9b7eef995dcee1c",
+    "tagRelation": "The release tag is one commit after the attested build source. The release commit changed the changelog, lock and package manifests. Each npm ELF matched its independently downloaded digest-verified immutable GitHub release binary byte for byte.",
+    "advisories": "The npm bulk advisory check returned no findings for the five 2.7.0 tuples. GHSA-6rrh-crf8-pfvx affects @opencode/cli below 2.2.6 in 2.x. Other published project advisories cover legacy packages or earlier releases.",
+    "advisorySource": "https://github.com/anomalyco/opencode/security/advisories",
+    "limitations": "No independent rebuild of the embedded native code. The arm64 ELF was inspected and compared but was not executed."
+  },
+  "admission": {
+    "decision": "Accept these exact archives for the pinned project environment under the owner-approved temporary release-age exception.",
+    "scope": "Only @opencode/cli-linux-x64, @opencode/cli-linux-arm64, @opencode/ai and @opencode/schema at 2.7.0 with the verified digests. Unrelated dependencies keep the full seven-day policy.",
+    "allInstalledArtifactsAgeEligibleAt": "2027-01-05T07:52:23.205Z",
+    "installation": "Extract only package/bin/opencode from the matching platform tarball. Exclude the root CLI wrapper and its postinstall. The adapter uses an isolated frozen npm install with scripts disabled."
+  },
+  "artifacts": [
+    {
+      "package": "@opencode/cli-linux-x64",
+      "version": "2.7.0",
+      "published": "2026-12-29T07:51:03.500Z",
+      "url": "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-2.7.0.tgz",
+      "integrity": "sha512-BHQKQLSCXRDZwDoc1A1UpOoV/G1bvv8K0RZC9pOqJHyQ6P+O2qnbSdr7UyVRCDfpTS8MO8+KgfdbZYcgvjscZA==",
+      "archiveBytes": 130516286,
+      "archiveSha256": "f639c89ca8bf2f48f38f24aef00120238594540cacf89f32272e16dcc2e996e1",
+      "archiveSha512": "04740a40b4825d10d9c03a1cd40d54a4ea15fc6d5bbeff0ad11642f693aa247c90e8ff8edaa9db49dafb5325510837e94d2f0c3bcf8a81f75b658720be3b1c64",
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "publishAndSlsaVerified": true,
+      "regularFileCount": 2,
+      "expandedBytes": 274725312,
+      "payloads": {
+        "package/bin/opencode": {
+          "size": 274725040,
+          "sha256": "bf3ddd8cf109662af4653847461b6e557dc3cf5b1595af72bfea8dbc837f9f6a",
+          "sha512": "45a0953e919fd969ab831bc11df80982f6322b1762ac6ca523ea70a658803ddf0d2dbb697e3a872e666b0efe2d1631bc36f1fa5e299adaa4935e3f7c43369ac8"
+        }
+      },
+      "roots": [
+        "bin",
+        "package.json"
+      ],
+      "identicalGitHubBinary": {
+        "url": "https://github.com/anomalyco/opencode/releases/download/v2.7.0/opencode-linux-x64.tar.gz",
+        "digest": "sha256:da3079ad0a80fa2c4c751ac5a14e1d6f7877f2529cbc417a039fe563e7171c60",
+        "archiveBytes": 131118988
+      }
+    },
+    {
+      "package": "@opencode/cli-linux-arm64",
+      "version": "2.7.0",
+      "published": "2026-12-29T07:52:23.205Z",
+      "url": "https://registry.npmjs.org/@opencode/cli-linux-arm64/-/cli-linux-arm64-2.7.0.tgz",
+      "integrity": "sha512-eBvKcAnEAWRGr+ZSanx7tPklWrtmvP5qjhWLMGrUeLm3uh11WUHJyjyXf7m2CU2VS4WwH9zIRpyzyU46khqnJw==",
+      "archiveBytes": 128285326,
+      "archiveSha256": "c6ce12e19eb0f8fd62f2f6e9c711c468ffded55ab4c1e76dc1b44c034f8446e6",
+      "archiveSha512": "781bca7009c4016446afe6526a7c7bb4f9255abb66bcfe6a8e158b306ad478b9b7ba1d755941c9ca3c977fb9b6094d954b85b01fdcc8469cb3c94e3a921aa727",
+      "signaturesVerified": [
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+        "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      ],
+      "publishAndSlsaVerified": true,
+      "regularFileCount": 2,
+      "expandedBytes": 268225804,
+      "payloads": {
+        "package/bin/opencode": {
+          "size": 268225528,
+          "sha256": "e29b27b0ac43d013952c163ad1162c5fed9cf1f5155ecb4dfa66bc3d4321458e",
+          "sha512": "c2ec2f4ddbf842ebd339bbe0d7195cea06f92df0ca0a427276fad37080fc1ad3e36a14eb1a2730e511410ffed2ddd2a20d266ce9e8c9efd41ba52f64c80375c2"
+        }
+      },
+      "roots": [
+        "bin",
+        "package.json"
+      ],
+      "identicalGitHubBinary": {
+        "url": "https://github.com/anomalyco/opencode/releases/download/v2.7.0/opencode-linux-arm64.tar.gz",
+        "digest": "sha256:15ed34ebf68256a86b808ccbd99d32e9ab654186487c06d8199acb662edb498a",
+        "archiveBytes": 128954484
+      }
+    }
+  ],
+  "wrapperNotInstalled": {
+    "package": "@opencode/cli",
+    "version": "2.7.0",
+    "published": "2026-12-29T08:43:09.858Z",
+    "url": "https://registry.npmjs.org/@opencode/cli/-/cli-2.7.0.tgz",
+    "integrity": "sha512-tPsF4X3FBAcdcfKIanxLFDG8xv7N+zbMDErWo1/U+EqgKrwxbj5bF9km0MY4Rhe+RvUk26TBXRtGe/D4vq2AEA==",
+    "archiveBytes": 3300,
+    "archiveSha256": "0dff35175401a79f35bc8e73f0c7967fe342911221b8db2c7c22cef2f33167e6",
+    "archiveSha512": "b4fb05e17dc504071d71f2886a7c4b1431bcc6fecdfb36cc0c4ad6a35fd4f84aa02abc316e3e5b17d926d0c6384617be46f524dba4c15d1b467bf0f8bead8010",
+    "signaturesVerified": [
+      "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+      "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+    ],
+    "publishAndSlsaVerified": true,
+    "regularFileCount": 3,
+    "expandedBytes": 9242
+  },
+  "adapter": {
+    "registryTuples": 69,
+    "npmAuditFindings": 0,
+    "lockSha256": "418b409803eb0a45a4ae6ccbe942a649c2edf1509eeb8f83da07d54e8ad24123",
+    "delta": "The SDK requires google-auth-library 10.9.1, pinning google-logging-utils 1.1.3 and gcp-metadata 8.1.2. Removed gtoken. The two changed Google packages have valid npm registry signatures and no published attestations.",
+    "changedArtifacts": [
+      {
+        "package": "@opencode/ai",
+        "version": "2.7.0",
+        "published": "2026-12-29T07:48:12.367Z",
+        "url": "https://registry.npmjs.org/@opencode/ai/-/ai-2.7.0.tgz",
+        "integrity": "sha512-gc1qmeMRzZacV/mjqMY0PVpSpoLOFSgWKXPhOasGEWHe8yA3gCV0QWx2Iu16cnYVMMM10/cRWKhtMtJ+2QiOmA==",
+        "archiveBytes": 652022,
+        "archiveSha256": "10971293882c07b7859477cfc0f0c465447e47d4266acdf8ab9dda955b677935",
+        "archiveSha512": "81cd6a99e311cd969c57f9a3a8c6343d5a52a682ce1528162973e139ab061161def32037802574416c7622ed7a72761530c335d3f71158a86d32d27ed9088e98",
+        "signaturesVerified": [
+          "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        ],
+        "publishAndSlsaVerified": true,
+        "regularFileCount": 652,
+        "expandedBytes": 4923235
+      },
+      {
+        "package": "@opencode/schema",
+        "version": "2.7.0",
+        "published": "2026-12-29T07:49:34.594Z",
+        "url": "https://registry.npmjs.org/@opencode/schema/-/schema-2.7.0.tgz",
+        "integrity": "sha512-GOUYZgMkuWpzKYnL0gBIysU15+BESSFr17ATZWtgJKX+LVavOpPK/f9fBoViccJlobP91tb9BQbfShv1dZROZQ==",
+        "archiveBytes": 218533,
+        "archiveSha256": "9a949acd043611bfbc5ccc7393cbe64a0f6d39abc396418ac3e65ec8a109f842",
+        "archiveSha512": "18e518660324b96a732989cbd20048cac535e7e04449216bd7b013656b6024a5fe2d56af3a93cafdff5f06856271c265a1b3fdd6d6fd0506df4a1bf575944e65",
+        "signaturesVerified": [
+          "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        ],
+        "publishAndSlsaVerified": true,
+        "regularFileCount": 235,
+        "expandedBytes": 4892346
+      },
+      {
+        "package": "google-auth-library",
+        "version": "10.9.1",
+        "published": "2026-07-23T22:40:11.167Z",
+        "url": "https://registry.npmjs.org/google-auth-library/-/google-auth-library-10.9.1.tgz",
+        "integrity": "sha512-i1ydyHrqcIxXkWh/uBmVkzCvIuq5yiK2ATndIe5XxKholrG/MTYP9xGYka4sQhrbIAgGjL2B6NOE7rFaiF3fXw==",
+        "archiveBytes": 131875,
+        "archiveSha256": "499530b85428ea27785a8ea1772458d6b821d2c917cbc1ae8f8843dca9b5327a",
+        "archiveSha512": "8b5c9dc87aea708c5791687fb819959330af22eab9ca22b60139dd21ee57c4a86896b1bf31360ff7119891ae2c421adb2008068cbd81e8d384eeb15a885ddf5f",
+        "signaturesVerified": [
+          "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        ],
+        "publishAndSlsaVerified": false,
+        "regularFileCount": 95,
+        "expandedBytes": 601779
+      },
+      {
+        "package": "google-logging-utils",
+        "version": "1.1.3",
+        "published": "2025-11-12T19:28:06.845Z",
+        "url": "https://registry.npmjs.org/google-logging-utils/-/google-logging-utils-1.1.3.tgz",
+        "integrity": "sha512-eAmLkjDjAFCVXg7A1unxHsLf961m6y17QFqXqAXGj/gVkKFrEICfStRfwUlGNfeCEjNRa32JEWOUTlYXPyyKvA==",
+        "archiveBytes": 19040,
+        "archiveSha256": "3a921c0d4e333f94be726fc2c0ce10025f8d87f8fae5affa01a52b2da7970bbd",
+        "archiveSha512": "78098b9230e30050955e0ec0d6e9f11ec2dff7ad66eb2d7b405a97a805c68ff81590a16b10809f4ad45fc1494635f7821233516b7d891163944e56173f2c8abc",
+        "signaturesVerified": [
+          "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        ],
+        "publishAndSlsaVerified": false,
+        "regularFileCount": 15,
+        "expandedBytes": 63510
+      }
+    ]
+  },
+  "migration": {
+    "projectIds": "2.7 normalizes mixed-case remote project IDs and moves sessions, approvals, automations and artifacts on first launch. Retain recovery coverage and never point an older CLI at migrated state.",
+    "permissions": "Custom roles retain deny-by-default for execute and opencode_api. The webfetch permission now covers fetch in Code Mode. No new permissions were granted.",
+    "model": "2.7 strips headerTimeout from model settings. Keep the scoped transport in the local model module, never a provider-wide change."
+  }
+}

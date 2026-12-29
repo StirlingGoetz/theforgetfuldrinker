@@ -9,6 +9,20 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const toolDirectory = dirname(fileURLToPath(import.meta.url));
 const registry = "https://registry.npmjs.org";
+// Owner-approved pre-cutoff use is limited to these signed SDK archives.
+// Once a tuple reaches seven days it goes through the ordinary age check.
+const earlyReleases = new Map([
+  ["@opencode/ai@2.7.0", {
+    published: "2026-12-29T07:48:12.367Z",
+    integrity: "sha512-gc1qmeMRzZacV/mjqMY0PVpSpoLOFSgWKXPhOasGEWHe8yA3gCV0QWx2Iu16cnYVMMM10/cRWKhtMtJ+2QiOmA==",
+    url: "https://registry.npmjs.org/@opencode/ai/-/ai-2.7.0.tgz",
+  }],
+  ["@opencode/schema@2.7.0", {
+    published: "2026-12-29T07:49:34.594Z",
+    integrity: "sha512-GOUYZgMkuWpzKYnL0gBIysU15+BESSFr17ATZWtgJKX+LVavOpPK/f9fBoViccJlobP91tb9BQbfShv1dZROZQ==",
+    url: "https://registry.npmjs.org/@opencode/schema/-/schema-2.7.0.tgz",
+  }],
+]);
 const exact = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/;
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const equal = (a, b) => JSON.stringify(Object.entries(a ?? {}).sort()) === JSON.stringify(Object.entries(b ?? {}).sort());
@@ -46,7 +60,7 @@ export function validateLock(manifest, lock) {
   for (const [name, version] of Object.entries(manifest.dependencies)) {
     requireCondition(exact.test(version), "Non-exact dependency: " + name);
   }
-  requireCondition(manifest.dependencies["@opencode/ai"] === "2.3.2", "Requalify before changing @opencode/ai 2.3.2");
+  requireCondition(manifest.dependencies["@opencode/ai"] === "2.7.0", "Requalify before changing @opencode/ai 2.7.0");
   for (const field of ["devDependencies", "optionalDependencies", "peerDependencies", "workspaces", "trustedDependencies", "scripts", "resolutions"]) {
     requireCondition(!Object.hasOwn(manifest, field), "Unsupported adapter manifest field: " + field);
   }
@@ -153,7 +167,10 @@ export async function verifyRegistry(rows, { fetchMetadata = async (name, signal
         for (const row of rows.filter((item) => item.name === name)) {
           const published = Date.parse(metadata.time?.[row.version]);
           const version = metadata.versions?.[row.version];
-          requireCondition(Number.isFinite(published) && now - published >= 604_800_000,
+          const early = earlyReleases.get(name + "@" + row.version);
+          const reviewed = early && metadata.time?.[row.version] === early.published &&
+            row.integrity === early.integrity && row.resolved === early.url;
+          requireCondition(Number.isFinite(published) && published <= now && (now - published >= 604_800_000 || reviewed),
             "Missing publication time or release younger than seven days: " + name + "@" + row.version);
           requireCondition(version?.name === name && version.version === row.version &&
             version.dist?.integrity === row.integrity && version.dist?.tarball === row.resolved,
@@ -289,9 +306,9 @@ export async function verifyInstalledClosure(directory, snapshot) {
 export async function verifyCli(signal, executable = "opencode") {
   let result;
   try { result = await execute(executable, ["--version"], { signal, timeout: 10_000 }); }
-  catch { throw new Error("Could not verify installed OpenCode 2.3.2; requalify this adapter before use."); }
-  requireCondition(result.status === 0 && result.stdout.trim() === "opencode v2.3.2",
-    "OpenCode must be exactly 2.3.2; requalify this adapter before using a different CLI.");
+  catch { throw new Error("Could not verify installed OpenCode 2.7.0; requalify this adapter before use."); }
+  requireCondition(result.status === 0 && result.stdout.trim() === "opencode v2.7.0",
+    "OpenCode must be exactly 2.7.0; requalify this adapter before using a different CLI.");
 }
 
 async function initializeFactory(directory) {
@@ -301,7 +318,7 @@ async function initializeFactory(directory) {
   const selected = factory.model("infinite:small:vision", {
     provider: "synthetic", baseURL: "http://127.0.0.1/v1", apiKey: "setup-dummy",
   });
-  requireCondition(typeof selected?.route?.transport?.execute === "function", "Installed native factory did not initialize");
+  requireCondition(typeof selected?.api?.transport?.execute === "function", "Installed native factory did not initialize");
   return url;
 }
 export async function verifyRuntimePackage(directory = toolDirectory) {
@@ -368,7 +385,7 @@ export async function run(command, directory = toolDirectory, { signal } = {}) {
     if (command === "age" || command === "install") {
       const count = await verifyRegistry(snapshot.rows, { signal });
       await unchanged();
-      console.log("Adapter dependencies: " + count + " registry tuples passed integrity and seven-day age checks.");
+      console.log("Adapter dependencies: " + count + " registry tuples passed integrity and release-age policy checks.");
     }
     if (command === "audit" || command === "install") {
       const result = await npm(["audit", "--json", "--package-lock-only"], directory, signal);
@@ -402,7 +419,7 @@ export async function run(command, directory = toolDirectory, { signal } = {}) {
       } catch (error) {
         throw new Error(error.message + " Run node tools/opencode-infinite-header-timeout/verify-dependencies.mjs install from this checkout before its first gate.");
       }
-      console.log("Adapter runtime pointer, installed closure and OpenCode 2.3.2 factory are ready.");
+      console.log("Adapter runtime pointer, installed closure and OpenCode 2.7.0 factory are ready.");
     }
     if (command === "shape") console.log("Adapter dependencies: complete owned npm closure validated.");
   } finally {

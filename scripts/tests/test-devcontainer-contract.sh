@@ -230,14 +230,14 @@ if [ -f "$REPO_ROOT/docs/devcontainer.md" ]; then
 fi
 
 # --- BMAD manifest: infra module pin recorded (AC1/AC2) ------------------------
-MANIFEST="$REPO_ROOT/_bmad/_config/manifest.yaml"
+MANIFEST="$REPO_ROOT/.devcontainer/tools/bmad-7.3.0-review.json"
 if [ -f "$MANIFEST" ]; then
   grep -qF "33f0795" "$MANIFEST" \
-    || FAILURES+=("_bmad/_config/manifest.yaml: infra module pin SHA 33f0795 not recorded")
+    || FAILURES+=(".devcontainer/tools/bmad-7.3.0-review.json: infra module pin SHA 33f0795 not recorded")
   grep -qF "bmad-module-infrastructure-devops" "$MANIFEST" \
-    || FAILURES+=("_bmad/_config/manifest.yaml: infra module repoUrl not recorded")
+    || FAILURES+=(".devcontainer/tools/bmad-7.3.0-review.json: infra module repoUrl not recorded")
 else
-  FAILURES+=("missing _bmad/_config/manifest.yaml")
+  FAILURES+=("missing .devcontainer/tools/bmad-7.3.0-review.json")
 fi
 
 summarize "$TEST_NAME"

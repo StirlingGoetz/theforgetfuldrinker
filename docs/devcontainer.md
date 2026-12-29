@@ -16,19 +16,16 @@ Every environment tool is pinned to an exact version, installed from an explicit
 | pnpm | 11.28.2 (Corepack sha512 755ce2fe3c05bfd7bb412b42aff3c5c55cd38c529c6eca810475497ae36746c571e4b6e1814e6e7e4b97d7ee864b8a0e44673c3b297a50e0ac28771c5ce15d27) | build + post-create |
 | Python | 3.14.6 (image digest sha256:86f975aca15cf04a40b399eebede9aea7c82eae084d1f1a0a6ef6bcaae871a30, `python:3.14.6-slim-bookworm`) | build + post-create |
 | uv | 0.11.31 (image digest sha256:ecd4de2f060c64bea0ff8ecb182ddf46ba3fcccdc8a60cfdbaf20d1a047d7437) | build + post-create |
-| BMAD Loop | 0.9.0 (immutable commit 72551742617b4e1c9cb72d2038dc67ce973f7eea) | build + post-create |
+| BMAD Loop | 0.13.2 (immutable commit 4a5c45390ff46c0fc28d316004ffe0ed7c8eea60) | build + post-create |
 | Gitleaks | 8.30.1 (amd64 sha256 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb · arm64 sha256 e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080) | build + post-create |
 | GitHub CLI | 2.96.0 (amd64 sha256 83d5c2ccad5498f58bf6368acb1ab32588cf43ab3a4b1c301bf36328b1c8bd60 · arm64 sha256 06f86ec7103d41993b76cd78072f43595c34aaa56506d971d9860e67140bf909) | build + post-create |
-| Codex CLI | 0.177.3 | build + post-create |
-| OpenCode CLI | 2.3.2 (amd64 sha512 13db7151ce1f36dbee110522131f38878fdb77f2c965c007748bb4c9f6513fc28354fefd5a1ce111dec14dc909532bd651ce7c64ffe8fa77e07274d09ef7c983 · arm64 sha512 b78e19b96e4229a5a2452a78816503bab31fe1e7725f0fd2994b72d69462f36ef375ad13d916ad2968f82e73147b03422f4e4238b0753e983c45689cb3084569 — exact registry-signed `@opencode/cli-linux-<arch>` tarball; scriptless extraction of `package/bin/opencode`; default x64 AVX2 binary) | build + post-create |
-| T3 Code | 0.1.11 (complete reviewed native bundle under `/opt/t3/0.1.11`) | build + post-create |
+| Codex CLI | 0.180.0 | build + post-create |
+| OpenCode CLI | 2.7.0 (amd64 sha512 04740a40b4825d10d9c03a1cd40d54a4ea15fc6d5bbeff0ad11642f693aa247c90e8ff8edaa9db49dafb5325510837e94d2f0c3bcf8a81f75b658720be3b1c64 · arm64 sha512 781bca7009c4016446afe6526a7c7bb4f9255abb66bcfe6a8e158b306ad478b9b7ba1d755941c9ca3c977fb9b6094d954b85b01fdcc8469cb3c94e3a921aa727) | build + post-create |
+| T3 Code | 0.1.18 (complete reviewed native bundle under `/opt/t3/0.1.18`) | build + post-create |
 | Android platform-tools (adb/fastboot client only) | 37.0.1 (zip sha256 d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1, `dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip`) | build + post-create |
-| BMAD Method installer | 6.12.4 (root lockfile devDependency — repo-frozen) | post-create (installer path) |
-| BMAD core + BMM | 6.12.4 (built into the repo-frozen installer) | `install-bmad.sh` manifest contract |
-| BMAD TEA | v1.27.3 (commit c3d4f345f21388052dff7f86bd975d6eb9bddb98) | `install-bmad.sh` manifest contract |
-| BMAD Builder | v2.2.2 (commit 4a1422274a2acb0fb0ec0511753da6263948f072) | `install-bmad.sh` manifest contract |
-| BMAD CIS | v0.3.2 (commit 97298b22fee1c7e482710d3a8414adb5cfccccd9) | `install-bmad.sh` manifest contract |
-| BMAD infra-devops module (MIT) | commit 33f0795dd47afbab0f5c2673f3f329ee69d62ccc (tarball sha256 2764e9530dc647e2c698d00f7d7bf3dbb58c113d135aed0b949118821a1fb65f; tree-manifest sha256 dc6ea5a6029ec99814aa01fb00fae63ac1a81635fab330062930c94dc1f3d8f3) | `install-bmad.sh` verify (tracked digest anchor + content digest; drift re-vendors from the pinned tarball) |
+| BMAD Core Tools, Method, Creative and Toolsmith | 7.3.0 at `8ab4695d53138a554fb473030fd11cfb47c6dafc` | verify and restore |
+| BMAD TEA | 4.11.0 at `c0962c3361c972984ed47e0f16ea375af473d40e` | verify and restore |
+| BMAD infra-devops | 0.6.8 at `33f0795dd47afbab0f5c2673f3f329ee69d62ccc` | standalone adapter |
 
 Application dependencies (TypeScript 7.0.2, Turbo, Biome, Expo SDK 57 set, Drizzle 0.45.2 pins, etc.) are **not** image tools — they live in the repo lockfile (`docs/monorepo.md` pins table), installed frozen at post-create with lifecycle scripts disabled.
 
@@ -80,15 +77,9 @@ No token, key, or credential exists in the image, the repo, or the devcontainer'
 
 ## 3. BMAD module install rules (AC2)
 
-- **Exact set:** post-create restores core/BMM 6.12.4, TEA v1.27.3, BMB v2.2.2, CIS v0.3.2, and the pinned infra module for both Codex and OpenCode. WDS and BMAD Loop are not BMAD modules in this set; the independently pinned `bmad-loop` CLI remains an image tool.
-- **Pins:** `_bmad/_config/manifest.yaml` records every external module's source SHA; `install-bmad.sh` asserts the exact six-module order, versions, SHAs, and `codex`/`opencode` IDE records. The infra entry carries `matthew-on-git/bmad-module-infrastructure-devops` @ `33f0795` (full `33f0795dd47afbab0f5c2673f3f329ee69d62ccc`, tarball sha256 in §1).
-- **Durable answers:** `_bmad/custom/config.toml` is the tracked team override and survives installer regeneration; generated `.agents/skills` and `.opencode/commands` are disposable materializations restored by post-create.
-- **Vendored-only:** the infra module is consumed as markdown/Python assets copied from the pinned, sha256-verified tarball — **never** `npm install` inside the module repo (its `package.json`/`package-lock.json` are module-development tooling and are not consumed).
-- **Backup-before-(re)install:** `install-bmad.sh ensure` copies `_bmad/` plus the generated `.agents/skills` and `.opencode/commands` surfaces to `_bmad-backup/<utc-timestamp>-<pid>/` (gitignored) before any module (re)install — and only then (a verify-passing run takes no backup; an installer-missing abort takes none either).
-- **Re-audit on update:** any module update (especially the community infra module) requires a content re-audit of the new commit before pinning it ( diff review on top of the vendored files), recorded in the story/PR that adopts it.
-- **Verify-first:** re-running post-create never clobbers a working materialization — `install-bmad.sh ensure` no-ops when `verify` passes (proven in-session against a scratch composite mirroring the live materialization by `test-bmad-toolchain.sh`). Verification checks all declared skill hashes against the tracked files manifest, all declared strict OpenCode wrappers, the exact manifest/IDE contract, absence of retired generated IDs, and the vendored infra tree against a script-anchored digest manifest. Isolated infra drift re-vendors without touching official module installs; official-module or IDE drift uses the backed-up full repair path and supplies the checksum-verified, package-free infra source to the BMAD installer so it regenerates infra metadata and IDE artifacts atomically with the official modules.
-- **Standalone compatibility:** the restore script derives ignored `_bmad/config.yaml`, private `config.user.yaml` and infrastructure `module-help.csv` from durable TOML/settings. This prevents infrastructure first-use setup from competing with the v6 configuration. Never invoke upstream legacy cleanup helpers or install module development dependencies. Infra release v0.6.8 embeds module version 1.0.0; both are recorded with the exact commit.
-- **Runtime pin source:** the infra tarball sha256 lives in `install-bmad.sh` (`INFRA_TARBALL_SHA256`) and this table only — there is deliberately no Dockerfile ARG for a runtime-fetched artifact.
+- Run `bash .devcontainer/install-bmad.sh verify --workspace .` for a read-only check. `ensure` only restores missing or stale outputs. Both clients discover the same native skills. The installer backs up the old runtime and retired shims, stages the exact subtrees in the [release review](../.devcontainer/tools/bmad-7.3.0-review.json) and verifies every skill and script. It runs no downloaded setup or cleanup hooks. In a worktree with a shared skills link, `ensure` checks the shared inventory and writes only local runtime files. A stale shared installation needs repair in its owning checkout.
+- Keep shared answers in `_bmad/custom/config.toml` and personal answers in ignored `_bmad/custom/config.user.toml`. The standalone infrastructure module reads a generated compatibility view. Its project module record lives in `.devcontainer/tools/bmad-agent-devops/bmod.toml`. The TEA framework owns the dormant CI selection through `workflow.ci`. Actions remain paused.
+- See [the migration record](../_bmad-output/migration-v6-v7/migration-v6-v7.md) for the active initiative and archived sources. Use `/opt/uv-tools/bmad-loop/bin/python -B _bmad/method/scripts/tickets.py --project-root . status` for a local board check using the pinned PyYAML installation. The optional upstream Loop binary expects a legacy sprint board. Only the repository implementation loop orchestrates v7 work.
 
 ## 4. Rebuild & acceptance procedure (host-side, verbatim)
 
@@ -241,7 +232,7 @@ while True:
 
 ## 8. T3 Code remote environment
 
-T3 Code `0.1.11` uses the complete native GitHub release bundle under `/opt/t3/0.1.11`, root-owned and read-only, including adjacent `client/`, `lib/`, `resource-monitor/` and `node_modules/` resources. The installer validates exact reviewed size/hash, safe paths/types, file count/expanded size and executable hash from `.devcontainer/tools/t3-native-packaging-0.1.11.json`. Native assets and bundled tuple ages satisfy the frozen seven-day cutoff; no exception applies. No npm launcher or package lifecycle scripts run. Successful complete token write, private-mode chmod and atomic rename are required before any stop signal. Failed or interrupted group stop retains a private PID/start custody fence; subsequent start/stop/status fail without signalling until explicit owner recovery proves no survivors or identity ambiguity. Both CLI and service force telemetry off and `T3CODE_CLOUDFLARED_PATH=/dev/null`, overriding inherited settings; cloudflared installation and runtime downloads remain disabled. Native build provenance remains unverified as recorded in the exact review.
+T3 Code `0.1.18` uses the complete native GitHub release bundle under `/opt/t3/0.1.18`, root-owned and read-only, including adjacent `client/`, `lib/`, `resource-monitor/` and `node_modules/` resources. The installer validates exact reviewed size/hash, safe paths/types, file count/expanded size and executable hash from `.devcontainer/tools/t3-native-packaging-0.1.18.json`. Only the two native asset hashes need the approved early admission. The 46 bundled packages satisfy the ordinary age rule. Test migration and restart on disposable state before rollout, then requalify the linked approval route before any Alpha upload. No npm launcher or package lifecycle scripts run. Successful complete token write, private-mode chmod and atomic rename are required before any stop signal. Failed or interrupted group stop retains a private PID/start custody fence; subsequent start/stop/status fail without signalling until explicit owner recovery proves no survivors or identity ambiguity. Both CLI and service force telemetry off and `T3CODE_CLOUDFLARED_PATH=/dev/null`, overriding inherited settings; cloudflared installation and runtime downloads remain disabled. Native build provenance remains unverified as recorded in the exact review.
 
 Docker runs `post-start.sh --foreground`, serializes existing initialization, then keeps the T3 manager in the foreground. Init signal handling and `unless-stopped` provide clean shutdown and recovery; a plain Docker restart needs no editor. Complete build output is retained by Komodo and initialization/service output is visible in Docker logs. The ordinary `post-start.sh` hook remains idempotent and starts one server with telemetry disabled, `/workspace` as the project, container TCP 3773, and `/home/node/.t3` as state. `forgetfuldrinker-t3-state` persists environment identity, authenticated device sessions, settings, threads, and database state at mode 0700. Never share it with project 010, print it, copy it, or delete it automatically.
 
@@ -263,39 +254,25 @@ After every manual rebuild:
 
 1. Preserve `forgetfuldrinker-t3-state` with the existing Codex, OpenCode, credential, pnpm, and VS Code volumes.
 2. Confirm post-create and post-start complete successfully.
-3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.1.11`.
+3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.1.18`.
 4. From an OpenVPN client, open port 3775 on the operator-provided VPN-reachable host using HTTP and pair this as a distinct project 015 environment.
 
-The scriptless pnpm build verifies the Codex 0.177.3 launcher and native executable against [the reviewed hashes](../.devcontainer/tools/codex-0.177.3-review.json). All seven packages meet the ordinary seven-day age requirement. The [admission record](../.devcontainer/tools/codex-0.177.3-admission.json) preserves their actual ages and the read-only model check for Linux x64. See [the loop refresh procedure](#repository-scoped-codex-implementation-loop).
+### Supply-chain review on December 29
 
-### Reviewed BMAD maintenance (2026-10-16)
+The owner authorized early admission for reviewed releases. This decision covers only the pinned releases and hashes below. The application lock retains its full seven-day minimum and empty exclusion list.
 
-The repair installer acquires only four reviewed commit archives through
-`bmad-reviewed-payloads.py`, checks archive SHA-256 and the exact 899-file payload
-inventory, and excludes module npm manifests/dependencies. The local resolver
-uses only those verified module roots and preserves the 21 compatibility shims.
-Its isolated home and cleared Node/npm/GitHub credential environment prevent
-ambient startup hooks from changing the reviewed installation boundary.
-
-`bmad-security-patch.py` applies the reviewed brainstorming detail-file containment
-fix only to the exact upstream source hash, accepts its exact patched hash on
-repeat runs, and removes published Python bytecode caches. Upstream package
-integrity remains the acquisition identity; this local security derivation is
-recorded separately. Infrastructure release 0.6.8 retains its upstream embedded
-module version 1.0.0. Legacy helper/setup scripts remain dormant.
-
-The founder preapproved the exact `bmad-method@6.12.4` release-age exception through
-2026-10-21. Application dependencies retain the seven-day cooling period.
-
-The current OpenCode 2.3.2 exact-tuple review is `.devcontainer/tools/opencode-2.3.2-review.json`. Both Linux archives satisfy the normal seven-day policy; no age exception is applied. Earlier reviews remain historical; fresh native verification is required for the new runtime.
+- [BMAD review](../.devcontainer/tools/bmad-7.3.0-review.json) records the release tag, commit, archive digest and selected skill inventories. Method and TEA are younger than seven days. Their unsigned commits were independently compared with the GitHub archive contents. Restore only the skill subtrees. The v7 brainstorming helper includes the upstream catalog containment check. Loop 0.13.2 uses its signed release commit and an exact regex dependency.
+- [OpenCode review](../.devcontainer/tools/opencode-2.7.0-review.json) covers the two Linux packages. The [local model factory](../tools/opencode-infinite-header-timeout/README.md) uses the 2.7 Chat Completions API to disable the header timer for Infinite vision alone. Initialization verifies the isolated install after BMAD and restores missing or stale files. Prepare the adapter separately in a new worktree.
+- [Codex review](../.devcontainer/tools/codex-0.180.0-review.json) and [admission](../.devcontainer/tools/codex-0.180.0-admission.json) bind all seven packages and the scriptless launcher. The scoped connection requires owner approval for review decisions.
+- [T3 review](../.devcontainer/tools/t3-native-packaging-0.1.18.json) binds both Linux bundles. The builder verifies the complete unpacked layout and executable. GitHub digests do not establish native source-build provenance.
 
 OpenCode 2.1 changes persisted compaction metadata ([upstream changelog](https://github.com/anomalyco/opencode/blob/dev/CHANGELOG.md)). Sessions compacted by 2.1 are not readable by pre-2.1 runtimes. Verify existing OpenCode-state backup coverage before rollout and retain the previous image for recovery; never start that 2.0 image against state compacted by 2.1. Recovery requires a compatible runtime or a separately approved restoration of pre-upgrade state.
 
 ### Repository-scoped Codex implementation loop
 
-The December 29 refresh verified both registry signatures, both attestations, integrity and publication time for each of the seven Codex 0.177.3 packages. The admission record uses `postCutoffRefresh` with the UTC observation time and exact elapsed milliseconds per package. The early exception expired on December 18. Keep the matching compatibility evidence and rerun qualification on the reviewed revision.
+The early Codex decision expires on 2026-12-30 at 02:03:03.219 UTC. Run `node scripts/dev/codex-refresh-admission.mjs --check` to verify the seven tuples. At or after cutoff, generate a new admission with an unused output path, review and commit the resulting ordinary eligibility record. Requalify the scoped loop before use.
 
-Qualify a candidate in its exact clean Project 015 worktree beneath `/workspace/.worktrees` using the entry's read-only canary profile. The native Linux workspace-write sandbox refuses the generated `.agents` symlink there. The synchronized primary uses its installed real `.agents` directory and must complete its own workspace-write qualification. After it lands, qualify production separately at synchronized primary `/workspace` only after admission of the Codex 0.177.3 source and verification of its Linux x64 binary. Follow the [implementation loop contract](../_bmad-output/planning-artifacts/implementation-loop.md). The launcher verifies the native executable and reviewed pnpm launcher against the admitted artifacts, checks exact candidate and project configuration bytes, corroborates the whole visible model listing against the typed catalog, and replaces exactly four V2 values with V1 in a private per-process file. The catalog is a client-typed current-or-cache/fallback snapshot. Role checks cover declarations and discovered role files in the native-reported configuration layers. Fresh V1 spawns with an explicit or omitted role both resolve to the built-in default in that scope. The receipt keeps native null values when a role was omitted. App-server configuration and model listing are verified on the connection that will run the native turn. The process disables account apps and verifies that no MCP servers are registered. Shared account and client settings stay outside this process scope.
+Qualify a candidate in its exact clean Project 015 worktree beneath `/workspace/.worktrees` using the entry's read-only canary profile. The native Linux workspace-write sandbox refuses the generated `.agents` symlink there. The synchronized primary uses its installed real `.agents` directory and must complete its own workspace-write qualification. After it lands, qualify production separately at synchronized primary `/workspace` only after admission of the Codex 0.180.0 source and verification of its Linux x64 binary. Follow the [implementation loop contract](../_bmad-output/planning-artifacts/implementation-loop.md). The launcher verifies the native executable and reviewed pnpm launcher against the admitted artifacts, checks exact candidate and project configuration bytes, corroborates the whole visible model listing against the typed catalog, and replaces exactly four V2 values with V1 in a private per-process file. The catalog is a client-typed current-or-cache/fallback snapshot. Role checks cover declarations and discovered role files in the native-reported configuration layers. Fresh V1 spawns with an explicit or omitted role both resolve to the built-in default in that scope. The receipt keeps native null values when a role was omitted. App-server configuration and model listing are verified on the connection that will run the native turn. The process disables account apps and verifies that no MCP servers are registered. Shared account and client settings stay outside this process scope.
 
 ```bash
 node scripts/dev/codex-loop-launch.mjs qualify /absolute/private-receipt.json

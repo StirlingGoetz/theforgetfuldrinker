@@ -23,11 +23,11 @@ readonly EXPECTED_PNPM_VERSION="11.28.2"
 readonly EXPECTED_PNPM_SHA512="755ce2fe3c05bfd7bb412b42aff3c5c55cd38c529c6eca810475497ae36746c571e4b6e1814e6e7e4b97d7ee864b8a0e44673c3b297a50e0ac28771c5ce15d27"
 readonly EXPECTED_PYTHON_VERSION="Python 3.14.6"
 readonly EXPECTED_UV_VERSION="uv 0.11.31"
-readonly EXPECTED_BMAD_LOOP_VERSION="bmad-loop 0.9.0"
+readonly EXPECTED_BMAD_LOOP_VERSION="bmad-loop 0.13.2"
 readonly EXPECTED_GITLEAKS_VERSION="8.30.1"
-readonly EXPECTED_CODEX_VERSION="0.177.3"
-readonly EXPECTED_OPENCODE_VERSION="2.3.2"
-readonly EXPECTED_T3_VERSION="0.1.11"
+readonly EXPECTED_CODEX_VERSION="0.180.0"
+readonly EXPECTED_OPENCODE_VERSION="2.7.0"
+readonly EXPECTED_T3_VERSION="0.1.18"
 readonly EXPECTED_GH_VERSION="gh version 2.96.0 (2026-07-02)"
 readonly EXPECTED_PLATFORM_TOOLS_VERSION="37.0.1"
 
@@ -148,7 +148,7 @@ verify_toolchain() {
   assert_equal "GitHub CLI" "$EXPECTED_GH_VERSION" "$(gh --version | head -n 1)"
   assert_equal "OpenCode CLI" "opencode v$EXPECTED_OPENCODE_VERSION" "$(opencode --version)"
   assert_equal "T3 Code" "t3 v${EXPECTED_T3_VERSION}" \
-    "$(T3CODE_CLOUDFLARED_PATH=/dev/null T3CODE_TELEMETRY_ENABLED=false /opt/t3/0.1.11/t3 --version)"
+    "$(T3CODE_CLOUDFLARED_PATH=/dev/null T3CODE_TELEMETRY_ENABLED=false /opt/t3/0.1.18/t3 --version)"
 
   local codex_version
   codex_version="$(codex --version)"
@@ -242,14 +242,18 @@ main() {
   setup_credential_channel
   bootstrap_repo_git
 
-  # BH-1: the BMAD installer is repo-frozen inside node_modules — the locked
-  # dependency graph must exist BEFORE install-bmad.sh ensure runs, or a
-  # fresh-clone container (no node_modules on the bind mount) fails its
-  # postCreateCommand outright.
   install_project_deps
 
   # BMAD toolchain contract (verify-first; installs only what is missing).
   bash .devcontainer/install-bmad.sh ensure --workspace /workspace
+
+  # The project lock does not install this checkout-local OpenCode factory.
+  # Leave a working pointer and its config watcher untouched on restart.
+  local adapter="tools/opencode-infinite-header-timeout/verify-dependencies.mjs"
+  if ! node "$adapter" ready >/dev/null 2>&1; then
+    timeout 240 node "$adapter" install
+    node "$adapter" ready
+  fi
 }
 
 # Serialize the container command and an editor/CLI post-create hook using the

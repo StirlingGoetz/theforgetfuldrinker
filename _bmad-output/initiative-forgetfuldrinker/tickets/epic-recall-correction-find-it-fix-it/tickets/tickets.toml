@@ -1,0 +1,95 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Activity-Ordered Catalog Listing"
+description = "As Cole, I want my catalog ordered by what I touched most recently, rendered fast no matter how large it grows, so that my latest pour is always at the top and scrolling never stutters."
+verify = "entries list most-recent-activity-first (create or edit save bumps to top), ties break `logged_at` desc then `id` asc, each row shows name, meta `{Type} · {Origin} · {Date}` with the original Logged Timestamp as the displayed date, and a verdict icon — and the whole row is one tappable unit to Entry Detail, with no long-press or swipe actions existing on the row"
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-1-activity-ordered-catalog-listing"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Live Local Search"
+description = "As Cole, I want to filter my catalog as I type, across everything I might remember about a pour, so that any half-memory finds its entry in keystrokes."
+verify = "the list live-filters with no submit and no spinner across name, type, origin, flavor-tag labels, expression, and notes; matching is case- and diacritic-insensitive (NFD, marks stripped on both sides); `LIKE` wildcards in the input are escaped (a literal `%` or `_` searches as text); input is capped at 120 chars; and the field carries the placeholder \"Search name, origin, flavor…\""
+covers = ["R2"]
+after = [1]
+hitl = false
+risk = "low"
+v6_key = "4-2-live-local-search"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Verdict Filter"
+description = "As Cole, I want to narrow my catalog to a single verdict with one tap — and back to everything with the same tap, so that my Disliked bottles are exactly as retrievable as my Loved ones."
+verify = "the list filters instantly to that verdict (single-select), re-tapping the active chip returns to \"All\", and \"All\" is the default on every fresh open"
+covers = ["R2", "R3"]
+after = [1, 2]
+hitl = false
+risk = "low"
+v6_key = "4-3-verdict-filter"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Query-State Continuity & Catalog States"
+description = "As Cole, I want my search, filter, and scroll position waiting for me when I come back from an entry — and honest, calm states when there's nothing to show, so that browsing never loses my place and never pretends to load."
+verify = "search text, active filter, and scroll position are restored exactly; an app relaunch starts from the calm default (nothing persisted)"
+covers = ["R4", "R5"]
+after = [1, 2, 3]
+hitl = false
+risk = "low"
+v6_key = "4-4-query-state-continuity-catalog-states"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Entry Detail — Complete Fresh Read View"
+description = "As Cole, I want every detail of an entry, freshly read, with absent fields simply absent, so that what I see is always the current truth and never empty furniture."
+verify = "it receives the entry ID only, re-reads from the store on every open, and displays verdict (icon + word), name, type, origin, logged date in the locked format \"Logged 30 Jul 2026\", flavor tags, slider values, notes, and price paid — with no spinner and no network wait"
+covers = ["R6", "R7"]
+after = [1, 2, 3, 4]
+hitl = false
+risk = "low"
+v6_key = "4-5-entry-detail-complete-fresh-read-view"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Detail Actions & Entry-Missing Handling"
+description = "As Cole, I want exactly the actions I need on an entry — and a calm answer when an entry isn't there, so that the page never surprises me and never dead-ends me."
+verify = "it offers exactly Back (query state preserved per FR-16), Edit (entry loaded), and Share (entry-ID handoff to the share flow — destination placeholder until E6) — the action bar shows exactly \"Share\" and \"Edit\" (frozen labels, calm styling, equal width) — long-press on notes invokes the OS-native copy, chips/sliders are non-interactive read mode (no press state, no drag handler), and returning from Edit re-reads and re-renders"
+covers = ["R8", "R9"]
+after = [1, 2, 3, 4, 5]
+hitl = false
+risk = "low"
+v6_key = "4-6-detail-actions-entry-missing-handling"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Edit Entry — Full Editability & Type Re-Key"
+description = "As Cole, I want every field of an entry correctable in place, with the form adapting honestly when I change the type, so that fixing my record is never a chore and never silently corrupts dependent data."
+verify = "it receives the entry ID only, loads fresh from the store, and presents every field pre-filled and editable — verdict (4 equal options, current pre-selected), name (plain text, type-aware `Untitled {Type}` placeholder until touched), type, origin, flavor tags (closed lexicon), sliders, notes (multiline, line breaks preserved, no placeholder), price paid (free-form currency, empty valid) — with Logged date read-only and never editable (SR: \"Logged 30 July 2026, not editable\") and all sections always present (the sparse rule inverted)"
+covers = ["R10", "R11"]
+after = [1, 2, 3, 4, 5, 6]
+hitl = false
+risk = "low"
+v6_key = "4-7-edit-entry-full-editability-type-re-key"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Edit Save/Cancel Semantics, Failure & Interruption Safety"
+description = "As Cole, I want saving a correction to be instant and honest — and nothing I typed ever lost to a rotation, keyboard, or phone call, so that I trust the edit page with my record."
+verify = "only touched fields persist (an untouched field round-trips byte-identical), a real save (non-empty value-diff) updates `activity_at` and bumps the entry to the top of the catalog, confirmation is the re-rendered Entry Detail with no toast, and Save is full-width and never disabled, with the displayed logged date unchanged by any save"
+covers = ["R12", "R13", "R14", "R15"]
+after = [4, 5, 6, 7]
+hitl = false
+risk = "high"
+v6_key = "4-8-edit-save-cancel-semantics-failure-interruption-safety"

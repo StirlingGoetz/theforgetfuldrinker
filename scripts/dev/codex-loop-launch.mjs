@@ -15,10 +15,10 @@ import { demand, listModels, nativeIdPattern, NativeShutdownError, readTypedCata
 
 const project = fileURLToPath(new URL("../../", import.meta.url));
 const uid = process.getuid?.();
-const version = "0.177.3";
-const releaseCommit = "58a34cdec07973026e933ce8ee6d436df11d22b9";
-const boundFiles = [".codex/config.toml", "AGENTS.md", ".devcontainer/tools/codex-0.177.3-review.json",
-	".devcontainer/tools/codex-0.177.3-admission.json", ".devcontainer/tools/verify-codex-install.mjs", "scripts/implementation-loop-preflight.mjs",
+const version = "0.180.0";
+const releaseCommit = "cc8ab2ea5654c15673ca3095fee461c88429a0c3";
+const boundFiles = [".codex/config.toml", "AGENTS.md", ".devcontainer/tools/codex-0.180.0-review.json",
+	".devcontainer/tools/codex-0.180.0-admission.json", ".devcontainer/tools/verify-codex-install.mjs", "scripts/implementation-loop-preflight.mjs",
 	"catalog", "stdio", "transport", "canary", "launch", "product",
 ].map((path) => path.includes("/") || path === "AGENTS.md" ? path : "scripts/dev/codex-loop-" + path + ".mjs");
 const selectedSlugs = [...new Set(frozenRoutes.map(({ model }) => model))].sort();
@@ -113,7 +113,7 @@ async function boundedFile(path, limit, privateFile = false) {
 	return bytes;
 }
 
-const reviewedReleaseSha256 = "1c42dff23b3dd81a769f604d561be7c10c25ae31281d8b6b0ddf9c5ce02c0eee";
+const reviewedReleaseSha256 = "bc309204a56a27d6d713b2aa4781a1b150fcc4d0952d754b032ba9e9317bce50";
 const releaseAgeMs = 7 * 86_400_000;
 
 // Accept UTC records with whole seconds, milliseconds, or zero-padded microseconds.
@@ -149,13 +149,13 @@ export function checkReleaseWindow(packages, approval, now) {
 			"Post-cutoff Codex refresh requires seven full days without an exception");
 		return;
 	}
-	demand(now < cutoff, "Codex 0.177.3 release-age exception expired. Refresh signatures, attestations and ages for all seven packages and record postCutoffRefresh.");
-	demand(checkedAt === Date.parse("2026-12-11T23:44:47.864Z") && isDeepStrictEqual(exception, {
+	demand(now < cutoff, "Codex 0.180.0 release-age exception expired. Refresh signatures, attestations and ages for all seven packages and record postCutoffRefresh.");
+	demand(checkedAt === Date.parse("2026-12-29T22:30:05.299Z") && isDeepStrictEqual(exception, {
 		authority: "owner-approved",
-		scope: "@openai/codex@0.177.3 and its six reviewed optional platform packages",
+		scope: "@openai/codex@0.180.0 and its six reviewed optional platform packages",
 		reviewSha256: reviewedReleaseSha256,
 		expiresAt: new Date(cutoff).toISOString(),
-	}), "Missing exact owner-approved Codex 0.177.3 release-age exception");
+	}), "Missing exact owner-approved Codex 0.180.0 release-age exception");
 	demand(approval.decision.liveActivationApproved === true, "Codex early admission requires explicit live activation approval");
 	const receipt = approval.compatibilityReceipt;
 	demand(receipt?.mode === "ephemeral read-only exec" && receipt.platform === "linux-x64" &&

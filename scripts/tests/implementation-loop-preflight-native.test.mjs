@@ -84,6 +84,22 @@ describe("native depth, mode and global-scope controls", () => {
 });
 
 describe("native ordered permission semantics", () => {
+	test("Code Mode and API routes stay denied independently of shell access", () => {
+		for (const action of ["execute", "opencode_api"]) {
+			assert.ok(NATIVE_PERMISSION_ACTIONS.includes(action));
+			for (const role of Object.keys(nativeConfig.agents)) {
+				for (const rule of [
+					{ action, resource: "*", effect: "allow" },
+					{ action, resource: "POST /api/session", effect: "ask" },
+					{ action: "*", resource: "POST /api/session", effect: "allow" },
+				]) {
+					const changed = copy(nativeConfig);
+					changed.agents[role].permissions.push(rule);
+					assert.ok(validateNativeHierarchy(changed).includes(`${role}-code-mode-action-not-denied:${action}`));
+				}
+			}
+		}
+	});
 	test("the native ordered permission semantics are last-match-wins, not legacy shape", () => {
 		const shadowed = copy(nativeConfig);
 		// A trailing catch-all subagent allow AFTER a leading deny re-opens delegation.

@@ -1,0 +1,107 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Log Flow Shell, Type Cascade & Entries Table"
+description = "As Drew, I want to pick the spirit type the instant the log flow opens, with everything downstream reacting immediately, so that capture starts in under a second and the form never makes me wait."
+verify = "it renders the capture scaffold with the type chip-group (capture mode) from `packages/ui-native`, and the chip-group's full 5-mode matrix (single/adaptive-single/multi/read/edit) is implemented and covered by tests — not capture-mode-only"
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-1-log-flow-shell-type-cascade-entries-table"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Distillery Picker from Bundled Data"
+description = "As Drew, I want to pick the distillery from an offline list that already knows my own records, so that identity capture takes two taps and never needs a connection."
+verify = "it lists the bundled distilleries filtered to the selected type, pins distilleries already present in the user's own `entries` on top, type-to-filter narrows the list live, and selecting a distillery fills the field and dismisses the picker in one tap — all at zero connectivity"
+covers = ["R3"]
+after = [1]
+hitl = false
+risk = "low"
+v6_key = "3-2-distillery-picker-from-bundled-data"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Expression Capture with Own-Catalog Autocomplete"
+description = "As Drew, I want expression suggestions drawn from my own catalog as I type, so that repeat bottlings take a fraction of the effort."
+verify = "an autocomplete row above the keyboard suggests expressions from the user's own `entries` only (local query, instant, no network), and the row is hidden entirely when the catalog is empty"
+covers = ["R4"]
+after = [1, 2]
+hitl = false
+risk = "low"
+v6_key = "3-3-expression-capture-with-own-catalog-autocomplete"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Adaptive Origin Selection"
+description = "As Drew, I want origin choices that match the spirit type, pre-selected where the taxonomy makes it obvious, so that origin capture is one tap or none."
+verify = "its option set is keyed to the type from `origin-options.json`, the pre-selected country is applied for Irish/Japanese/Canadian types, and re-tapping a selected origin deselects it"
+covers = ["R5"]
+after = [1, 2, 3]
+hitl = false
+risk = "low"
+v6_key = "3-4-adaptive-origin-selection"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Closed-Lexicon Flavor Tagging"
+description = "As Drew, I want flavor tags from a fixed lexicon that expands only when I ask, so that my record stays consistent enough to derive a palate from later."
+verify = "it shows the starter-10 chips from `flavor-lexicon.json`, \"(+ more)\" reveals the 7 families inline without navigation, selection is unlimited, and selected chips show the filled state + ✓ glyph (amber accent — never color alone)"
+covers = ["R6"]
+after = [1, 2, 3, 4]
+hitl = false
+risk = "low"
+v6_key = "3-5-closed-lexicon-flavor-tagging"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Unset-by-Default Intensity Sliders"
+description = "As Drew, I want the three intensity axes to stay honestly empty until I touch them, so that my record never claims a neutrality I never expressed."
+verify = "all three axes start hollow/dim (unset), any touch sets a value, and the bipolar-slider component in `packages/ui-native` ships its full capture/read/edit mode matrix with tests"
+covers = ["R7"]
+after = [1, 2, 3, 4, 5]
+hitl = false
+risk = "low"
+v6_key = "3-6-unset-by-default-intensity-sliders"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Derived Entry Naming"
+description = "As Drew, I want my entries named sensibly even when I skip every identity field, so that my catalog is never littered with blanks or \"Unknown\"."
+verify = "it derives `{Distillery/brand} {Expression}` with correct partial-data behavior (either part absent → graceful single-part name) and falls back to `Untitled {Type}` when both are absent — property-tested to never return \"Unknown\", never return blank"
+covers = ["R11"]
+after = [1]
+hitl = false
+risk = "low"
+v6_key = "3-7-derived-entry-naming"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Draft Continuity & Discard"
+description = "As Drew, I want my half-finished pour to survive anything my phone does to it, so that an interruption never costs me a tasting note."
+verify = "the in-progress form state persists to the `draft` row debounced at ≤500 ms, and an OS kill + relaunch restores the Draft byte-for-byte with no message or fanfare"
+covers = ["R9", "R10", "R13"]
+after = [1, 2, 3, 4, 5, 6]
+hitl = false
+risk = "low"
+v6_key = "3-8-draft-continuity-discard"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Verdict-as-Save & Write-Failure Handling"
+description = "As Drew, I want tapping my verdict to be the whole act of saving, so that logging a pour ends the moment I've judged it."
+verify = "the sequence haptic tick → local write (entry persisted — identity columns only; the display name is derived at read, never stored, per AD §4.3 / 3.7 — `logged_at` set once, `activity_at` set) → ✓ Saved morph on the tapped verdict button → navigation to the catalog with the new entry at top executes as one gesture, with no Save button, confirmation, or summary anywhere in the flow"
+covers = ["R8", "R12"]
+after = [1, 2, 3, 4, 5, 6, 7, 8]
+hitl = false
+risk = "high"
+v6_key = "3-9-verdict-as-save-write-failure-handling"

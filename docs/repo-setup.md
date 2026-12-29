@@ -89,10 +89,7 @@ self-review against an external checklist — **not an independent audit**. Reco
 `sprint-status.yaml`; Epic 2+ implementation is unblocked **upon this story's loop-§3 close
 (steps 8–10)**, which is Epic 1's closing condition.
 
-Canonical-record note: **this section is the canonical gate record.** The `sprint-status.yaml`
-gate note is a comment block; a future `bmad-sprint-planning` regeneration may drop it (that
-workflow preserves statuses + `action_items` only) — if it disappears, re-add the pointer during
-the next sprint plan; the record here stands regardless.
+This section remains the canonical gate record. The [original sprint note](../_bmad-output/initiative-forgetfuldrinker/archive-v6/sprint-status.yaml) is archived. Use the [initiative](../_bmad-output/initiative-forgetfuldrinker/initiative-forgetfuldrinker.md) and its ticket tree for current work.
 
 The founder chose default copyright for the original application code on 2026-11-26. The same choice applies if the source later becomes public. No open-source license is granted for that code. The licenses covering bundled and historical third-party materials are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md). Repository visibility requires a separate owner decision.
 

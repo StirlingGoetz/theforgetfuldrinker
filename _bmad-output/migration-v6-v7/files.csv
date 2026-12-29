@@ -1,0 +1,259 @@
+v6,v7,disposition,baseline_revision
+implementation-artifacts/1-1-repository-initialization-secret-pii-hygiene-gates.md,initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation/tickets/story-repository-initialization-secret-pii-hygiene-gates-plan.md,epic plan,unverified
+implementation-artifacts/1-2-monorepo-skeleton-hygiene-gates.md,initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation/tickets/story-monorepo-skeleton-hygiene-gates-plan.md,epic plan,c2249685e9059324b568b3b574ae41f35d4fcb53
+implementation-artifacts/1-3-devcontainer-toolchain-persistence-secret-management.md,initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation/tickets/story-devcontainer-toolchain-persistence-secret-management-plan.md,epic plan,f692fcf025a1fded568539bc37038922ee023aaa
+implementation-artifacts/1-4-ci-cd-release-machinery.md,initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation/tickets/story-ci-cd-release-machinery-plan.md,epic plan,31acf5dcc02beb6cce9c249ec7a5774883139c73
+implementation-artifacts/1-5-security-posture-completion-alex-validation-gate.md,initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation/tickets/story-security-posture-completion-alex-validation-gate-plan.md,epic plan,06d71bbd03316a3bc46f9ffb7974371723288ec7
+implementation-artifacts/2-1-design-tokens-design-system-chrome-components.md,initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-design-tokens-design-system-chrome-components-plan.md,epic plan,685a0ac7467605b2681f76f917cd1167e7630f77
+implementation-artifacts/2-2-quiet-error-externalized-copy-infrastructure.md,initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-quiet-error-externalized-copy-infrastructure-plan.md,epic plan,768427ce872fa447c820898d7bdd90524842116f
+implementation-artifacts/2-3-encrypted-local-store-ota-safe-schema.md,initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-encrypted-local-store-ota-safe-schema-plan.md,epic plan,ae77ae460bd93547d19bbb488734fa9ba782aaf5
+implementation-artifacts/2-4-app-shell-navigation-launch-routing-cold-open.md,initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-app-shell-navigation-launch-routing-cold-open-plan.md,epic plan,939bcb49c1e43785922d66afd9ba7b4d59a995c4
+implementation-artifacts/2-5-bundled-data-artifacts.md,initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-bundled-data-artifacts-plan.md,epic plan,045b9d23793444bdc89bd5953d931b4655ce0580
+implementation-artifacts/2-6-performance-budgets-e2e-harness.md,initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/tickets/story-performance-budgets-e2e-harness-plan.md,epic plan,14c41a508450069b9b96805019994dbfb9573a20
+implementation-artifacts/3-1-log-flow-shell-type-cascade-entries-table.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-log-flow-shell-type-cascade-entries-table-plan.md,epic plan,48d15a852a1792371b996bfd46ec1cddbfac84cd
+implementation-artifacts/3-2-distillery-picker-from-bundled-data.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-distillery-picker-from-bundled-data-plan.md,epic plan,a39514faaf21a1612110866d36709a317323e436
+implementation-artifacts/3-3-expression-capture-with-own-catalog-autocomplete.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-expression-capture-with-own-catalog-autocomplete-plan.md,epic plan,01bb58fde25b4c61056212fe6cd26a81b40116fa
+implementation-artifacts/3-4-adaptive-origin-selection.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-adaptive-origin-selection-plan.md,epic plan,4dae90d1094bbf0162268fbaf2b3e8ab4063591b
+implementation-artifacts/3-5-closed-lexicon-flavor-tagging.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-closed-lexicon-flavor-tagging-plan.md,epic plan,cfab5f69625c445f614db14721b4151cb464cd01
+implementation-artifacts/3-6-unset-by-default-intensity-sliders.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-unset-by-default-intensity-sliders-plan.md,epic plan,79df7ed66b6d81627605de6f28aa441a92d1f55f
+implementation-artifacts/3-7-derived-entry-naming.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-derived-entry-naming-plan.md,epic plan,fdd16b372e1bca3ce9844fdcb3c6ae1cf34e318b
+implementation-artifacts/3-8-draft-continuity-discard.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-draft-continuity-discard-plan.md,epic plan,99695453e256c918f34589b4619ca110e59c6702
+implementation-artifacts/3-9-verdict-as-save-write-failure-handling.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/tickets/story-verdict-as-save-write-failure-handling-plan.md,epic plan,74c3e76206f52838a7aafd8c7dd9fcf0aad61409
+implementation-artifacts/4-1-activity-ordered-catalog-listing.md,initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-activity-ordered-catalog-listing-plan.md,epic plan,f1e105993dadb5556453bdb746eea033b4e3810c
+implementation-artifacts/4-2-live-local-search.md,initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-live-local-search-plan.md,epic plan,6c61642409842bac1ce356e49cf72c1654897a41
+implementation-artifacts/4-3-verdict-filter.md,initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-verdict-filter-plan.md,epic plan,d1267ed54d62a795980285de37225575f8d038ed
+implementation-artifacts/4-4-query-state-continuity-catalog-states.md,initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-query-state-continuity-catalog-states-plan.md,epic plan,35e5ff123514e87dc46a02031915ab9adaca2019
+implementation-artifacts/4-5-entry-detail-complete-fresh-read-view.md,initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-entry-detail-complete-fresh-read-view-plan.md,epic plan,418ffdaddca589566f26afa8396aff75b1ff2163
+implementation-artifacts/4-6-detail-actions-entry-missing-handling.md,initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-detail-actions-entry-missing-handling-plan.md,epic plan,236ce9e35835a62bc13ab23c1cfc758d09215c4b
+implementation-artifacts/4-7-edit-entry-full-editability-type-re-key.md,initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-edit-entry-full-editability-type-re-key-plan.md,epic plan,600ca4ecbccc70e50590f8699eb134c4bc5a6361
+implementation-artifacts/4-8-edit-save-cancel-semantics-failure-interruption-safety.md,initiative-forgetfuldrinker/tickets/epic-recall-correction-find-it-fix-it/tickets/story-edit-save-cancel-semantics-failure-interruption-safety-plan.md,epic plan,d3c7c2f0964c44d115e26f9a8a731eae4b476d30
+implementation-artifacts/5-1-pure-palate-derivation-engine.md,initiative-forgetfuldrinker/tickets/epic-palate-proof-of-what-i-love/tickets/story-pure-palate-derivation-engine-plan.md,epic plan,unverified
+implementation-artifacts/5-2-locked-thresholds-five-data-driven-states.md,initiative-forgetfuldrinker/tickets/epic-palate-proof-of-what-i-love/tickets/story-locked-thresholds-five-data-driven-states-plan.md,epic plan,unverified
+implementation-artifacts/5-3-evidence-honesty-claim-rows.md,initiative-forgetfuldrinker/tickets/epic-palate-proof-of-what-i-love/tickets/story-evidence-honesty-claim-rows-plan.md,epic plan,unverified
+implementation-artifacts/5-4-claim-to-catalog-navigation.md,initiative-forgetfuldrinker/tickets/epic-palate-proof-of-what-i-love/tickets/story-claim-to-catalog-navigation-plan.md,epic plan,f044d82fbb10b0eb251ed5d2cde9f287d589d78d
+implementation-artifacts/5-5-one-time-milestone-suggestion-readiness.md,implementation-artifacts/5-5-one-time-milestone-suggestion-readiness.md,retained supporting evidence,
+implementation-artifacts/5-5-one-time-milestone-suggestion.md,initiative-forgetfuldrinker/tickets/epic-palate-proof-of-what-i-love/tickets/story-one-time-milestone-suggestion-plan.md,epic plan,unverified
+implementation-artifacts/6-1-share-entry-point-three-targets.md,initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on/tickets/story-share-entry-point-three-targets-plan.md,epic plan,8fe6ad5b1c400d7b0d84c47220711ed5fa33acab
+implementation-artifacts/6-2-locked-payload-composition.md,initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on/tickets/story-locked-payload-composition-plan.md,epic plan,unverified
+implementation-artifacts/6-3-preview-is-the-promise.md,initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on/tickets/story-preview-is-the-promise-plan.md,epic plan,unverified
+implementation-artifacts/6-4-share-mechanics-compose-failure-handling.md,initiative-forgetfuldrinker/tickets/epic-share-tips-frida-can-act-on/tickets/story-share-mechanics-compose-failure-handling-plan.md,epic plan,unverified
+implementation-artifacts/7-1-backup-engine-one-time-setup.md,initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/tickets/story-backup-engine-one-time-setup-plan.md,epic plan,a1774c833923896194855d6c64f0a8bbb9a44f79
+implementation-artifacts/7-2-automatic-snapshot-after-every-save.md,initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/tickets/story-automatic-snapshot-after-every-save-plan.md,epic plan,unverified
+implementation-artifacts/7-3-change-folder-plain-file-format.md,initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/tickets/story-change-folder-plain-file-format-plan.md,epic plan,864b4a55d23bfd00831af3a2afc572d31226d80e
+implementation-artifacts/7-3-readiness-map.json,implementation-artifacts/7-3-readiness-map.json,retained supporting evidence,
+implementation-artifacts/7-4-manual-export.md,initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/tickets/story-manual-export-plan.md,epic plan,20ec1c2a202f69f1872996e0a0acb7a380ca49d6
+implementation-artifacts/7-4-readiness-map.json,implementation-artifacts/7-4-readiness-map.json,retained supporting evidence,
+implementation-artifacts/7-4-transition-table.json,implementation-artifacts/7-4-transition-table.json,retained supporting evidence,
+implementation-artifacts/7-5-readiness-map.json,implementation-artifacts/7-5-readiness-map.json,retained supporting evidence,
+implementation-artifacts/7-5-restore-validate-before-touch-confirm-before-replace.md,initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/tickets/story-restore-validate-before-touch-confirm-before-replace-plan.md,epic plan,6d1aa8844af5d7556599db26eba72125790afe69
+implementation-artifacts/7-5-transition-table.json,implementation-artifacts/7-5-transition-table.json,retained supporting evidence,
+implementation-artifacts/7-6-exhaustive-settings-page.md,initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/tickets/story-exhaustive-settings-page-plan.md,epic plan,bbceaaaa67a86d6a598633e74d481f2ebf8379de
+implementation-artifacts/8-1-establish-the-private-beta-account-and-audience-plan.md,initiative-forgetfuldrinker/tickets/epic-friends-beta-install-use-and-update-on-android/tickets/story-establish-the-private-beta-account-and-audience-plan-plan.md,epic plan,unverified
+implementation-artifacts/8-101-recoverable-saf-backup.md,backlog/story-8-101-recoverable-saf-backup-plan.md,standalone plan,4e5bc14bd54da2650074c42b30ad1464b9f12b02
+implementation-artifacts/8-102-bounded-restore-admission.md,backlog/story-8-102-bounded-restore-admission-plan.md,standalone plan,9b196425fb302fb9b119de6d9ce0b31df28dd7b6
+implementation-artifacts/8-103-truthful-restore-outcomes.md,backlog/story-8-103-truthful-restore-outcomes-plan.md,standalone plan,fa89493682e6459484ab54533a605d3bab04c1ea
+implementation-artifacts/8-104-bounded-cache-cleanup.md,backlog/story-8-104-bounded-cache-cleanup-plan.md,standalone plan,3db93070b93f486eb133076dedb2b10d733557e0
+implementation-artifacts/8-105-r5-accurate-privacy-statement.md,backlog/story-8-105-r5-accurate-privacy-statement-plan.md,standalone plan,62b0b58755390a00a78334e6e368ac3900eef1c2
+implementation-artifacts/8-2-give-beta-users-a-working-feedback-route.md,initiative-forgetfuldrinker/tickets/epic-friends-beta-install-use-and-update-on-android/tickets/story-give-beta-users-a-working-feedback-route-plan.md,epic plan,d3b2905c9cc971b4a6f0de4d0f54e2d26f969d96
+implementation-artifacts/8-3-create-a-signed-android-store-build-with-durable-update-iden.md,initiative-forgetfuldrinker/tickets/epic-friends-beta-install-use-and-update-on-android/tickets/story-create-a-signed-android-store-build-with-durable-update-iden-plan.md,epic plan,05840c82a6eb1ce31bc85f6324b212b89c49285c
+implementation-artifacts/8-4-reconcile-the-passing-performance-evidence-with-release-auth.md,initiative-forgetfuldrinker/tickets/epic-friends-beta-install-use-and-update-on-android/tickets/story-reconcile-the-passing-performance-evidence-with-release-auth-plan.md,epic plan,unverified
+implementation-artifacts/8-5-verify-records-survive-normal-beta-use-and-upgrades.md,initiative-forgetfuldrinker/tickets/epic-friends-beta-install-use-and-update-on-android/tickets/story-verify-records-survive-normal-beta-use-and-upgrades-plan.md,epic plan,unverified
+implementation-artifacts/8-6-readiness-map.json,implementation-artifacts/8-6-readiness-map.json,retained supporting evidence,
+implementation-artifacts/8-6-verify-accessible-offline-use-on-the-android-candidate.md,initiative-forgetfuldrinker/tickets/epic-friends-beta-install-use-and-update-on-android/tickets/story-verify-accessible-offline-use-on-the-android-candidate-plan.md,epic plan,unverified
+implementation-artifacts/8-7-prepare-truthful-store-materials-and-simple-tester-guidance.md,initiative-forgetfuldrinker/tickets/epic-friends-beta-install-use-and-update-on-android/tickets/story-prepare-truthful-store-materials-and-simple-tester-guidance-plan.md,epic plan,unverified
+implementation-artifacts/codex-runtime-startup-review-20261111.md,implementation-artifacts/codex-runtime-startup-review-20261111.md,retained supporting evidence,
+implementation-artifacts/deferred-work.md,initiative-forgetfuldrinker/deferred-work.md,initiative document,
+implementation-artifacts/dependency-high-dec09.md,implementation-artifacts/dependency-high-dec09.md,retained supporting evidence,
+implementation-artifacts/epic-1-retro-2026-08-14.md,initiative-forgetfuldrinker/tickets/epic-build-tooling-the-foundation/epic-build-tooling-the-foundation-retrospective.md,retrospective,
+implementation-artifacts/epic-2-context.md,initiative-forgetfuldrinker/archive-v6/epic-2-context.md,archived unchanged,
+implementation-artifacts/epic-2-retro-2026-09-01.md,initiative-forgetfuldrinker/tickets/epic-foundation-a-trustworthy-app-that-opens/epic-foundation-a-trustworthy-app-that-opens-retrospective.md,retrospective,
+implementation-artifacts/epic-3-context.md,initiative-forgetfuldrinker/archive-v6/epic-3-context.md,archived unchanged,
+implementation-artifacts/epic-3-retro-2026-09-07.md,initiative-forgetfuldrinker/tickets/epic-capture-log-a-pour-between-sips/epic-capture-log-a-pour-between-sips-retrospective.md,retrospective,
+implementation-artifacts/epic-7-retro-2026-09-26.md,initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/epic-protection-never-lose-the-record-retrospective.md,retrospective,
+implementation-artifacts/epic-8-context.md,initiative-forgetfuldrinker/archive-v6/epic-8-context.md,archived unchanged,
+implementation-artifacts/merge-packet-story-2-4.md,implementation-artifacts/merge-packet-story-2-4.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-2-5.md,implementation-artifacts/merge-packet-story-2-5.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-2-6.md,implementation-artifacts/merge-packet-story-2-6.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-3-1.md,implementation-artifacts/merge-packet-story-3-1.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-3-2.md,implementation-artifacts/merge-packet-story-3-2.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-3-3.md,implementation-artifacts/merge-packet-story-3-3.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-3-4.md,implementation-artifacts/merge-packet-story-3-4.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-3-5.md,implementation-artifacts/merge-packet-story-3-5.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-3-7.md,implementation-artifacts/merge-packet-story-3-7.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-3-8.md,implementation-artifacts/merge-packet-story-3-8.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-3-9.md,implementation-artifacts/merge-packet-story-3-9.md,retained supporting evidence,
+implementation-artifacts/merge-packet-story-4-2.md,implementation-artifacts/merge-packet-story-4-2.md,retained supporting evidence,
+implementation-artifacts/party-review-story-2-4.md,implementation-artifacts/party-review-story-2-4.md,retained supporting evidence,
+implementation-artifacts/party-review-story-2-5.md,implementation-artifacts/party-review-story-2-5.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-1-2.md,implementation-artifacts/review-acceptance-auditor-story-1-2.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-1-3.md,implementation-artifacts/review-acceptance-auditor-story-1-3.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-1-4.md,implementation-artifacts/review-acceptance-auditor-story-1-4.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-1-5.md,implementation-artifacts/review-acceptance-auditor-story-1-5.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-2-1.md,implementation-artifacts/review-acceptance-auditor-story-2-1.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-2-2.md,implementation-artifacts/review-acceptance-auditor-story-2-2.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-2-3.md,implementation-artifacts/review-acceptance-auditor-story-2-3.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-2-4.md,implementation-artifacts/review-acceptance-auditor-story-2-4.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-2-5.md,implementation-artifacts/review-acceptance-auditor-story-2-5.md,retained supporting evidence,
+implementation-artifacts/review-acceptance-auditor-story-2-6.md,implementation-artifacts/review-acceptance-auditor-story-2-6.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-fix-devcontainer-pnpm-metadata.md,implementation-artifacts/review-blind-hunter-fix-devcontainer-pnpm-metadata.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-1-2.md,implementation-artifacts/review-blind-hunter-story-1-2.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-1-3.md,implementation-artifacts/review-blind-hunter-story-1-3.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-1-4.md,implementation-artifacts/review-blind-hunter-story-1-4.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-1-5.md,implementation-artifacts/review-blind-hunter-story-1-5.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-2-1.md,implementation-artifacts/review-blind-hunter-story-2-1.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-2-2.md,implementation-artifacts/review-blind-hunter-story-2-2.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-2-3.md,implementation-artifacts/review-blind-hunter-story-2-3.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-2-4.md,implementation-artifacts/review-blind-hunter-story-2-4.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-2-5.md,implementation-artifacts/review-blind-hunter-story-2-5.md,retained supporting evidence,
+implementation-artifacts/review-blind-hunter-story-2-6.md,implementation-artifacts/review-blind-hunter-story-2-6.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-fix-devcontainer-pnpm-metadata.md,implementation-artifacts/review-edge-case-hunter-fix-devcontainer-pnpm-metadata.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-1-2.md,implementation-artifacts/review-edge-case-hunter-story-1-2.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-1-3.md,implementation-artifacts/review-edge-case-hunter-story-1-3.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-1-4.md,implementation-artifacts/review-edge-case-hunter-story-1-4.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-1-5.md,implementation-artifacts/review-edge-case-hunter-story-1-5.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-2-1.md,implementation-artifacts/review-edge-case-hunter-story-2-1.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-2-2.md,implementation-artifacts/review-edge-case-hunter-story-2-2.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-2-3.md,implementation-artifacts/review-edge-case-hunter-story-2-3.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-2-4.md,implementation-artifacts/review-edge-case-hunter-story-2-4.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-2-5.md,implementation-artifacts/review-edge-case-hunter-story-2-5.md,retained supporting evidence,
+implementation-artifacts/review-edge-case-hunter-story-2-6.md,implementation-artifacts/review-edge-case-hunter-story-2-6.md,retained supporting evidence,
+implementation-artifacts/review-packet-story-4-2.md,implementation-artifacts/review-packet-story-4-2.md,retained supporting evidence,
+implementation-artifacts/spec-2-6-resolve-cold-start-release-evidence.md,initiative-forgetfuldrinker/archive-v6/spec-2-6-resolve-cold-start-release-evidence.md,archived unchanged,
+implementation-artifacts/spec-3-6-resolve-device-validation-blockers.md,initiative-forgetfuldrinker/archive-v6/spec-3-6-resolve-device-validation-blockers.md,archived unchanged,
+implementation-artifacts/spec-8-7-store-and-tester-drafts.md,initiative-forgetfuldrinker/archive-v6/spec-8-7-store-and-tester-drafts.md,archived unchanged,
+implementation-artifacts/spec-allow-owned-tooling-lockfiles.md,backlog/story-allow-owned-tooling-lockfiles-plan.md,standalone plan,unverified
+implementation-artifacts/spec-bmad-store-candidate-reconciliation.md,backlog/story-bmad-store-candidate-reconciliation-plan.md,standalone plan,unverified
+implementation-artifacts/spec-build25-android-attribution-and-performance.md,backlog/story-build25-android-attribution-and-performance-plan.md,standalone plan,unverified
+implementation-artifacts/spec-build25-arm-device-evidence.md,backlog/story-build25-arm-device-evidence-plan.md,standalone plan,unverified
+implementation-artifacts/spec-build25-arm-release-admission.md,backlog/story-build25-arm-release-admission-plan.md,standalone plan,d70d6c65b865e69a9b5e6d5edd465bcbdf02569c
+implementation-artifacts/spec-build26-dependency-remediation.md,backlog/story-build26-dependency-remediation-plan.md,standalone plan,1d3ea26d31a2b98dc5af74c0c547b188fac62057
+implementation-artifacts/spec-cask-flavor-visual-picker.md,backlog/story-cask-flavor-visual-picker-plan.md,standalone plan,2c406b17874e7152da3d109b1a5066840795008f
+implementation-artifacts/spec-catalog-all-touch-width-20261128.md,backlog/story-catalog-all-touch-width-20261128-plan.md,standalone plan,unverified
+implementation-artifacts/spec-codex-0167-beta-prerequisite.md,backlog/story-codex-0167-beta-prerequisite-plan.md,standalone plan,unverified
+implementation-artifacts/spec-codex-0167-scoped-executor.md,backlog/story-codex-0167-scoped-executor-plan.md,standalone plan,cea554af0c28a44c184323a8b21dd1c282cec8f8
+implementation-artifacts/spec-delete-logged-pour.md,backlog/story-delete-logged-pour-plan.md,standalone plan,027604ee1ebb599a2a70f2bac116c41acd283353
+implementation-artifacts/spec-device-verify-identity-suggestions.md,backlog/story-device-verify-identity-suggestions-plan.md,standalone plan,unverified
+implementation-artifacts/spec-exhaustive-flavor-coverage.md,backlog/story-exhaustive-flavor-coverage-plan.md,standalone plan,45fdc5a488ece67481900ebd29d6502a65ed6baf
+implementation-artifacts/spec-fix-backup-saf-and-settings-rhythm.md,backlog/story-fix-backup-saf-and-settings-rhythm-plan.md,standalone plan,unverified
+implementation-artifacts/spec-fix-capture-flow-input-and-duplicate-defects.md,backlog/story-fix-capture-flow-input-and-duplicate-defects-plan.md,standalone plan,unverified
+implementation-artifacts/spec-fix-capture-picker-and-chrome-defects.md,backlog/story-fix-capture-picker-and-chrome-defects-plan.md,standalone plan,unverified
+implementation-artifacts/spec-fix-ci-behavior-audit-gate.md,backlog/story-fix-ci-behavior-audit-gate-plan.md,standalone plan,70706e0f0686e415fedb32d774aecf08e099a15a
+implementation-artifacts/spec-fix-devcontainer-pnpm-metadata.md,backlog/story-fix-devcontainer-pnpm-metadata-plan.md,standalone plan,unverified
+implementation-artifacts/spec-fix-edit-notes-keyboard.md,backlog/story-fix-edit-notes-keyboard-plan.md,standalone plan,2dda048c65d278e311686fbdad14829913d08658
+implementation-artifacts/spec-fix-log-flow-cancel-exit.md,backlog/story-fix-log-flow-cancel-exit-plan.md,standalone plan,unverified
+implementation-artifacts/spec-fix-no-secrets-runtime.md,backlog/story-fix-no-secrets-runtime-plan.md,standalone plan,15a5f10568a0235913bf72c5fc31cb433e8d8edf
+implementation-artifacts/spec-fix-palate-liked-loved-counts.md,backlog/story-fix-palate-liked-loved-counts-plan.md,standalone plan,2359300c55176224ec458ec66301fd8b74cedb90
+implementation-artifacts/spec-fix-stale-distillery-suggestions.md,backlog/story-fix-stale-distillery-suggestions-plan.md,standalone plan,a33815129525cbb95564c5e03299a7fa41e6387a
+implementation-artifacts/spec-gh-797-source-security-hash.md,backlog/story-gh-797-source-security-hash-plan.md,standalone plan,unverified
+implementation-artifacts/spec-infinite-queue-header-wait.md,backlog/story-infinite-queue-header-wait-plan.md,standalone plan,unverified
+implementation-artifacts/spec-journal-save-recovery.md,backlog/story-journal-save-recovery-plan.md,standalone plan,unverified
+implementation-artifacts/spec-palate-visual-refresh.md,backlog/story-palate-visual-refresh-plan.md,standalone plan,6fd4a08122a795dc3d0f9ba794fce3cbdf07fc8d
+implementation-artifacts/spec-project-015-avd-isolation.md,backlog/story-project-015-avd-isolation-plan.md,standalone plan,1ab2841b227c13d3dbb4ff92fa779ed61a673b72
+implementation-artifacts/spec-project-015-t3-remote-access.md,backlog/story-project-015-t3-remote-access-plan.md,standalone plan,4aa2b5cee9a4c1c5229db64cbf369b2cf0232e8f
+implementation-artifacts/spec-public-website.md,backlog/story-public-website-plan.md,standalone plan,cb8cd69cd9e6bb0aeaf972f5f8d2542e10cace7d
+implementation-artifacts/spec-readable-backup-date.md,backlog/story-readable-backup-date-plan.md,standalone plan,unverified
+implementation-artifacts/spec-story87-internal-readiness.md,backlog/story-story87-internal-readiness-plan.md,standalone plan,unverified
+implementation-artifacts/spec-story87-listing-approval.md,backlog/story-story87-listing-approval-plan.md,standalone plan,unverified
+implementation-artifacts/spec-sync-bmad-toolchain-persistence.md,backlog/story-sync-bmad-toolchain-persistence-plan.md,standalone plan,2fbbd2870a041884e2a92f688da2fb0d1b214b1b
+implementation-artifacts/spec-synthetic-infinite-header-timeout.md,backlog/story-synthetic-infinite-header-timeout-plan.md,standalone plan,unverified
+implementation-artifacts/spec-synthetic-reasoning-aliases.md,backlog/story-synthetic-reasoning-aliases-plan.md,standalone plan,unverified
+implementation-artifacts/spec-t3-editor-ssh-persistence.md,backlog/story-t3-editor-ssh-persistence-plan.md,standalone plan,unverified
+implementation-artifacts/spec-t3-vscode-editor-route.md,backlog/story-t3-vscode-editor-route-plan.md,standalone plan,unverified
+implementation-artifacts/sprint-status.yaml,initiative-forgetfuldrinker/archive-v6/sprint-status.yaml,archived unchanged,
+implementation-artifacts/story-7-5-terminal-summary.md,implementation-artifacts/story-7-5-terminal-summary.md,retained supporting evidence,
+implementation-artifacts/story-7-6-terminal-summary.md,implementation-artifacts/story-7-6-terminal-summary.md,retained supporting evidence,
+implementation-artifacts/story-8-7-google-play-materials.md,implementation-artifacts/story-8-7-google-play-materials.md,retained supporting evidence,
+implementation-artifacts/verification-story-2-5.md,implementation-artifacts/verification-story-2-5.md,retained supporting evidence,
+implementation-artifacts/verification-story-2-6.md,implementation-artifacts/verification-story-2-6.md,retained supporting evidence,
+implementation-artifacts/verification-story-3-5.md,implementation-artifacts/verification-story-3-5.md,retained supporting evidence,
+planning-artifacts/.memlog.md,initiative-forgetfuldrinker/.memlog.md,initiative document,
+planning-artifacts/app-security-remediation-20261119/SPEC.md,planning-artifacts/app-security-remediation-20261119/SPEC.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/active-lineage-empty-ledger-retry-decision.md,planning-artifacts/app-security-remediation-20261119/active-lineage-empty-ledger-retry-decision.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/backup-restore-integrity.md,planning-artifacts/app-security-remediation-20261119/backup-restore-integrity.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/cf01-fixture-transport-admission.json,planning-artifacts/app-security-remediation-20261119/cf01-fixture-transport-admission.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/generic-settings-fixture-admission.json,planning-artifacts/app-security-remediation-20261119/generic-settings-fixture-admission.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/generic-settings-fixture-format-admission.json,planning-artifacts/app-security-remediation-20261119/generic-settings-fixture-format-admission.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/.memlog.md,planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/.memlog.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/ARCHITECTURE-SPINE.md,planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/ARCHITECTURE-SPINE.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/transport-validation-state-table.md,planning-artifacts/app-security-remediation-20261119/r2-sec01-architecture/transport-validation-state-table.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/.memlog.md,planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/.memlog.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/SPEC.md,planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/SPEC.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/acceptance-test-plan.md,planning-artifacts/app-security-remediation-20261119/r2-sec01-plan/acceptance-test-plan.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r2-sec01-resolution.json,planning-artifacts/app-security-remediation-20261119/r2-sec01-resolution.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r2-sec01-resolution.md,planning-artifacts/app-security-remediation-20261119/r2-sec01-resolution.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r3-sec03-plan/SPEC.md,planning-artifacts/app-security-remediation-20261119/r3-sec03-plan/SPEC.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r3-sec03-plan/acceptance-test-plan.md,planning-artifacts/app-security-remediation-20261119/r3-sec03-plan/acceptance-test-plan.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r3-sec03-plan/design-check.md,planning-artifacts/app-security-remediation-20261119/r3-sec03-plan/design-check.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r3-sec03-plan/state-transition-table.md,planning-artifacts/app-security-remediation-20261119/r3-sec03-plan/state-transition-table.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r4-sec06-plan/PLAN.md,planning-artifacts/app-security-remediation-20261119/r4-sec06-plan/PLAN.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r4-sec06-plan/source-semantics.md,planning-artifacts/app-security-remediation-20261119/r4-sec06-plan/source-semantics.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r4-sec06-plan/state-ownership-table.md,planning-artifacts/app-security-remediation-20261119/r4-sec06-plan/state-ownership-table.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/.memlog.md,planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/.memlog.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/SPEC.md,planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/SPEC.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/copy-inventory.md,planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/copy-inventory.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/copy-policy.md,planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/copy-policy.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/current-behavior.md,planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/current-behavior.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/display-data-inventory.json,planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/display-data-inventory.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/implementation-test-brief.md,planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/implementation-test-brief.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/source-bindings.json,planning-artifacts/app-security-remediation-20261119/r5-privacy-plan/source-bindings.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/readiness-revalidation-1.md,planning-artifacts/app-security-remediation-20261119/readiness-revalidation-1.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/readiness-validation.md,planning-artifacts/app-security-remediation-20261119/readiness-validation.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-enumeration-guard01-adapter-scope.json,planning-artifacts/app-security-remediation-20261119/run11-enumeration-guard01-adapter-scope.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-enumeration-guard01-addendum.md,planning-artifacts/app-security-remediation-20261119/run11-enumeration-guard01-addendum.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-api-bindings.json,planning-artifacts/app-security-remediation-20261119/run11-revision01-api-bindings.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-architecture-decision.md,planning-artifacts/app-security-remediation-20261119/run11-revision01-architecture-decision.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-instrumentation.md,planning-artifacts/app-security-remediation-20261119/run11-revision01-instrumentation.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-observation-schema.json,planning-artifacts/app-security-remediation-20261119/run11-revision01-observation-schema.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-primary-documentation.json,planning-artifacts/app-security-remediation-20261119/run11-revision01-primary-documentation.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-private-protocol.md,planning-artifacts/app-security-remediation-20261119/run11-revision01-private-protocol.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-provider-envelope.md,planning-artifacts/app-security-remediation-20261119/run11-revision01-provider-envelope.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-provider-qualification-plan.json,planning-artifacts/app-security-remediation-20261119/run11-revision01-provider-qualification-plan.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-scope-supplement.md,planning-artifacts/app-security-remediation-20261119/run11-revision01-scope-supplement.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-settings-and-witnesses.md,planning-artifacts/app-security-remediation-20261119/run11-revision01-settings-and-witnesses.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-state-transitions.json,planning-artifacts/app-security-remediation-20261119/run11-revision01-state-transitions.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run11-revision01-state-transitions.md,planning-artifacts/app-security-remediation-20261119/run11-revision01-state-transitions.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run15-oracle-retirement-decision.md,planning-artifacts/app-security-remediation-20261119/run15-oracle-retirement-decision.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run6-review-remediation-decision.md,planning-artifacts/app-security-remediation-20261119/run6-review-remediation-decision.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run9-private-authority-scope-supplement.md,planning-artifacts/app-security-remediation-20261119/run9-private-authority-scope-supplement.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run9-private-authority-settings-decision.md,planning-artifacts/app-security-remediation-20261119/run9-private-authority-settings-decision.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/run9-private-authority-state-transitions.md,planning-artifacts/app-security-remediation-20261119/run9-private-authority-state-transitions.md,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/settings-split-fixture-isolation-admission.json,planning-artifacts/app-security-remediation-20261119/settings-split-fixture-isolation-admission.json,retained source-bound security evidence,
+planning-artifacts/app-security-remediation-20261119/timestamp-readback-decision.md,planning-artifacts/app-security-remediation-20261119/timestamp-readback-decision.md,retained source-bound security evidence,
+planning-artifacts/architecture/architecture-forgetfuldrinker-2026-08-02/.memlog.md,initiative-forgetfuldrinker/architecture-forgetfuldrinker-2026-08-02/.memlog.md,initiative document,
+planning-artifacts/architecture/architecture-forgetfuldrinker-2026-08-02/ARCHITECTURE-SPINE.md,initiative-forgetfuldrinker/architecture-forgetfuldrinker-2026-08-02/architecture-forgetfuldrinker-2026-08-02.md,initiative document,
+planning-artifacts/architecture/architecture-forgetfuldrinker-2026-08-02/ARCHITECTURE.md,initiative-forgetfuldrinker/architecture-forgetfuldrinker-2026-08-02/ARCHITECTURE.md,initiative document,
+planning-artifacts/architecture/index.md,initiative-forgetfuldrinker/archive-v6/architecture/index.md,archived unchanged,
+planning-artifacts/epics.md,initiative-forgetfuldrinker/archive-v6/epics.md,archived unchanged,
+planning-artifacts/google-play-product-requirements-compliance-20261210.md,initiative-forgetfuldrinker/google-play-product-requirements-compliance-20261210/google-play-product-requirements-compliance-20261210.md,initiative document,
+planning-artifacts/implementation-loop-optimization-report.md,planning-artifacts/implementation-loop-optimization-report.md,retained executor contract or report,
+planning-artifacts/implementation-loop-story.md,planning-artifacts/implementation-loop-story.md,retained executor contract or report,
+planning-artifacts/implementation-loop-task.md,planning-artifacts/implementation-loop-task.md,retained executor contract or report,
+planning-artifacts/implementation-loop.md,planning-artifacts/implementation-loop.md,retained executor contract or report,
+planning-artifacts/implementation-readiness-report-2026-08-09.md,initiative-forgetfuldrinker/implementation-readiness-report-2026-08-09/implementation-readiness-report-2026-08-09.md,initiative document,
+planning-artifacts/prds/index.md,initiative-forgetfuldrinker/archive-v6/prds/index.md,archived unchanged,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/.memlog.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/.memlog.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/addendum.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/addendum.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/extract-brief-constitution.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/extract-brief-constitution.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/extract-decision-history.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/extract-decision-history.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/extract-scenarios-1-2.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/extract-scenarios-1-2.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/extract-scenarios-3-5.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/extract-scenarios-3-5.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/extract-trigger-map.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/extract-trigger-map.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/extract-ux-spine.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/extract-ux-spine.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/polish-prose-addendum.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/polish-prose-addendum.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/polish-prose-prd.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/polish-prose-prd.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/polish-structure-addendum.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/polish-structure-addendum.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/polish-structure-prd.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/polish-structure-prd.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/prd.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/prd-forgetfuldrinker-2026-08-02.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/reconcile-brief.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/reconcile-brief.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/reconcile-decision-history.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/reconcile-decision-history.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/reconcile-page-specs.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/reconcile-page-specs.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/reconcile-trigger-map.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/reconcile-trigger-map.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/reconcile-ux-spine.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/reconcile-ux-spine.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/review-adversarial.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/review-adversarial.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/review-edge-cases.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/review-edge-cases.md,initiative document,
+planning-artifacts/prds/prd-forgetfuldrinker-2026-08-02/review-rubric.md,initiative-forgetfuldrinker/prd-forgetfuldrinker-2026-08-02/review-rubric.md,initiative document,
+planning-artifacts/sprint-change-proposal-2026-09-13.md,initiative-forgetfuldrinker/sprint-change-proposal-2026-09-13/sprint-change-proposal-2026-09-13.md,initiative document,
+planning-artifacts/ux-designs/index.md,initiative-forgetfuldrinker/archive-v6/ux-designs/index.md,archived unchanged,
+planning-artifacts/ux-designs/ux-wds-bridge/DESIGN.md,initiative-forgetfuldrinker/ux-wds-bridge/DESIGN.md,initiative document,
+planning-artifacts/ux-designs/ux-wds-bridge/EXPERIENCE.md,initiative-forgetfuldrinker/ux-wds-bridge/EXPERIENCE.md,initiative document,
+specs/spec-bmad-release-review-repair-20261118/SPEC.md,initiative-forgetfuldrinker/archive-v6/spec-bmad-release-review-repair-20261118/SPEC.md,archived unchanged,

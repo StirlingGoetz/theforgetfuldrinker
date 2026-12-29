@@ -17,12 +17,12 @@ The image pins the environment-level tools (full pins table with checksums:
 
 - Node.js 24.18.0 Active LTS
 - Corepack 0.35.0 and pnpm 11.28.2
-- Codex CLI 0.177.3 (see [release review and expiry](../docs/devcontainer.md#repository-scoped-codex-implementation-loop))
-- OpenCode CLI 2.3.2
-- T3 Code 0.1.11 (complete read-only native bundle; host TCP 3775 → container TCP 3773)
+- Codex CLI 0.180.0 (see [release review and expiry](../docs/devcontainer.md#repository-scoped-codex-implementation-loop))
+- OpenCode CLI 2.7.0
+- T3 Code 0.1.18 (complete read-only native bundle; host TCP 3775 → container TCP 3773)
 - GitHub CLI 2.96.0
 - Python 3.14.6 and uv 0.11.31 for BMAD tooling
-- BMAD Loop 0.9.0 from an immutable upstream commit
+- BMAD Loop 0.13.2 from an immutable upstream commit
 - Gitleaks 8.30.1, Git, OpenSSH, curl, ping (iputils-ping), ripgrep, jq, tmux, unzip, process utilities
 - bubblewrap (Codex CLI sandbox binary, on PATH)
 - Android platform-tools 37.0.1 — adb/fastboot **client only**, for
@@ -82,19 +82,16 @@ environment tool and the tracked Node/Python version files, and:
    git identity is pinned to the GitHub `noreply` address;
 2. sets repo-local `core.hooksPath=.githooks` (pre-commit secret+PII gate) and
    the `noreply` repo identity;
-3. installs the locked project dependency graph (`pnpm install
-   --frozen-lockfile --ignore-scripts`) — this must precede step 4, because the
-   repo-frozen BMAD installer lives inside `node_modules`;
-4. ensures the exact BMAD toolchain (core/BMM 6.12.4, TEA 1.27.3, BMB 2.2.2,
-   CIS 0.3.2, and the pinned community infra-devops module) for Codex and
-   OpenCode via `.devcontainer/install-bmad.sh` — verify-first at content level
-   (all declared skill hashes and OpenCode command shims, exact
-   manifest/IDE records, and anchored vendored-digest fidelity), so a working
-   materialization is never clobbered.
+3. installs the frozen project graph using `pnpm install --frozen-lockfile --ignore-scripts`
+4. verifies BMAD Method 7.3.0, TEA 4.11.0 and the infrastructure module with
+   `.devcontainer/install-bmad.sh`. Both clients discover `.agents/skills`.
+   A repair stages pinned sources, validates the complete skill inventory and
+   preserves replaced outputs in `_bmad-backup/`.
+5. verifies the [Infinite adapter](../tools/opencode-infinite-header-timeout/README.md) and restores its reviewed dependencies and checkout-specific location when needed.
 
-Tracked project answers live in `_bmad/custom/config.toml`; installer-generated
-`.agents/skills` and `.opencode/commands` are disposable and restored by
-post-create when missing or stale.
+Shared settings live in `_bmad/custom/config.toml`. Keep private answers in
+`_bmad/custom/config.user.toml`. In a fresh checkout restore generated runtime
+files with `bash .devcontainer/install-bmad.sh ensure --workspace .`.
 
 `containerEnv` sets `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037`,
 `ANDROID_SERIAL=emulator-5554`, and

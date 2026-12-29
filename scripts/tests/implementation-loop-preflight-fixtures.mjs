@@ -67,8 +67,15 @@ export function fixture(t, catalogLines = CONCRETE_CATALOG_ROUTES) {
 		fs.mkdirSync(path.dirname(target), { recursive: true });
 		fs.writeFileSync(target, `${skill} fixture`);
 	}
-	fs.mkdirSync(path.join(repo, "node_modules/.bin"), { recursive: true });
-	fs.writeFileSync(path.join(repo, "node_modules/.bin/bmad"), "#!/bin/sh\n", { mode: 0o700 });
+	for (const file of [
+		"_bmad/method/scripts/tickets.py",
+		".agents/skills/bmod-method/scripts/tickets.py",
+		"_bmad/scripts/resolve_config.py",
+		".agents/skills/bmad/scripts/resolve_config.py",
+	]) {
+		fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+		fs.writeFileSync(path.join(repo, file), "# fixture");
+	}
 	const calls = [];
 	const runner = (command, args) => {
 		calls.push([command, ...args]);

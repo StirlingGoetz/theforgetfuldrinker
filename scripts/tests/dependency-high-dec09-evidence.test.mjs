@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { build26Base as base, root, receiptPath, read, json, hash, historical as at, cli, dependency } from './lib/dependency-high-dec09-context.mjs';
+import { build26Base, bmad7Base as base, root, bmad7Receipt as receiptPath, read, json, hash, historical as at, cli, dependency } from './lib/dependency-high-dec09-context.mjs';
 
 const historical = file => at(file, base);
 test('A07 AC5 historical restore evidence and exact Journal inputs for fresh resource verification', () => {
-  const files = execFileSync('git', ['ls-tree', '-r', '--name-only', base,
+  const files = execFileSync('git', ['ls-tree', '-r', '--name-only', build26Base,
     'apps/mobile/src/services/backup', 'packages/domain/src'], { cwd: root, encoding: 'utf8' })
     .trim().split('\n').filter(p => p.endsWith('.ts') &&
       (/\/restore-(admission|decisions|flow|security|transport)/.test(p) || /\/serializer(?:\.|-)/.test(p) || /packages\/domain\/src\//.test(p)));
@@ -25,7 +25,7 @@ test('A07 AC5 historical restore evidence and exact Journal inputs for fresh res
     ['apps/mobile/src/journal.ts', 'ba003a3a85c2c35fb1a60cfcb602aa9b554ddd4bb8db4f2c4c4f004f7c1f0b5a'],
   ]);
   for (const file of files) {
-    const prior = hash(historical(file));
+    const prior = hash(at(file, build26Base));
     assert.equal(hash(at(file, beforeJournal)), prior, `RESTORE-HISTORY-DRIFT:${file}`);
     assert.equal(hash(read(file)), journal.get(file) ?? prior, `RESTORE-INPUT-DRIFT:${file}`);
   }
@@ -51,14 +51,14 @@ test('A09 AC7 new additive receipt binds actual full lock, policy, patches and c
   }
   const files = execFileSync('git', ['ls-tree', '-r', '--name-only', base, 'security/'],
     { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(p => /^security\/dependency-change-[^/]+\.json$/.test(p));
-  assert.ok(files.length >= 12, 'HISTORICAL-CENSUS-EMPTY');
+  assert.equal(files.length, 13, 'HISTORICAL-RECEIPT-CENSUS');
   for (const file of files) assert.equal(hash(read(file)), hash(historical(file)), `HISTORICAL-RECEIPT-DRIFT:${file}`);
   const bridge = read('scripts/tests/source-security-regression.test.cjs').toString();
   assert.ok(bridge.includes(path.basename(receiptPath)), 'SOURCE-SECURITY-CURRENT-BRIDGE-MISSING');
   for (const title of ['the historical dependency-change receipt binds its exact candidate graph and policy bytes',
     'the PR691 reconciliation receipt binds its exact graph and unchanged policy',
     'PR786 keeps historical security receipts and all OpenVEX statements exact',
-    'current js-yaml lines preserve ordinary BMAD YAML reads', 'current csv-parse preserves ordinary BMAD CSV reads']) {
+    'current js-yaml lines preserve ordinary reads from installed callers', 'BMAD 6 and its final CSV requester are retired']) {
     assert.ok(bridge.includes(title), `PRIOR-ASSERTION-GROUP-MISSING:${title}`);
   }
 });
@@ -66,7 +66,7 @@ test('A09 AC7 new additive receipt binds actual full lock, policy, patches and c
 test('A09 AC7 OpenVEX advances metadata/current binding while preserving all dispositions and provenance', () => {
   const before = JSON.parse(historical('security/project015.openvex.json'));
   const current = json('security/project015.openvex.json');
-  assert.ok(current.version > 19, 'OPENVEX-CURRENT-REBIND-PENDING');
+  assert.equal(current.version, 21, 'OPENVEX-CURRENT-REBIND-PENDING');
   assert.ok(Date.parse(current.timestamp) > Date.parse(before.timestamp));
   assert.equal(current['@context'], before['@context']);
   assert.equal(current['@id'], before['@id']);
@@ -137,6 +137,7 @@ test('A11 AC9 notices use current versions, supplied forge terms and unchanged n
   assert.equal(proof.exitCode, 0);
   assert.equal(proof.lockSha256, hash(read('pnpm-lock.yaml')));
   assert.equal(proof.noticeSha256, hash(read(file)));
+  assert.equal(proof.moduleSha256, hash(read('apps/mobile/src/legal/third-party-notices.generated.ts')));
   assert.equal(proof.generatorSha256, hash(read('scripts/dev/generate-mobile-third-party-notices.mjs')));
   assert.match(proof.logSha256, /^[a-f0-9]{64}$/);
   assert.ok(proof.identities > 0 && proof.sourceFiles > 0, 'NOTICE-FRESHNESS-ZERO-WORK');
