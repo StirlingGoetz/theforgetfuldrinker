@@ -464,7 +464,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// Fields the user has acted on since mount; the restore applies verbatim
 	// only where the user has not (input landing before the async read wins).
 	const touchedFieldsRef = useRef<Set<string>>(new Set());
+	const [draftPhase, setDraftPhase] = useState<"reading" | "failed" | "ready">("reading");
+	const draftReady = draftPhase === "ready";
+	const draftReadyRef = useRef(draftReady);
+	draftReadyRef.current = draftReady;
+	const pendingVerdict = useRef<Verdict | null>(null);
 	const markTouched = (...fields: string[]) => {
+		if (draftPhase === "failed" && pendingVerdict.current === null) setDraftPhase("reading");
 		for (const field of fields) touchedFieldsRef.current.add(field);
 	};
 	const isDirtyRef = useRef(isDirty);
@@ -474,8 +480,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// payload (byte-identical to the stored row — never re-written).
 	const accountedPayloadRef = useRef("{}");
 	const draftRuntimeRef = useRef<DraftRuntime | null>(null);
-	const [draftReady, setDraftReady] = useState(false);
-	const pendingVerdict = useRef<Verdict | null>(null);
 	const discardRequestedRef = useRef(false);
 	const backHandlerActiveRef = useRef(true);
 	// The verdict bar is pinned page chrome (outside any ActionBar), so it owns its
@@ -502,21 +506,23 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// payload through the existing ≤500 ms trailing-edge scheduler; identical
 	// payloads never re-schedule and the last payload wins (2.3 pins).
 	useEffect(() => {
-		if (!draftReady || draftPayload === accountedPayloadRef.current) return;
+		if (!draftReady || discardRequestedRef.current || draftPayload === accountedPayloadRef.current)
+			return;
 		accountedPayloadRef.current = draftPayload;
 		draftRuntimeRef.current?.scheduleWrite(draftPayload);
 	}, [draftPayload, draftReady]);
 
-	// Restore on mount, exactly once, through the read seam: verbatim and silent
+	// Restore on mount, retrying a failed read only on interaction. Apply verbatim and silently
 	// (no preselection, no cascade resets, no announcements). Fields the user
 	// already acted on are skipped — user input wins over the stale restore.
 	useEffect(() => {
+		if (draftPhase !== "reading") return;
 		let cancelled = false;
 		void readDraftRow(createStoreQuery()).then(
 			(row) => {
-				if (cancelled) return;
+				if (cancelled || discardRequestedRef.current) return;
 				if (row === null) {
-					setDraftReady(true);
+					setDraftPhase("ready");
 					return;
 				}
 				const parsed = parseDraftPayload(row.draftEntry);
@@ -572,17 +578,23 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				if (!touched.has("type") && !touched.has("expression")) {
 					setExpressionText(parsed.expression);
 				}
-				setDraftReady(true);
+				setDraftPhase("ready");
 			},
 			() => {
-				// A pre-boot rejection resolves to a fresh form (3.2/3.3 pattern).
-				if (!cancelled) setDraftReady(true);
+				if (cancelled || discardRequestedRef.current) return;
+				// A failed read never proves an empty draft. Keep the form usable
+				// and quiet until a save needs to be explicitly retried.
+				setDraftPhase("failed");
+				if (pendingVerdict.current !== null) {
+					setSaveFailed(true);
+					announcer.announce(strings.errorEntryWriteLog);
+				}
 			},
 		);
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [draftPhase, announcer]);
 
 	// Story 3.8: draft continuity & discard — the save seam composes on the SAME
 	// runtime pieces (AD-14: one long-lived connection, one single-writer queue).
@@ -688,7 +700,8 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 
 	const discardAndExit = useCallback(() => {
 		discardRequestedRef.current = true;
-		draftRuntimeRef.current?.discardDraft();
+		pendingVerdict.current = null;
+		if (draftReadyRef.current) draftRuntimeRef.current?.discardDraft();
 		exitLogFlow();
 	}, [exitLogFlow]);
 
@@ -821,6 +834,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	};
 
 	const retryHeldSave = async () => {
+		if (draftPhase === "failed" && pendingVerdict.current !== null) {
+			setDraftPhase("reading");
+			return;
+		}
 		const save = saveRuntimeRef.current;
 		if (save === null || saveBusyRef.current || savedVerdictRef.current !== null) return;
 		const held = save.heldEntry();
@@ -852,6 +869,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	const handleVerdictSelect = (value: string) => {
 		if (!draftReady) {
 			pendingVerdict.current ??= value as Verdict;
+			if (draftPhase === "failed") setDraftPhase("reading");
 			return;
 		}
 		void attemptSave(value as Verdict);

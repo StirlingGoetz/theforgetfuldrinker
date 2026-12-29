@@ -119,10 +119,12 @@ interface StatementRecord {
 
 function deferRows() {
 	let resolve!: (rows: readonly unknown[]) => void;
-	const promise = new Promise<readonly unknown[]>((done) => {
+	let reject!: (reason: Error) => void;
+	const promise = new Promise<readonly unknown[]>((done, fail) => {
 		resolve = done;
+		reject = fail;
 	});
-	return { promise, resolve };
+	return { promise, resolve, reject };
 }
 interface SeedOptions {
 	draftRead?: Promise<readonly unknown[]>;
@@ -191,6 +193,31 @@ afterEach(async () => {
 });
 
 describe("Journal capture", () => {
+	test("a failed first read preserves the unread draft until an explicit retry succeeds", async () => {
+		const first = deferRows();
+		const options: SeedOptions = { draftRead: first.promise };
+		const harness = seedRuntime(options);
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await user().press(screen.getByLabelText(srLabel("Fine")));
+		await act(async () => first.reject(new Error("draft unavailable")));
+		expect(harness.statements).toEqual([]);
+		expect(screen.getByTestId("log-flow-write-failure")).toBeTruthy();
+		options.draftRead = Promise.resolve([
+			{
+				id: 1,
+				draft_entry: JSON.stringify({ journal: { finish_afterfeel: ["oily"] } }),
+				updated_at: null,
+			},
+		]);
+		await user().press(screen.getByText(RECOVERY_ACTION));
+		await act(async () => {});
+		const writes = harness.statements.filter((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(writes).toHaveLength(1);
+		expect(writes[0]?.params[10]).toBe("Fine");
+		expect(writes[0]?.params.slice(-4)).toEqual([null, null, '["oily"]', null]);
+	});
 	test("a pending draft merges before a rapid verdict can commit or overwrite it", async () => {
 		const draft = deferRows();
 		const harness = seedRuntime({ draftRead: draft.promise });
