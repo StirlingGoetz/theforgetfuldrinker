@@ -19,7 +19,7 @@ This checklist covers repeatable source and hosting verification. On 10 December
 - Open `website/index.html` directly from disk and use each header/body navigation link to confirm the pages resolve without a file-not-found error; keep internal links on explicit `index.html` targets.
 - Run `bash scripts/dev/test-integration.sh` and confirm the secret/PII scanner and public-website arms are green.
 - Review the staged diff, commit messages and any publication description for publication hygiene.
-- Confirm no new personal, device or network detail has entered the website payload.
+- Publish only owner-authorized screen content. Inspect each capture for identifiers, free-form personal notes and notifications. Verify the approved image hashes and keep the raw backup, device details and capture records private.
 - Re-read `docs/privacy-claims.md` and keep hosting availability, URL, inbox arrival, store and release status as pending where no evidence exists.
 
 ## 3. Repository and hosting settings
@@ -30,7 +30,7 @@ This checklist covers repeatable source and hosting verification. On 10 December
 
 ## 4. Copy only the explicit website payload
 
-For local preparation, materialize a clean staging directory representing the future `gh-pages` branch root. Extract relative to `website/`, dropping that source prefix. Copy exactly these five source → destination mappings:
+For local preparation, materialize a clean staging directory representing the future `gh-pages` branch root. Extract relative to `website/`, dropping that source prefix. Copy exactly these nine source → destination mappings:
 
 | Repository source | Staging / future branch-root destination |
 |---|---|
@@ -39,8 +39,12 @@ For local preparation, materialize a clean staging directory representing the fu
 | `website/styles.css` | `styles.css` |
 | `website/assets/icon.svg` | `assets/icon.svg` |
 | `website/.nojekyll` | `.nojekyll` |
+| `website/assets/log-a-pour.png` | `assets/log-a-pour.png` |
+| `website/assets/finish.png` | `assets/finish.png` |
+| `website/assets/tasting-notes.png` | `assets/tasting-notes.png` |
+| `website/assets/palate.png` | `assets/palate.png` |
 
-Require exactly those five destination files, no nested `website/` directory, and a zero-byte root `.nojekyll`. Local links retain their existing relationships. This staging check grants no branch creation or hosting permission.
+Require exactly those nine destination files, no nested `website/` directory, and a zero-byte root `.nojekyll`. Local links retain their existing relationships. This staging check grants no branch creation or hosting permission.
 
 Exclude `website/AGENTS.md`, all `docs/`, `_bmad-output/`, evidence, fixtures, scripts, application source, `.github/`, lockfiles, test material and repository metadata. Never use `git add -A` for the publication branch.
 

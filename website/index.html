@@ -24,17 +24,45 @@
     <main id="main">
       <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-copy">
-          <p class="eyebrow">Your pours. Your palate. Your journal.</p>
-          <h1 id="hero-heading">Discover the flavors you love.</h1>
-          <p class="lede">Turn every tasting into a clearer picture of your palate. Log memorable pours, explore flavor connections, and build a personal profile that helps you choose what to try next.</p>
-          <p class="status"><strong>Status:</strong> The app is being prepared for a private friends beta and is not publicly released.</p>
-          <p class="actions"><a class="button" href="#features">Explore what you can do</a></p>
+          <p class="eyebrow">An offline tasting journal</p>
+          <h1 id="hero-heading">Remember what made a pour <em>stand out.</em></h1>
+          <p class="lede">Start with what you taste. Add the aromas you noticed and how the finish lingered. Your most-used flavors are right there for the next pour.</p>
+          <p class="actions"><a class="button" href="#features">Explore the journal <span aria-hidden="true">↓</span></a></p>
+          <p class="status">Available to invited testers. The app is not publicly released.</p>
         </div>
-        <img class="hero-mark" src="assets/icon.svg" alt="" width="192" height="192">
+        <a class="screen hero-screen" href="assets/log-a-pour.png" aria-label="View the Log a pour screen at full size">
+          <img src="assets/log-a-pour.png" width="1080" height="2160" fetchpriority="high" alt="Log a pour with Vanilla, Spice, Honey and Citrus selected on the palate. Nose and Finish show short summaries.">
+        </a>
       </section>
 
-      <section id="features" aria-labelledby="features-heading">
-        <h2 id="features-heading">A tasting journal that gets to know your palate</h2>
+      <section id="features" class="tour" aria-labelledby="features-heading">
+        <p class="eyebrow">Inside the journal</p>
+        <h2 id="features-heading">From a single pour to your palate</h2>
+        <p class="zoom-hint">Select any screenshot to see it at full size.</p>
+        <div class="screens">
+          <figure>
+            <a class="screen" href="assets/finish.png" aria-label="View the Finish screen at full size">
+              <img src="assets/finish.png" width="1080" height="2160" loading="lazy" alt="Finish open with Medium length and Citrus selected. Oily, Warming and Drying are optional.">
+            </a>
+            <figcaption><strong>Catch the finish</strong>Note the texture, how long it lasts, or a flavor that stays with you.</figcaption>
+          </figure>
+          <figure>
+            <a class="screen" href="assets/tasting-notes.png" aria-label="View the saved tasting notes at full size">
+              <img src="assets/tasting-notes.png" width="1080" height="2160" loading="lazy" alt="An Oban tasting with honey on the nose, vanilla on the palate, and citrus and oak on the finish.">
+            </a>
+            <figcaption><strong>Revisit a bottle</strong>See how a pour changed from the first aroma to the last sip.</figcaption>
+          </figure>
+          <figure>
+            <a class="screen" href="assets/palate.png" aria-label="View the palate profile at full size">
+              <img src="assets/palate.png" width="1080" height="2160" loading="lazy" alt="A profile based on 53 pours, with Aged and Woody flavors appearing in 35 of them.">
+            </a>
+            <figcaption><strong>Spot a pattern</strong>Find the flavors you keep coming back to and the pours behind them.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-labelledby="more-heading">
+        <h2 id="more-heading">More ways to use your journal</h2>
         <ul class="feature-list">
           <li><strong>Capture what made the pour yours.</strong> Record the maker and bottling, flavors, intensity, tasting notes, price paid and verdict, then find the experience whenever you want it.</li>
           <li><strong>Build your personal flavor profile.</strong> See the flavor families you return to and whether you lean sweet or dry, light or full, smooth or punchy. Your profile grows from your own pours, with the supporting counts shown alongside each pattern.</li>

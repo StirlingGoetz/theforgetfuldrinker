@@ -142,21 +142,119 @@ main {
 
 .hero {
   display: grid;
-  gap: 2rem;
   align-items: center;
+  gap: clamp(2rem, 5vw, 4rem);
+  padding: 0 0 1rem;
+  isolation: isolate;
+}
+
+.screen {
+  display: block;
+  position: relative;
+  width: min(100%, 18rem);
+  margin-inline: auto;
+  border-radius: 2rem;
+  outline-offset: 0.45rem;
+  cursor: zoom-in;
+}
+
+.screen img {
+  display: block;
+  width: 100%;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px #615143, 0 0 0 6px #231e19, 0 1.5rem 3rem #0006;
+}
+
+.screen:hover img,
+.screen:focus-visible img {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px #231e19, 0 1.5rem 3rem #0006;
+}
+
+.screen:focus-visible {
+  border-radius: 2rem;
+  outline-offset: 0.65rem;
+}
+
+.hero-screen::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6% -10%;
+  background: radial-gradient(ellipse, #ad601a66, transparent 71%);
+  pointer-events: none;
 }
 
 @media (min-width: 760px) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
 }
 
-.hero-mark {
+.hero h1,
+.tour h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+}
+
+.hero h1 {
+  font-size: clamp(2.7rem, 6.3vw, 4.5rem);
+  text-wrap: pretty;
+}
+
+.hero h1 em,
+.hero .eyebrow,
+.tour .eyebrow {
+  color: var(--accent);
+}
+
+.tour {
+  padding-block: clamp(2rem, 5vw, 4rem);
+  border-block: 1px solid var(--border-hairline);
+}
+
+.tour h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.zoom-hint {
+  margin: 0 0 2.25rem;
+  color: var(--text-muted);
+}
+
+.screens {
+  display: grid;
+  gap: 2.75rem clamp(1.5rem, 4vw, 3rem);
+}
+
+.screens figure {
+  margin: 0 auto;
+  max-width: 18rem;
+}
+
+.screens figcaption {
+  margin-top: 1.6rem;
+  color: var(--text-muted);
+}
+
+.screens strong {
   display: block;
-  width: clamp(128px, 24vw, 192px);
-  justify-self: center;
-  border-radius: 28px;
+  font-size: 1.125rem;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+@media (min-width: 740px) {
+  .screens {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 759px) {
+  .hero-screen::before {
+    inset-inline: -3%;
+  }
 }
 
 .eyebrow {
@@ -190,11 +288,9 @@ h2 {
 }
 
 .status {
-  max-width: 42rem;
-  margin: 1.25rem 0 0;
-  padding: 0.85rem 1rem;
-  border-left: 3px solid var(--accent);
-  background: var(--bg-surface);
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 .actions {

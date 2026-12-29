@@ -6,7 +6,7 @@ Owns the dependency-free static public website source for the dedicated `gh-page
 
 ## Ownership
 
-- `website/index.html`, `website/privacy/index.html`, `website/styles.css`, `website/assets/icon.svg` and `website/.nojekyll` are the complete publication payload for the dedicated branch root; repository and process files remain excluded.
+- `website/index.html`, `website/privacy/index.html`, `website/styles.css`, `website/assets/icon.svg`, `website/.nojekyll` and the four reviewed phone screenshots are the complete publication payload for the dedicated branch root; repository and process files remain excluded.
 - `apps/mobile/assets/images/icon.source.svg` owns the artwork master; `website/assets/icon.svg` is an exact byte copy, never a new drawing.
 - `docs/privacy-policy.md` and the frozen privacy cells in `apps/mobile/src/strings/en.ts` own the app policy text; `website/privacy/index.html` mirrors it without edits.
 - Root `AGENTS.md` owns publication authority, repository visibility, GitHub Pages settings and the Actions pause. `docs/publication-checklist.md` owns the publication verification sequence.
@@ -24,9 +24,11 @@ Owns the dependency-free static public website source for the dedicated `gh-page
 - The gate fails closed on missing files, broken local targets (including quoted, unquoted and empty target attributes), prohibited resources, policy drift, missing disclosures and asset drift. Policy diagnostics report block/key metadata and symbolic CONTACT-1 only; actual/expected text never enters output.
 - A separate supervisor owns scratch before copying/scanning, awaits construction and worker exit, and restores it on green, red, INT, TERM and HUP. Cleanup failure is named RED. Bounded descriptor writes preserve child diagnostics; output failure also stays RED without bypassing teardown. No cleanup claim covers uncatchable termination.
 - Focused skip-link text retains the --on-accent/--accent pair even while hovered; both pages keep their shared stylesheet, focus outline and #main activation target.
-- The owner authorized this publication on 10 December 2026; ordinary Actions remain disabled. The checklist maps exactly five source files relative to `website/` into the `gh-pages` branch root. Repository `docs/` and contracts stay on `main`; subsequent site changes need a fresh copy and verification before pushing `gh-pages`.
+- The owner authorized this publication on 10 December 2026; ordinary Actions remain disabled. The checklist maps exactly nine source files relative to `website/` into the `gh-pages` branch root. Repository `docs/` and contracts stay on `main`; subsequent site changes need a fresh copy and verification before pushing `gh-pages`.
 
 ## Work Guidance
+
+- Use actual, owner-authorized app captures for the landing page. Keep the four local PNGs (log-a-pour, finish, tasting-notes and palate) readable at full size with descriptive alternatives. Verify the release and review the visible data before replacing a capture or changing its digest. Keep raw exports, signing material and device records outside the publication payload.
 
 - Run `bash scripts/gates/check-public-website.sh --selftest` and the main gate after any page, style, policy or icon change; run `scripts/dev/test-integration.sh` before closeout.
 - Keep `website/assets/icon.svg` byte-identical to its master (`cmp` is the check).
@@ -37,10 +39,10 @@ Owns the dependency-free static public website source for the dedicated `gh-page
 
 ## Verification
 
-- `bash scripts/gates/check-public-website.sh --selftest` — 19 closed fixture cases (`checked=19 fixtures-cleaned=19`), retaining all original ten and positive accepted-form link/anchor counts.
+- `bash scripts/gates/check-public-website.sh --selftest` — 20 closed fixture cases (`checked=20 fixtures-cleaned=20`), retaining all original ten and positive accepted-form link/anchor counts.
 - `bash scripts/gates/check-public-website.sh` — positive page/link/policy/disclosure counters on the publication source.
 - `bash scripts/gates/check-public-website.sh --plant broken-link|directory-link|broken-anchor|tracking|missing-disclosure|policy-drift` — each of the six arms is the expected red demonstration with a named `VIOLATION:`.
-- Integration-discovered `scripts/tests/test-public-website.sh` — 41 closed controls: original selftests/six plants with actual offender-specific diagnostics and positive counters, detector-suppression refusal, 24 INT/TERM/HUP controls across creating/owned/partial-copy/scan boundaries for both callers, construction/cleanup/output failures, private symbolic diagnostics, static CSS cascade and exact five-destination staging. Cleanup census is 35 with zero child scratch remaining.
+- Integration-discovered `scripts/tests/test-public-website.sh` — 41 closed controls: original selftests/six plants with actual offender-specific diagnostics and positive counters, detector-suppression refusal, 24 INT/TERM/HUP controls across creating/owned/partial-copy/scan boundaries for both callers, construction/cleanup/output failures, private symbolic diagnostics, static CSS cascade and exact nine-destination staging. Cleanup census is 35 with zero child scratch remaining.
 - `bash scripts/dev/test-integration.sh` — full local gate/test lane, including the website gate, secret/PII arms and the recurring public-website adapter.
 - Local browser inspection at narrow and wide viewports.
 

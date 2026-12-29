@@ -2,7 +2,7 @@
 // scripts/gates/check-public-website.sh wrapper. Node built-ins only.
 //
 // Proves, fail-closed:
-//   - the required static payload exists (landing, privacy, stylesheet, icon, .nojekyll);
+//   - the required static payload exists (landing, privacy, stylesheet, icon, screenshots, .nojekyll);
 //   - the copied icon is byte-identical to the app artwork master;
 //   - every local link/asset/fragment resolves, with no external or root-relative target;
 //   - no scripts, forms, frames, trackers, external resources, third-party fonts or
@@ -17,6 +17,7 @@
 //   check-public-website.sh [REPO_ROOT]          main scan
 //   check-public-website.sh --selftest           closed fixture selftest
 //   check-public-website.sh --plant KIND         broken-link|directory-link|broken-anchor|tracking|missing-disclosure|policy-drift
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -27,12 +28,26 @@ import {
 } from "./public-website-fixture-owner.mjs";
 
 const GATE_NAME = "public-website";
+// Pin the reviewed code 27 captures so unrelated images cannot enter a deployment.
+const SCREENSHOTS = new Map([
+	[
+		"website/assets/log-a-pour.png",
+		"23dffcc763231a399226726c564c8bda6e1b11893c0220f1695adadc1a1a28f9",
+	],
+	["website/assets/finish.png", "2822e9f90012d4e95d79c06375743fe955466506ae7be916f8173cca562ff333"],
+	[
+		"website/assets/tasting-notes.png",
+		"2a3f3b79113efe55f505505cb73a2e934b0d306ee507fd9d2dbe027cf6dfcb32",
+	],
+	["website/assets/palate.png", "5bef05197971752b026111f04496be18dc9622fd93e106f1f3094f52be1a0a32"],
+]);
 const REQUIRED_SITE_FILES = [
 	"website/index.html",
 	"website/privacy/index.html",
 	"website/styles.css",
 	"website/assets/icon.svg",
 	"website/.nojekyll",
+	...SCREENSHOTS.keys(),
 ];
 const REQUIRED_REPO_FILES = [
 	"README.md",
@@ -81,6 +96,7 @@ const REQUIRED_CHECKLIST_TOKENS = [
 	"website/styles.css",
 	"website/assets/icon.svg",
 	"website/.nojekyll",
+	...SCREENSHOTS.keys(),
 	"website/AGENTS.md",
 	"repository metadata",
 ];
@@ -95,7 +111,7 @@ const REQUIRED_ROOT_AGENTS_TOKENS = [
 	"check-public-website.sh",
 	"docs/publication-checklist.md",
 ];
-const ALLOWED_SITE_EXTENSIONS = new Set([".html", ".css", ".svg"]);
+const ALLOWED_SITE_EXTENSIONS = new Set([".html", ".css", ".svg", ".png"]);
 const ALLOWED_SITE_FILES = new Set([...REQUIRED_SITE_FILES, "website/AGENTS.md"]);
 
 function normalize(text) {
@@ -473,6 +489,11 @@ export function scanSite(root, add) {
 		if (base !== ".nojekyll" && base !== "AGENTS.md" && !ALLOWED_SITE_EXTENSIONS.has(ext)) {
 			add(rel, `unexpected website payload file type ${JSON.stringify(ext)}`);
 		}
+		if (SCREENSHOTS.has(rel)) {
+			const digest = createHash("sha256").update(fs.readFileSync(entry.path)).digest("hex");
+			if (digest !== SCREENSHOTS.get(rel)) add(rel, "screenshot differs from approved capture");
+			else counters.assetsChecked += 1;
+		}
 		if (base === ".nojekyll" && fs.statSync(entry.path).size !== 0) {
 			add(rel, ".nojekyll must stay zero-byte");
 		}
@@ -834,9 +855,9 @@ async function fixtureCase(realRoot, label, mutate, expected) {
 			c.anchorsChecked > 0 &&
 			c.policyBlocksChecked === 18 &&
 			c.disclosuresChecked === REQUIRED_DISCLOSURES.length &&
-			c.assetsChecked === 1;
+			c.assetsChecked === 1 + SCREENSHOTS.size;
 		const acceptedForms =
-			label !== "accepted-target-forms" || (c.linksChecked === 18 && c.anchorsChecked === 5);
+			label !== "accepted-target-forms" || (c.linksChecked === 25 && c.anchorsChecked === 5);
 		return {
 			ok: result.violations.length === 0 && positive && acceptedForms,
 			result,
@@ -923,6 +944,12 @@ async function selftest() {
 			"asset-mismatch",
 			(root) => fs.appendFileSync(path.join(root, "website/assets/icon.svg"), "\n<!-- drift -->\n"),
 			"icon copy differs",
+		),
+		await fixtureCase(
+			realRoot,
+			"screenshot-mismatch",
+			(root) => fs.appendFileSync(path.join(root, "website/assets/finish.png"), "drift"),
+			"screenshot differs from approved capture",
 		),
 		await fixtureCase(
 			realRoot,
@@ -1036,7 +1063,7 @@ async function selftest() {
 	writeLine(
 		`checked=${checked} fixtures-cleaned=${cases.filter((result) => result.cleaned).length}`,
 	);
-	if (checked !== 19 || failed > 0) {
+	if (checked !== 20 || failed > 0) {
 		writeLine("VIOLATION: public-website selftest semantics drifted");
 		process.exitCode = 1;
 		return;
