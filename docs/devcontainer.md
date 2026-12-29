@@ -255,7 +255,8 @@ After every manual rebuild:
 1. Preserve `forgetfuldrinker-t3-state` with the existing Codex, OpenCode, credential, pnpm, and VS Code volumes.
 2. Confirm post-create and post-start complete successfully.
 3. Inside the container, request `http://127.0.0.1:3773/.well-known/t3/environment` and confirm `serverVersion` is `0.1.18`.
-4. From an OpenVPN client, open port 3775 on the operator-provided VPN-reachable host using HTTP and pair this as a distinct project 015 environment.
+4. From an OpenVPN client, confirm the existing project identity is still paired on the operator-provided VPN host at port 3775. Pair only for initial setup.
+5. Confirm the same identity after a normal Docker restart. Requalify the existing supervised Windows connection and its one-time approval behavior before any future Alpha upload. Do not use a Play upload as a connectivity probe.
 
 ### Supply-chain review on December 29
 
@@ -266,7 +267,7 @@ The owner authorized early admission for reviewed releases. This decision covers
 - [Codex review](../.devcontainer/tools/codex-0.180.0-review.json) and [admission](../.devcontainer/tools/codex-0.180.0-admission.json) bind all seven packages and the scriptless launcher. The scoped connection requires owner approval for review decisions.
 - [T3 review](../.devcontainer/tools/t3-native-packaging-0.1.18.json) binds both Linux bundles. The builder verifies the complete unpacked layout and executable. GitHub digests do not establish native source-build provenance.
 
-OpenCode 2.1 changes persisted compaction metadata ([upstream changelog](https://github.com/anomalyco/opencode/blob/dev/CHANGELOG.md)). Sessions compacted by 2.1 are not readable by pre-2.1 runtimes. Verify existing OpenCode-state backup coverage before rollout and retain the previous image for recovery; never start that 2.0 image against state compacted by 2.1. Recovery requires a compatible runtime or a separately approved restoration of pre-upgrade state.
+Verify recovery coverage for the persistent volumes before first launch. [OpenCode 2.7](https://github.com/anomalyco/opencode/releases/tag/v2.7.0) normalizes mixed-case project IDs and moves associated session data. Confirm the same projects, sessions and permissions after the migration. Earlier compaction formats also have downgrade limits. T3 0.1.18 advances its database schema. Retain the previous image for recovery and never start an older client against a converted store. Recovery requires a compatible runtime or a separately approved restoration of pre-upgrade state.
 
 ### Repository-scoped Codex implementation loop
 
