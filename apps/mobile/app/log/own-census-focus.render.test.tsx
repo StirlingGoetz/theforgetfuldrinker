@@ -443,7 +443,8 @@ describe("capture own-record census focus freshness", () => {
 			await user.press(within(picker).getByLabelText(strings.logDistilleryOtherOption));
 			await user.type(screen.getByTestId("log-flow-distillery-other-input"), "Dingle");
 			await closePicker(user);
-			await user.press(screen.getByTestId("flavor-tile-flavor-vanilla"));
+			await user.press(screen.getByTestId("journal-palate-flavor-vanilla"));
+			await user.press(screen.getByTestId("journal-intensity"));
 			tapSweetDryMidpoint();
 			await user.type(screen.getByTestId("log-flow-expression-input"), "Cask X");
 			await act(async () => {
@@ -465,7 +466,7 @@ describe("capture own-record census focus freshness", () => {
 			expect(
 				within(screen.getByTestId("log-flow-origin-chips")).getByLabelText("Ireland"),
 			).toHaveAccessibilityState({ selected: true });
-			expect(screen.getByTestId("flavor-tile-flavor-vanilla")).toHaveAccessibilityState({
+			expect(screen.getByTestId("journal-palate-flavor-vanilla")).toHaveAccessibilityState({
 				selected: true,
 			});
 			expect(sliderValues()).toEqual([0.5, null, null]);

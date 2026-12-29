@@ -179,6 +179,72 @@ afterEach(async () => {
 	runtimeAccess.setStoreRuntime(null);
 });
 
+describe("Journal capture", () => {
+	test("three visible Palate picks and a verdict take four presses with no required typing", async () => {
+		const harness = seedRuntime();
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		expect(screen.getByTestId("journal-palate")).toHaveAccessibilityState({ expanded: true });
+		for (const id of ["nose", "finish", "intensity"])
+			expect(screen.getByTestId("journal-" + id)).toHaveAccessibilityState({ expanded: false });
+		expect(screen.queryByTestId("flavor-search-field")).toBeNull();
+		const grid = screen.getAllByTestId(/^journal-palate-flavor-/);
+		expect(grid).toHaveLength(8);
+		for (const tile of grid) expect(tile).toHaveAccessibilityState({ selected: false });
+		for (const id of ["vanilla", "oak", "smoke"])
+			await user().press(screen.getByTestId("journal-palate-flavor-" + id));
+		expect(screen.getAllByTestId(/^journal-palate-flavor-/).map((t) => t.props.testID)).toEqual(
+			grid.map((t) => t.props.testID),
+		);
+		await user().press(screen.getByLabelText(srLabel("Loved")));
+		await act(async () => {});
+		const writes = harness.statements.filter((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(writes).toHaveLength(1);
+		expect(writes[0]?.params[6]).toBe('["flavor-vanilla","flavor-oak","flavor-smoke"]');
+		expect(writes[0]?.params.slice(-4)).toEqual([null, null, null, null]);
+	});
+	test("reusing Vanilla is independent and a Finish can hold only afterfeel or length", async () => {
+		const harness = seedRuntime();
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		const tap = async (key: string) => user().press(screen.getByTestId("journal-" + key));
+		await tap("palate-flavor-vanilla");
+		await tap("nose");
+		expect(screen.getByTestId("journal-nose-flavor-vanilla")).toHaveAccessibilityState({
+			selected: false,
+		});
+		await tap("nose-flavor-vanilla");
+		await tap("nose");
+		await tap("palate-flavor-vanilla");
+		expect(screen.getByTestId("journal-nose")).toHaveTextContent(/Vanilla/);
+		await tap("finish");
+		await tap("oily");
+		await tap("finish");
+		expect(screen.getByTestId("journal-finish")).toHaveTextContent(/Oily/);
+		await tap("finish");
+		await tap("oily");
+		await tap("long");
+		await tap("finish");
+		expect(screen.getByTestId("journal-finish")).toHaveTextContent(/Long/);
+		await tap("finish");
+		await tap("long");
+		expect(screen.getByTestId("journal-long")).toHaveAccessibilityState({ selected: false });
+		await tap("medium");
+		await tap("long");
+		await tap("oily");
+		expect(screen.getByTestId("journal-medium")).toHaveAccessibilityState({ selected: false });
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		await act(async () => {});
+		const write = harness.statements.find((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(write?.params[6]).toBe("[]");
+		expect(write?.params.slice(-4)).toEqual(['["flavor-vanilla"]', null, '["oily"]', "long"]);
+	});
+});
+
 describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 	test("3.9-C01 [P0] verdict tap is the whole save: haptic tick → write → ✓ Saved morph on the tapped button → catalog, navigation gated on the morph settle — RED: the verdict bar is absent at baseline", async () => {
 		const harness = seedRuntime();
@@ -329,6 +395,7 @@ describe("Story 3.9 verdict-as-save verdict bar (C01–C04)", () => {
 		const chip = () =>
 			within(screen.getByTestId("log-flow-flavors")).getByRole("button", { name: "Smoke" });
 		await user().press(chip());
+		await user().press(screen.getByTestId("journal-intensity"));
 		tapIntensity(1, 100);
 		await act(async () => {});
 		expect(chip()).toHaveAccessibilityState({ selected: true });

@@ -143,7 +143,7 @@ const SECTION_LABEL_COUNT_47 = 10;
 const CONSUMED_SECTION_LABELS_47 = [
 	strings.logDistilleryLabel,
 	strings.logExpressionInputLabel,
-	strings.entryDetailTastedLabel,
+	strings.journalHeading,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
 	strings.entryDetailDetailsLabel,

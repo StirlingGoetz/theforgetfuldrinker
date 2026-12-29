@@ -1,4 +1,9 @@
 // Shared R2/S1 admission bounds. No field or flavor-cardinality limit is added.
+import { JOURNAL_COLUMNS } from "../../journal.ts";
+import { JOURNAL_FORMAT_ID, JOURNAL_VERSION } from "./serializer.ts";
+
+const stageArrays = new Set<string>(JOURNAL_COLUMNS.slice(0, 3));
+const stageKeys = new Set<string>(JOURNAL_COLUMNS);
 export const RESTORE_BYTE_LIMIT = 33_554_432;
 export const RESTORE_CHUNK_BYTES = 65_536;
 const RESTORE_MAX_DEPTH = 4;
@@ -75,12 +80,14 @@ export function inspectRestoreShape(
 		OBJECT = 4,
 		ARRAY = 5,
 		INVALID = 8;
-	type Context = "root" | "entries" | "row" | "tags" | "meta" | "skip";
+	type Context = "root" | "entries" | "row" | "tags" | "format" | "meta" | "skip";
 	let cursor = 0,
 		nextBudget = RESTORE_CHUNK_BYTES,
 		nodes = 0;
 	let versionPresent = false,
-		versionOne = false;
+		versionSupported = false;
+	let journalFormat = false,
+		versionTwo = false;
 	const shadows: Array<[number, number]> = [];
 	const syntax = () => {
 		throw new SyntaxError("Invalid restore JSON");
@@ -147,7 +154,8 @@ export function inspectRestoreShape(
 		const start = cursor,
 			c = text.charCodeAt(cursor);
 		if (c === 34) {
-			string(false);
+			const decoded = string(context === "format");
+			if (context === "format") journalFormat = decoded === JOURNAL_FORMAT_ID;
 			return STRING;
 		}
 		if (c === 123 || c === 91) {
@@ -174,8 +182,13 @@ export function inspectRestoreShape(
 						if (text.charCodeAt(cursor++) !== 58) return syntax();
 						space();
 						if (context === "root" && key === "entries") child = "entries";
+						if (context === "root" && key === "format") {
+							journalFormat = false;
+							child = "format";
+						}
 						if (context === "root" && key === "meta") child = "meta";
-						if (context === "row" && key === "flavor_tags") child = "tags";
+						if (context === "row" && (key === "flavor_tags" || stageArrays.has(key)))
+							child = "tags";
 					} else if (context === "entries" && !invalid && count < rules.maxEntries) child = "row";
 					const childStart = cursor,
 						beforeNodes = nodes;
@@ -186,7 +199,7 @@ export function inspectRestoreShape(
 							context === "root"
 								? rules.rootKeys.includes(key)
 								: context === "row"
-									? rules.rowKeys.has(key)
+									? rules.rowKeys.has(key) || stageKeys.has(key)
 									: rules.metaKeys.includes(key);
 						if (!allowed) invalid = true;
 						else {
@@ -205,7 +218,9 @@ export function inspectRestoreShape(
 						}
 						if (context === "root" && key === "version") {
 							versionPresent = true;
-							versionOne = shape === NUMBER && Number(text.slice(childStart, cursor)) === 1;
+							const version = shape === NUMBER ? Number(text.slice(childStart, cursor)) : 0;
+							versionSupported = version === 1;
+							versionTwo = version === JOURNAL_VERSION;
 						}
 					} else if (!object && context === "entries") {
 						if (count > rules.maxEntries || shape !== OBJECT) invalid = true;
@@ -234,12 +249,18 @@ export function inspectRestoreShape(
 						if (field.shape !== expected) invalid = true;
 					}
 				} else if (context === "row") {
-					if (fields.size !== rules.rowKeys.size) invalid = true;
+					if (
+						fields.size !== rules.rowKeys.size &&
+						fields.size !== rules.rowKeys.size + stageKeys.size
+					)
+						invalid = true;
 					for (const [key, field] of fields) {
 						if (
-							key === "flavor_tags"
-								? field.shape !== ARRAY
-								: (field.shape & 7) === OBJECT || (field.shape & 7) === ARRAY
+							stageArrays.has(key)
+								? field.shape !== 0 && field.shape !== ARRAY
+								: key === "flavor_tags"
+									? field.shape !== ARRAY
+									: (field.shape & 7) === OBJECT || (field.shape & 7) === ARRAY
 						)
 							invalid = true;
 					}
@@ -290,7 +311,8 @@ export function inspectRestoreShape(
 		space();
 		checkBudget();
 		if (cursor !== text.length || (shape & 7) !== OBJECT) return { refusal: "generic", text };
-		if (versionPresent && !versionOne) return { refusal: "version", text };
+		if (versionPresent && !versionSupported && !(versionTwo && journalFormat))
+			return { refusal: "version", text };
 		if (shape & INVALID) return { refusal: "generic", text };
 		if (!shadows.length) return { text };
 		// Only overwritten dense branches are discarded. The single subsequent

@@ -413,8 +413,8 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		// 1) Bottling first.
 		await user.type(screen.getByTestId("log-flow-expression-input"), "Cask X");
 		// 2) Flavor first.
-		await user.press(screen.getByTestId("flavor-tile-flavor-vanilla"));
-		expect(screen.getByTestId("flavor-tile-flavor-vanilla").props.accessibilityState).toEqual({
+		await user.press(screen.getByTestId("journal-palate-flavor-vanilla"));
+		expect(screen.getByTestId("journal-palate-flavor-vanilla").props.accessibilityState).toEqual({
 			selected: true,
 		});
 		// 3) Custom maker first (Other path).
@@ -430,7 +430,7 @@ describe("Story 3.2 /log/new distillery picker ATDD", () => {
 		// The first selection invalidates nothing: every entered value survives.
 		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Dingle");
 		expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("Cask X");
-		expect(screen.getByTestId("flavor-tile-flavor-vanilla").props.accessibilityState).toEqual({
+		expect(screen.getByTestId("journal-palate-flavor-vanilla").props.accessibilityState).toEqual({
 			selected: true,
 		});
 	});

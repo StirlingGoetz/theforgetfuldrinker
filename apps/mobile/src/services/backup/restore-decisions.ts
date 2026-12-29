@@ -7,13 +7,16 @@
 // Optional write-observation ports are checked structurally and never invoked.
 
 import { VERDICTS } from "@forgetfuldrinker/domain";
+import { JOURNAL_COLUMNS, type JournalNotes, validJournal } from "../../journal.ts";
 
 import type { FileSystemPort, MetaBookkeepingPort } from "./ports.ts";
 import { admitRestoreText, createRestoreBudget, inspectRestoreShape } from "./restore-admission.ts";
 import {
+	JOURNAL_FORMAT_ID,
+	JOURNAL_VERSION,
 	RECORD_OWNED_SNAPSHOT_META_KEYS,
-	SNAPSHOT_FORMAT_ID,
 	SNAPSHOT_FORMAT_VERSION,
+	supportedSnapshot,
 } from "./serializer.ts";
 
 export { RESTORE_BYTE_LIMIT as RESTORE_MAX_FILE_TEXT_LENGTH } from "./restore-admission.ts";
@@ -109,7 +112,7 @@ export const RESTORE_MAX_META_VALUE_LENGTH = 64;
  * column, so a null verdict is never a valid stored shape (7.5 remediation
  * wave 1: the migration-data verdict-null class rejects at validation, never
  * at the replace INSERT). */
-export type RestoreEntryRow = {
+export type RestoreEntryRow = Partial<JournalNotes> & {
 	id: string;
 	type: string;
 	distillery: string | null;
@@ -190,6 +193,7 @@ const ENTRY_KEYS = new Set([
 	"activity_at",
 ]);
 
+const JOURNAL_KEYS = new Set([...ENTRY_KEYS, ...JOURNAL_COLUMNS]);
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -219,15 +223,17 @@ function validEntry(
 	value: unknown,
 	seen: Set<string>,
 	checkBudget: () => void,
+	journal: boolean,
 ): value is RestoreEntryRow {
 	if (!isRecord(value)) return false;
+	const allowed = journal ? JOURNAL_KEYS : ENTRY_KEYS;
 	let keys = 0;
 	for (const key in value) {
 		if (!Object.hasOwn(value, key)) continue;
 		keys += 1;
-		if (keys > ENTRY_KEYS.size || !ENTRY_KEYS.has(key)) return false;
+		if (keys > allowed.size || !allowed.has(key)) return false;
 	}
-	if (keys !== ENTRY_KEYS.size) return false;
+	if (keys !== allowed.size || (journal && !validJournal(value, checkBudget))) return false;
 	const id = value.id;
 	if (!boundedString(id, RESTORE_MAX_ID_LENGTH) || id.length === 0 || seen.has(id)) return false;
 	seen.add(id);
@@ -332,7 +338,11 @@ export function validateSnapshotFile(
 		checkBudget();
 		if (!isRecord(parsed)) return fail(RESTORE_GENERIC_REASON_KEY);
 		// Resource admission precedes the existing present-version precedence.
-		if (Object.hasOwn(parsed, "version") && parsed.version !== SNAPSHOT_FORMAT_VERSION) {
+		if (
+			Object.hasOwn(parsed, "version") &&
+			parsed.version !== SNAPSHOT_FORMAT_VERSION &&
+			!(parsed.version === JOURNAL_VERSION && parsed.format === JOURNAL_FORMAT_ID)
+		) {
 			return fail(RESTORE_VERSION_REASON_KEY);
 		}
 		let keyCount = 0;
@@ -343,8 +353,7 @@ export function validateSnapshotFile(
 		}
 		if (
 			keyCount !== ENVELOPE_KEY_ORDER.length ||
-			parsed.version !== SNAPSHOT_FORMAT_VERSION ||
-			parsed.format !== SNAPSHOT_FORMAT_ID ||
+			!supportedSnapshot(parsed.format, parsed.version) ||
 			!validDate(parsed.exportedAt)
 		) {
 			return fail(RESTORE_GENERIC_REASON_KEY);
@@ -377,7 +386,8 @@ export function validateSnapshotFile(
 		for (let index = 0; index < count; index += 1) {
 			checkBudget();
 			const row: unknown = entries[index];
-			if (!validEntry(row, seen, checkBudget)) return fail(RESTORE_GENERIC_REASON_KEY);
+			if (!validEntry(row, seen, checkBudget, parsed.version === JOURNAL_VERSION))
+				return fail(RESTORE_GENERIC_REASON_KEY);
 		}
 		checkBudget();
 		return {

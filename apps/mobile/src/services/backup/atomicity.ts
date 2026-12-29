@@ -5,7 +5,12 @@
 // they are compatibility evidence, never SAF durability evidence. Fatal/programmer
 // throws retain the queue's original-error rejection and advancement behavior.
 
-import { putBackupBookkeeping } from "./bookkeeping.ts";
+import {
+	BACKUP_META_KEY_AUTO_CONFIGURED,
+	BACKUP_META_KEY_FOLDER_REFERENCE,
+	BACKUP_META_KEY_LAST_TIMESTAMP,
+	putBackupBookkeeping,
+} from "./bookkeeping.ts";
 import type {
 	BackupClock,
 	FileSystemPort,
@@ -31,13 +36,11 @@ export const SNAPSHOT_FINAL_FILE_NAME = "forgetfuldrinker-backup.json";
 // class AND survives SAF verbatim. The rename seam is otherwise unchanged.
 export const SNAPSHOT_TEMP_FILE_NAME = "forgetfuldrinker-backup.tmp.json";
 
-/**
- * Device-local meta keys the pipeline owns (key names pinned in the schema.ts
- * ownership-split comment; `META_SEED_ROWS` stays `[]`).
- */
-export const BACKUP_META_KEY_FOLDER_REFERENCE = "backup_folder_reference";
-export const BACKUP_META_KEY_LAST_TIMESTAMP = "backup_last_timestamp";
-export const BACKUP_META_KEY_AUTO_CONFIGURED = "backup_auto_configured";
+export {
+	BACKUP_META_KEY_AUTO_CONFIGURED,
+	BACKUP_META_KEY_FOLDER_REFERENCE,
+	BACKUP_META_KEY_LAST_TIMESTAMP,
+} from "./bookkeeping.ts";
 
 /**
  * Fault-injection boundaries for the interruption probes, in pipeline order. A

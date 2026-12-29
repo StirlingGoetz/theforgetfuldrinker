@@ -66,6 +66,10 @@ export const entries = sqliteTable(
 		pricePaid: text("price_paid"),
 		loggedAt: text("logged_at").notNull(),
 		activityAt: text("activity_at").notNull(),
+		noseFlavorTags: text("nose_flavor_tags", { mode: "json" }).$type<string[]>(),
+		finishFlavorTags: text("finish_flavor_tags", { mode: "json" }).$type<string[]>(),
+		finishAfterfeel: text("finish_afterfeel", { mode: "json" }).$type<string[]>(),
+		finishPersistence: text("finish_persistence", { enum: ["short", "medium", "long"] }),
 	},
 	(table) => [
 		check(

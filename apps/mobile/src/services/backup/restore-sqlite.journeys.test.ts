@@ -190,10 +190,10 @@ describe("E7 automation expansion: the composed E7-JOURNEY-001 restore hop", () 
 			};
 			assert.equal(
 				payload.format,
-				"forgetfuldrinker-backup",
+				"forgetfuldrinker-backup-v2",
 				"the final snapshot is the locked envelope",
 			);
-			assert.equal(payload.version, 1, "the final snapshot is version 1");
+			assert.equal(payload.version, 2, "the refreshed snapshot uses the fenced journal format");
 			assert.equal(payload.entryCount, 3, "the final snapshot carries the post-restore count");
 			assert.deepEqual(
 				payload.entries.map((entry) => entry.id),

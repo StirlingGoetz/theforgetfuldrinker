@@ -26,6 +26,10 @@ const EXPECTED_COLUMNS = [
 	"price_paid",
 	"logged_at",
 	"activity_at",
+	"nose_flavor_tags",
+	"finish_flavor_tags",
+	"finish_afterfeel",
+	"finish_persistence",
 ] as const;
 const EXPECTED_ENTRY_TABLE_INFO = [
 	{ name: "id", type: "TEXT", notnull: 1, pk: 1, default: null },
@@ -43,6 +47,10 @@ const EXPECTED_ENTRY_TABLE_INFO = [
 	{ name: "price_paid", type: "TEXT", notnull: 0, pk: 0, default: null },
 	{ name: "logged_at", type: "TEXT", notnull: 1, pk: 0, default: null },
 	{ name: "activity_at", type: "TEXT", notnull: 1, pk: 0, default: null },
+	{ name: "nose_flavor_tags", type: "TEXT", notnull: 0, pk: 0, default: null },
+	{ name: "finish_flavor_tags", type: "TEXT", notnull: 0, pk: 0, default: null },
+	{ name: "finish_afterfeel", type: "TEXT", notnull: 0, pk: 0, default: null },
+	{ name: "finish_persistence", type: "TEXT", notnull: 0, pk: 0, default: null },
 ] as const;
 const ACCESSORS = [
 	"id",
@@ -60,8 +68,12 @@ const ACCESSORS = [
 	"pricePaid",
 	"loggedAt",
 	"activityAt",
+	"noseFlavorTags",
+	"finishFlavorTags",
+	"finishAfterfeel",
+	"finishPersistence",
 ] as const;
-const EXPECTED_JOURNAL_INDEXES = [0, 1];
+const EXPECTED_JOURNAL_INDEXES = [0, 1, 2];
 const EXPECTED_TABLES = ["draft", "entries", "meta"];
 const MIGRATION_ZERO_SHA256 = "d2c715d209639b631d079128c5419f117d00d0c2571c3a2a95cbc04def0024cd";
 const STORY_23_SEED = {
@@ -189,7 +201,7 @@ function preservationRows(db: DatabaseSync) {
 }
 
 describe("Story 3.1 entries schema metadata", () => {
-	test("3.1-UNIT-002 [P0] entries exposes all 15 columns with exact SQL names and metadata", () => {
+	test("3.1-UNIT-002 [P0] entries exposes all 19 columns with exact SQL names and metadata", () => {
 		const entries = entriesTable();
 		const actual = ACCESSORS.map((key) => entries[key]?.name);
 		assert.deepEqual(actual, EXPECTED_COLUMNS);
@@ -270,7 +282,12 @@ describe("Story 3.1 generated artifact and runtime-chain parity", () => {
 			const createdTables = [...generatedSql(entry.tag).matchAll(/CREATE TABLE `([^`]+)`/g)].map(
 				(match) => match[1],
 			);
-			assert.ok(createdTables.length > 0, `${entry.tag} must create at least one table`);
+			if (entry.idx === 2) {
+				const additions = [
+					...generatedSql(entry.tag).matchAll(/ALTER TABLE .entries. ADD .([a-z_]+). text CHECK /g),
+				].map((match) => match[1]);
+				assert.deepEqual(additions, EXPECTED_COLUMNS.slice(15));
+			} else assert.ok(createdTables.length > 0, `${entry.tag} must create at least one table`);
 			for (const table of createdTables) assert.ok(table && table in snapshot.tables);
 			return { entry, snapshot, createdTables };
 		});
@@ -298,7 +315,14 @@ describe("Story 3.1 generated artifact and runtime-chain parity", () => {
 			const snapshotAdditions = Object.keys(snapshot.tables)
 				.filter((table) => !previousTables.has(table))
 				.sort();
-			assert.ok(snapshotAdditions.length > 0, `${entry.tag} snapshot must add at least one table`);
+			if (index === 2) {
+				assert.deepEqual(snapshotAdditions, []);
+				assert.deepEqual(Object.keys(snapshot.tables.entries?.columns ?? {}), EXPECTED_COLUMNS);
+			} else
+				assert.ok(
+					snapshotAdditions.length > 0,
+					`${entry.tag} snapshot must add at least one table`,
+				);
 			assert.deepEqual(
 				[...createdTables].sort(),
 				snapshotAdditions,
@@ -356,7 +380,7 @@ describe("Story 3.1 generated artifact and runtime-chain parity", () => {
 });
 
 describe("Story 3.1 executable migration replay", () => {
-	test("3.1-INT-007 [P0] real fresh replay creates draft, meta, and the exact 15-column entries shape", () => {
+	test("3.1-INT-007 [P0] real fresh replay creates draft, meta, and the exact 19-column entries shape", () => {
 		const journal = journalEntries();
 		const generated = withDatabase((db) => {
 			applyGenerated(db, journal);
@@ -448,7 +472,7 @@ describe("Story 3.1 executable migration replay", () => {
 				value: STORY_23_SEED.meta.value,
 				value_bytes: Buffer.from(STORY_23_SEED.meta.value).toString("hex").toUpperCase(),
 			});
-			db.exec(executableSql(generatedSql(journal[1]?.tag ?? "")));
+			for (const step of journal.slice(1)) db.exec(executableSql(generatedSql(step.tag)));
 			assert.deepEqual(preservationRows(db), before);
 			assert.deepEqual(
 				tableInfo(db, "entries").map(({ name }) => name),

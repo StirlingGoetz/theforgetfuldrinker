@@ -145,7 +145,7 @@ const SECTION_LABEL_COUNT_47 = 10;
 const CONSUMED_SECTION_LABELS_47 = [
 	strings.logDistilleryLabel,
 	strings.logExpressionInputLabel,
-	strings.entryDetailTastedLabel,
+	strings.journalHeading,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
 	strings.entryDetailDetailsLabel,
@@ -251,6 +251,8 @@ const UNREADABLE_47 = [
 // rich fixture's consumed data/vocabulary facts), or a flavor-lexicon label —
 // anything else is invented copy (the no-helper-text guard's census half).
 const RICH_DATA_FACTS_47 = new Set<string>([
+	"2",
+	strings.journalIntensityCount.replace("{count}", "3"),
 	// verdict vocabulary + locked NFR-8 icons (domain/page precedent)
 	...VERDICTS,
 	"👎",
@@ -491,7 +493,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		const order = orderedTexts47();
 		const dateIndex = order.indexOf(LOGGED_VISIBLE_47);
 		const originIndex = order.indexOf("Islay");
-		const flavorsIndex = order.indexOf(strings.entryDetailTastedLabel);
+		const flavorsIndex = order.indexOf(strings.journalHeading);
 		expect(dateIndex).toBeGreaterThan(originIndex);
 		expect(flavorsIndex).toBeGreaterThan(dateIndex);
 	});
@@ -606,6 +608,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.setParams({ id: FIXT_ID_47 });
 		const first = render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-intensity"));
 		// RED gate.
 		expect(screen.queryByLabelText("Rum")).not.toBeNull();
 		expect(sliderValues47()).toEqual([0.25, 0.75, 0]);
@@ -619,6 +622,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		mockRead47.mockResolvedValue(SPARSE_47);
 		render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-intensity"));
 		expect(sliderValues47()).toEqual([null, null, null]);
 		await user().press(screen.getByLabelText("Rum"));
 		expect(sliderValues47()).toEqual([null, null, null]);
@@ -640,6 +644,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 			__control.setParams({ id: FIXT_ID_47 });
 			const view = render(<EntryEdit47 />);
 			await flushRead47();
+			await user().press(screen.getByTestId("journal-browse-palate"));
 			// RED gate.
 			expect(screen.queryByText(RETIRED_STUB_BODY_47)).toBeNull();
 			const flavors = flavorPicker47()!.props;
@@ -736,6 +741,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 			__control.setParams({ id: FIXT_ID_47 });
 			const view = render(<EntryEdit47 />);
 			await flushRead47();
+			await user().press(screen.getByTestId("journal-browse-palate"));
 			const signatures = [
 				[strings.flavorCaskExBourbon, "Vanilla, Honey, Caramel"],
 				[strings.flavorCaskSherry, "Dried Fruit, Walnut, Raisin"],
@@ -835,6 +841,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-browse-palate"));
 		expect(screen.queryByTestId("edit-flow-retired-flavors")).toBeNull();
 		const customTile = screen.getByTestId("flavor-tile-Butterscotch sauce");
 		expect(customTile).toHaveAccessibilityState({ selected: true });
@@ -913,6 +920,7 @@ describe("Story 4.7 edit entry: full editability & type re-key (unit-level RED s
 		__control.setParams({ id: FIXT_ID_47 });
 		render(<EntryEdit47 />);
 		await flushRead47();
+		await user().press(screen.getByTestId("journal-browse-palate"));
 		// RED half (control census): the form fields exist and are editable —
 		// notes multiline with NO placeholder; price single-line with the
 		// consumed "Price paid" label. Re-pinned 2026-10-31 (cask-complete

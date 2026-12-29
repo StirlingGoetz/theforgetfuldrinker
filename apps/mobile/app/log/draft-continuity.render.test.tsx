@@ -229,6 +229,7 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 		expect(screen.getByLabelText(origin.label)).toHaveAccessibilityState({ selected: true });
 		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
 		expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("Fixture Cask");
+		await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 		expect(sliderValues()).toEqual([0.5, null, null]);
 		expect(announce).not.toHaveBeenCalled();
 		expect(screen.queryByTestId("loading-spinner")).toBeNull();
@@ -262,7 +263,7 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 	});
 
 	// 2026-11-01 sanctioned re-pin: values-only restore (deriveRestoredExpansion sheds its flavorsExpanded half) — the always-open grid needs no expansion state.
-	test("3.8-C01 [P0] expanded-family type and non-starter flavor restore selected in the always-open grid", async () => {
+	test("3.8-C01 [P0] expanded-family type and non-starter flavor restore selected in the note finder", async () => {
 		const announce = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => {});
@@ -281,6 +282,7 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 		expect(screen.getByLabelText(copy.logTypeAmericanSingleMalt)).toHaveAccessibilityState({
 			selected: true,
 		});
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		expect(screen.getByLabelText(nonStarter.label)).toHaveAccessibilityState({ selected: true });
 		expect(announce).not.toHaveBeenCalled();
 	});
@@ -341,6 +343,7 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 			render(<LogNew />);
 			await user.press(screen.getByLabelText(copy.logTypeScotch));
 			await user.press(screen.getByLabelText(origin.label));
+			await user.press(screen.getByTestId("journal-intensity"));
 			tapSliderAxis(0, 100);
 			tapSliderAxis(0, 100);
 			jest.advanceTimersByTime(DRAFT_DEBOUNCE_WINDOW_MS - 1);

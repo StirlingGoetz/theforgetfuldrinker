@@ -15,7 +15,7 @@ import {
 	run12MatrixCausalWitness,
 } from "./r1-run11-fixtures.test-helper.ts";
 import { createIndependentSpaceAudit, hash } from "./r1-run11-observation.test-helper.ts";
-import { createR1Sqlite } from "./r1-sqlite.test-helper.ts";
+import { createR1Sqlite, journalBytes } from "./r1-sqlite.test-helper.ts";
 import { validateSnapshotFile } from "./restore-decisions.ts";
 import { readRecordOwnedSnapshotMeta } from "./serializer.ts";
 
@@ -168,7 +168,7 @@ describe("R1 run11 independent A/B retention via actual interrupted writer", () 
 			assert.equal(enqueues, 1);
 			assert.equal(result.status, "committed", JSON.stringify(result));
 			assert.equal(auto.enqueueFailureCount(), 0);
-			assert.equal(t.f.saf.snapshot().find((d) => d.name === R1_F)?.bytes, R11_EXPECTED.Q);
+			assert.equal(t.f.saf.snapshot().find((d) => d.name === R1_F)?.bytes, journalBytes("C"));
 			t.assertBoth(expected, "actual automatic Q");
 			t.assertEveryPrefix();
 			spy.mockRestore();

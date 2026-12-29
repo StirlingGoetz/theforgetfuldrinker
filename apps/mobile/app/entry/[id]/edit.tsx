@@ -36,8 +36,10 @@ import { createEditUpdateRuntime, type EditUpdateRuntime } from "../../../src/da
 import { flavorOptions } from "../../../src/data/flavor-options.ts";
 import { getOriginOptionsForType, originIdFromLabel } from "../../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../../src/data/runtime-access.ts";
+import { type JournalNotes, readJournal } from "../../../src/journal.ts";
 import { createAnnouncementSerializer } from "../../../src/log/announcement-serializer.ts";
-import { composeCaskLensAnnouncement, FlavorPicker } from "../../../src/log/flavor-picker.tsx";
+import { composeCaskLensAnnouncement } from "../../../src/log/flavor-picker.tsx";
+import { Disclosure, Journal, useJournalScroll } from "../../../src/log/journal.tsx";
 import {
 	createAutoSnapshotEnqueuer,
 	createPersistedReferenceFilePort,
@@ -299,6 +301,7 @@ function isReadableStoredRow(data: Record<string, unknown>): boolean {
 function buildStoredRow(data: Record<string, unknown>): EditStoredRow {
 	const rawFlavorTags = data.flavor_tags;
 	return {
+		journal: readJournal(data),
 		type: typeof data.type === "string" ? data.type : "",
 		distillery: decideTextValue(data.distillery),
 		expression: decideTextValue(data.expression),
@@ -330,6 +333,7 @@ function parseStoredFlavorTags(value: unknown): unknown {
 }
 
 interface EditFormState {
+	journal: JournalNotes;
 	verdict: Verdict;
 	nameValue: string;
 	nameTouched: boolean;
@@ -352,6 +356,7 @@ function buildEditFormState(data: Record<string, unknown>): EditFormState {
 	const logged = composeLoggedLabels(data.logged_at) ?? { visible: "", spoken: "" };
 	const storedOrigin = decideTextValue(data.origin);
 	return {
+		journal: readJournal(data),
 		verdict: data.verdict as Verdict,
 		nameValue: composeNamePreFill(data),
 		nameTouched: false,
@@ -398,6 +403,7 @@ function formDiffersFromLoaded(current: EditFormState, loaded: EditFormState): b
 		current.expressionValue !== loaded.expressionValue ||
 		current.type !== loaded.type ||
 		current.originSelection.join("\u0000") !== loaded.originSelection.join("\u0000") ||
+		JSON.stringify(current.journal) !== JSON.stringify(loaded.journal) ||
 		current.flavorSelection.join("\u0000") !== loaded.flavorSelection.join("\u0000") ||
 		current.sliderSweetDry !== loaded.sliderSweetDry ||
 		current.sliderLightFull !== loaded.sliderLightFull ||
@@ -418,6 +424,7 @@ export default function EntryEditScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const [firstReadLanded, setFirstReadLanded] = useState(false);
 	const [readFailed, setReadFailed] = useState(false);
+	const journalScroll = useJournalScroll();
 	const [form, setForm] = useState<EditFormState | null>(null);
 	const [typesExpanded, setTypesExpanded] = useState(false);
 	// Story 4.8 — S10's failure arm: the save's error surface is page-local;
@@ -654,6 +661,8 @@ export default function EntryEditScreen() {
 			form === null ? [] : listRetiredFlavorIds(form.flavorSelection, ACTIVE_FLAVOR_OPTION_IDS),
 		[form],
 	);
+	const intensityCount =
+		form === null ? 0 : SLIDER_AXES.filter(({ key }) => form[key] !== null).length;
 	const retiredFlavorsNote =
 		retiredFlavorIds.length > 0
 			? strings.entryEditRetiredFlavorsNote.replace("{tags}", () => retiredFlavorIds.join(", "))
@@ -759,6 +768,7 @@ export default function EntryEditScreen() {
 				distillery: form.distilleryValue,
 				expression: form.expressionValue,
 				flavorTags: [...form.flavorSelection],
+				journal: form.journal,
 				sliders: {
 					sweetDry: form.sliderSweetDry,
 					lightFull: form.sliderLightFull,
@@ -934,6 +944,10 @@ export default function EntryEditScreen() {
 			    so a flavor-tile tap with the flavor search keyboard open lands
 			    immediately — never swallowed by the RN default dismissal. */}
 			<ScrollView
+				ref={journalScroll.scroll}
+				onLayout={journalScroll.onLayout}
+				onScroll={journalScroll.onScroll}
+				scrollEventThrottle={16}
 				testID="edit-flow-scroll"
 				className="flex-1"
 				contentContainerStyle={styles.content}
@@ -1015,13 +1029,20 @@ export default function EntryEditScreen() {
 				<Text accessible accessibilityLabel={form.loggedSpoken} style={styles.loggedDate}>
 					{form.loggedVisible}
 				</Text>
-				{/* 2.3 §7 — What I tasted: the always-open visual flavor picker
-				    (cask-complete flavors, 2026-10-31) — closed-lexicon multi-select
-				    tiles with the shared cask lens + search. Held unknown/retired
-				    ids ride verbatim: never tiles, never choices. */}
-				<View style={styles.section}>
-					<SectionLabel label={strings.entryDetailTastedLabel} />
-					<FlavorPicker
+				{/* Each stage owns its selections. Unknown IDs survive unrelated edits. */}
+				<View onLayout={journalScroll.notesLayout} style={styles.section}>
+					<SectionLabel label={strings.journalHeading} />
+					<Journal
+						reveal={journalScroll.reveal}
+						journal={form.journal}
+						onJournalChange={(key, journal) => {
+							touchedKeysRef.current = new Set(touchedKeysRef.current).add(key);
+							setForm((previous) =>
+								previous
+									? { ...previous, journal: { ...previous.journal, [key]: journal[key] } }
+									: previous,
+							);
+						}}
 						testID="edit-flow-flavor-picker"
 						selectedValues={form.flavorSelection}
 						onSelectionChange={onFlavorSelectionChange}
@@ -1038,22 +1059,32 @@ export default function EntryEditScreen() {
 				</View>
 				{/* 2.3 §8 — How intense: three edit-mode rows; hollow unset, zero
 				    is a value; a type re-key never touches intensity. */}
-				<View style={styles.section}>
-					<SectionLabel label={strings.entryDetailIntensityLabel} />
-					{SLIDER_AXES.map(({ key, left, right }) => (
-						<BipolarSlider
-							key={key}
-							mode="edit"
-							value={form[key]}
-							leftLabel={left}
-							rightLabel={right}
-							accessibilityLabel={strings.logIntensityAxis
-								.replace("{left}", left)
-								.replace("{right}", right)}
-							getValueText={(value) => sliderValueText(value, left, right)}
-							onValueChange={(value) => onSliderValueChange(key, value)}
-						/>
-					))}
+				<View onLayout={journalScroll.intensityLayout} style={styles.section}>
+					<Disclosure
+						reveal={journalScroll.revealIntensity}
+						id="journal-intensity"
+						title={strings.entryDetailIntensityLabel}
+						summary={
+							intensityCount
+								? strings.journalIntensityCount.replace("{count}", String(intensityCount))
+								: ""
+						}
+					>
+						{SLIDER_AXES.map(({ key, left, right }) => (
+							<BipolarSlider
+								key={key}
+								mode="edit"
+								value={form[key]}
+								leftLabel={left}
+								rightLabel={right}
+								accessibilityLabel={strings.logIntensityAxis
+									.replace("{left}", left)
+									.replace("{right}", right)}
+								getValueText={(value) => sliderValueText(value, left, right)}
+								onValueChange={(value) => onSliderValueChange(key, value)}
+							/>
+						))}
+					</Disclosure>
 				</View>
 				{/* 2.3 §9 — My notes: multiline, line breaks preserved, NO placeholder. */}
 				<View style={styles.section}>

@@ -58,6 +58,7 @@ import {
 	originIdFromLabel,
 } from "../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
+import { EMPTY_JOURNAL, JOURNAL_COLUMNS, type JournalNotes } from "../../src/journal.ts";
 import { createAnnouncementSerializer } from "../../src/log/announcement-serializer.ts";
 import { DistilleryPicker } from "../../src/log/distillery-picker.tsx";
 import {
@@ -65,8 +66,9 @@ import {
 	ExpressionInput,
 	narrowExpressionSuggestions,
 } from "../../src/log/expression-autocomplete.tsx";
-import { composeCaskLensAnnouncement, FlavorPicker } from "../../src/log/flavor-picker.tsx";
+import { composeCaskLensAnnouncement } from "../../src/log/flavor-picker.tsx";
 import { createIntensityState, projectIntensity } from "../../src/log/intensity-state.ts";
+import { Disclosure, Journal, useJournalScroll } from "../../src/log/journal.tsx";
 import {
 	createTypeAnnouncementHandoff,
 	type TypeAnnouncementActivation,
@@ -140,9 +142,15 @@ let nextOpenerFocusRequestId = 0;
 export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenProps = {}) {
 	const [selectedType, setSelectedType] = useState<string | null>(null);
 	const [selectedOrigin, setSelectedOrigin] = useState<string[]>([]);
+	const journalScroll = useJournalScroll();
+	const [journal, setJournal] = useState<JournalNotes>(EMPTY_JOURNAL);
 	const [selectedFlavors, setSelectedFlavors] = useState<string[]>([]);
 	const [intensity, setIntensity] = useState(createIntensityState);
 	const intensityFields = projectIntensity(intensity);
+	const answered = Object.values(intensity).filter((value) => value !== null).length;
+	const intensitySummary = answered
+		? strings.journalIntensityCount.replace("{count}", String(answered))
+		: "";
 	const [distilleryFilterKey, setDistilleryFilterKey] = useState<string | null>(null);
 	const [typesExpanded, setTypesExpanded] = useState(false);
 	// Story 3.2 picker state (supersedes the renderless seam as the picker contract;
@@ -446,6 +454,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		type: selectedType,
 		origin: selectedOrigin[0] ?? null,
 		flavors: selectedFlavors,
+		journal,
 		intensity,
 		distillery: distilleryValue,
 		expression: expressionText,
@@ -532,10 +541,16 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				if (!touched.has("type") && !touched.has("origin")) {
 					setSelectedOrigin(parsed.origin === null ? [] : [parsed.origin]);
 				}
+				const restored = parsed.journal;
+				if (restored) {
+					setJournal((current) => {
+						const merged = { ...current };
+						for (const key of JOURNAL_COLUMNS)
+							if (!touched.has(key)) Object.assign(merged, { [key]: restored[key] });
+						return merged;
+					});
+				}
 				if (!touched.has("flavors")) {
-					// The always-open visual picker renders every active tag at
-					// once — the restored selection lands verbatim with no
-					// expansion derivation (the flavorsExpanded half is retired).
 					setSelectedFlavors([...parsed.flavors]);
 				}
 				if (!touched.has("intensity")) {
@@ -732,6 +747,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			distillery: distilleryValue === "" ? null : distilleryValue,
 			expression: expression === "" ? null : expression,
 			flavorTags: [...selectedFlavors],
+			journal,
 			sliders: {
 				sweetDry: intensityFields.sliderSweetDry,
 				lightFull: intensityFields.sliderLightFull,
@@ -957,6 +973,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				    paint over the bar, so a verdict tap landed on a sheet row). */}
 				<View style={styles.body}>
 					<ScrollView
+						ref={journalScroll.scroll}
+						onLayout={journalScroll.onLayout}
+						onScroll={journalScroll.onScroll}
+						scrollEventThrottle={16}
 						testID="log-flow-scroll"
 						importantForAccessibility={backgroundAccessibility}
 						style={styles.scroll}
@@ -1038,14 +1058,19 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 							/>
 						</View>
 
-						<View testID="log-flow-flavors" style={styles.section}>
-							<SectionLabel label={strings.logFlavorsLabel} />
-							{/* Cask-complete flavors (2026-10-31): the always-open visual
-						picker — search field, cask lens strip, seven glyph-headed
-						family groups of 2-col tiles. The starter-only view and its
-						"(+ more)" expander are retired; the `log-flow-flavor-chips`
-						testID rides the picker root so the frozen census sites hold. */}
-							<FlavorPicker
+						<View
+							onLayout={journalScroll.notesLayout}
+							testID="log-flow-flavors"
+							style={styles.section}
+						>
+							<SectionLabel label={strings.journalHeading} />
+							<Journal
+								reveal={journalScroll.reveal}
+								journal={journal}
+								onJournalChange={(key, next) => {
+									markTouched(key);
+									setJournal((previous) => ({ ...previous, [key]: next[key] }));
+								}}
 								testID="log-flow-flavor-chips"
 								selectedValues={selectedFlavors}
 								onSelectionChange={(nextValues) => {
@@ -1055,65 +1080,75 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 								onCaskLensChange={handleCaskLensChange}
 							/>
 						</View>
-						<View testID="log-flow-intensity" style={styles.intensitySection}>
-							<SectionLabel label={strings.logIntensityLabel} />
-							{(
-								[
+						<View
+							onLayout={journalScroll.intensityLayout}
+							testID="log-flow-intensity"
+							style={styles.intensitySection}
+						>
+							<Disclosure
+								reveal={journalScroll.revealIntensity}
+								id="journal-intensity"
+								title={strings.logIntensityLabel}
+								summary={intensitySummary}
+							>
+								{(
 									[
-										"sweetDry",
-										"sliderSweetDry",
-										"sweet-dry",
-										strings.logIntensitySweet,
-										strings.logIntensityDry,
-									],
-									[
-										"lightFull",
-										"sliderLightFull",
-										"light-full",
-										strings.logIntensityLight,
-										strings.logIntensityFull,
-									],
-									[
-										"smoothPunchy",
-										"sliderSmoothPunchy",
-										"smooth-punchy",
-										strings.logIntensitySmooth,
-										strings.logIntensityPunchy,
-									],
-								] as const
-							).map(([axis, field, id, left, right]) => (
-								<BipolarSlider
-									key={axis}
-									mode="capture"
-									value={intensityFields[field]}
-									leftLabel={left}
-									rightLabel={right}
-									accessibilityLabel={strings.logIntensityAxis
-										.replace("{left}", left)
-										.replace("{right}", right)}
-									getValueText={(value) =>
-										value === null
-											? strings.logIntensityUnanswered
-											: value === 0
-												? left
-												: value === 1
-													? right
-													: value === 0.5
-														? strings.logIntensityMidway
-																.replace("{left}", left)
-																.replace("{right}", right)
-														: strings.logIntensityCloser.replace(
-																"{pole}",
-																value < 0.5 ? left : right,
-															)
-									}
-									onValueChange={(value) => {
-										markTouched("intensity");
-										setIntensity((previous) => ({ ...previous, [axis]: value }));
-									}}
-									testID={`log-flow-slider-${id}`}
-								/>
-							))}
+										[
+											"sweetDry",
+											"sliderSweetDry",
+											"sweet-dry",
+											strings.logIntensitySweet,
+											strings.logIntensityDry,
+										],
+										[
+											"lightFull",
+											"sliderLightFull",
+											"light-full",
+											strings.logIntensityLight,
+											strings.logIntensityFull,
+										],
+										[
+											"smoothPunchy",
+											"sliderSmoothPunchy",
+											"smooth-punchy",
+											strings.logIntensitySmooth,
+											strings.logIntensityPunchy,
+										],
+									] as const
+								).map(([axis, field, id, left, right]) => (
+									<BipolarSlider
+										key={axis}
+										mode="capture"
+										value={intensityFields[field]}
+										leftLabel={left}
+										rightLabel={right}
+										accessibilityLabel={strings.logIntensityAxis
+											.replace("{left}", left)
+											.replace("{right}", right)}
+										getValueText={(value) =>
+											value === null
+												? strings.logIntensityUnanswered
+												: value === 0
+													? left
+													: value === 1
+														? right
+														: value === 0.5
+															? strings.logIntensityMidway
+																	.replace("{left}", left)
+																	.replace("{right}", right)
+															: strings.logIntensityCloser.replace(
+																	"{pole}",
+																	value < 0.5 ? left : right,
+																)
+										}
+										onValueChange={(value) => {
+											markTouched("intensity");
+											setIntensity((previous) => ({ ...previous, [axis]: value }));
+										}}
+										testID={`log-flow-slider-${id}`}
+									/>
+								))}
+							</Disclosure>
 						</View>
 					</ScrollView>
 
@@ -1224,13 +1259,12 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	content: {
-		padding: spacing["space-lg"],
-		gap: spacing["space-xl"],
-	},
-	intensitySection: { gap: spacing["space-md"] },
-	section: {
+		paddingHorizontal: spacing["space-md"],
+		paddingVertical: spacing["space-sm"],
 		gap: spacing["space-sm"],
 	},
+	intensitySection: { gap: spacing["space-md"] },
+	section: { gap: 0 },
 	field: {
 		justifyContent: "center",
 		paddingHorizontal: spacing["space-sm"],

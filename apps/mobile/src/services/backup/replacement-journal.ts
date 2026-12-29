@@ -1,3 +1,4 @@
+import { JOURNAL_COLUMNS, validJournal } from "../../journal.ts";
 import { isWellFormedFolderReference } from "./ports.ts";
 import {
 	type ContentIdentity,
@@ -7,7 +8,11 @@ import {
 	type ReplacementReceipt,
 	replacementNames,
 } from "./replacement-types.ts";
-import { RECORD_OWNED_SNAPSHOT_META_KEYS, SNAPSHOT_FORMAT_ID } from "./serializer.ts";
+import {
+	JOURNAL_VERSION,
+	RECORD_OWNED_SNAPSHOT_META_KEYS,
+	supportedSnapshot,
+} from "./serializer.ts";
 
 const object = (v: unknown): v is Record<string, unknown> =>
 	typeof v === "object" && v !== null && !Array.isArray(v);
@@ -151,8 +156,7 @@ export function isCompleteSnapshot(text: string): boolean {
 		if (
 			!object(v) ||
 			Object.keys(v).join(",") !== "format,version,exportedAt,entryCount,entries,meta" ||
-			v.format !== SNAPSHOT_FORMAT_ID ||
-			v.version !== 1 ||
+			!supportedSnapshot(v.format, v.version) ||
 			typeof v.exportedAt !== "string" ||
 			!Number.isFinite(Date.parse(v.exportedAt)) ||
 			!Array.isArray(v.entries) ||
@@ -176,11 +180,13 @@ export function isCompleteSnapshot(text: string): boolean {
 			"verdict",
 			"logged_at",
 			"activity_at",
+			...(v.version === JOURNAL_VERSION ? JOURNAL_COLUMNS : []),
 		];
 		for (const entry of v.entries) {
 			if (
 				!object(entry) ||
 				!keys(entry, fields) ||
+				(v.version === JOURNAL_VERSION && !validJournal(entry)) ||
 				typeof entry.id !== "string" ||
 				!entry.id ||
 				ids.has(entry.id) ||

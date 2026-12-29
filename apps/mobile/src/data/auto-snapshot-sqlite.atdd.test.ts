@@ -779,8 +779,8 @@ describe("Story 7.2 automatic snapshot over real migrated SQLite (7.2-I01)", () 
 				["format", "version", "exportedAt", "entryCount", "entries", "meta"],
 				"Story 7.2 RED: the locked envelope with fixed key order",
 			);
-			assert.equal(payload.format, "forgetfuldrinker-backup");
-			assert.equal(payload.version, 1);
+			assert.equal(payload.format, "forgetfuldrinker-backup-v2");
+			assert.equal(payload.version, 2);
 			assert.equal(payload.entryCount, 3, "full-not-delta: the real row count");
 			const authoritative = h.db
 				.prepare(

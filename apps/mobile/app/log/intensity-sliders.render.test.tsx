@@ -42,8 +42,10 @@ afterEach(() => {
 });
 
 describe("Story 3.6 capture intensity sliders", () => {
-	test("3.6-C01 [P0] fresh unset axes follow Flavors in the sole vertical scroll without a Spirit Type", () => {
+	test("3.6-C01 [P0] fresh unset axes follow Flavors in the sole vertical scroll without a Spirit Type", async () => {
 		render(<LogNew />);
+		expect(screen.queryByRole("adjustable")).toBeNull();
+		await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 		expect(screen.queryByText("How intense?")).not.toBeNull();
 		const scroll = screen.getByTestId("log-flow-scroll");
 		// Re-pinned 2026-10-31 (cask-complete flavors): the visual flavor
@@ -76,8 +78,10 @@ describe("Story 3.6 capture intensity sliders", () => {
 	});
 
 	for (const axis of [0, 1, 2]) {
-		test(`3.6-C10 [P0] axis ${axis} alone becomes an answered midpoint then zero`, () => {
+		test(`3.6-C10 [P0] axis ${axis} alone becomes an answered midpoint then zero`, async () => {
 			render(<LogNew />);
+			expect(screen.queryByRole("adjustable")).toBeNull();
+			await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 			expect(screen.queryByText("How intense?")).not.toBeNull();
 			tap(axis, 100);
 			const expected: (number | null)[] = [null, null, null];
@@ -90,8 +94,10 @@ describe("Story 3.6 capture intensity sliders", () => {
 		});
 	}
 
-	test("3.6-C17 [P1] every caller maps null, midpoint, endpoints and sides to plain language", () => {
+	test("3.6-C17 [P1] every caller maps null, midpoint, endpoints and sides to plain language", async () => {
 		render(<LogNew />);
+		expect(screen.queryByRole("adjustable")).toBeNull();
+		await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 		expect(screen.queryByText("How intense?")).not.toBeNull();
 		for (const node of controls()) {
 			const { leftLabel: left, rightLabel: right, getValueText } = node.props;
@@ -109,6 +115,8 @@ describe("Story 3.6 capture intensity sliders", () => {
 	test("3.6-C20/C21 [P0] mixed axes survive Spirit Type switch and deselect", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
+		expect(screen.queryByRole("adjustable")).toBeNull();
+		await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 		expect(screen.queryByText("How intense?")).not.toBeNull();
 		tap(0, 100);
 		tap(2, 0);
@@ -129,13 +137,15 @@ describe("Story 3.6 capture intensity sliders", () => {
 	test("3.6-C23/C25 [P1] flavor toggling preserves mixed axes and stays local", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
+		expect(screen.queryByRole("adjustable")).toBeNull();
+		await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 		expect(screen.queryByText("How intense?")).not.toBeNull();
 		const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(() => {
 			throw new Error("Unexpected network call");
 		});
 		tap(0, 100);
 		tap(2, 0);
-		await user.press(screen.getByRole("button", { name: "Honey" }));
+		await user.press(screen.getByRole("button", { name: "Palate, Honey" }));
 		expect(values()).toEqual([0.5, null, 0]);
 		expect(fetchSpy).not.toHaveBeenCalled();
 		expect(__control.calls).toEqual([]);
@@ -144,6 +154,8 @@ describe("Story 3.6 capture intensity sliders", () => {
 	test("3.6-C20/C22/C24 [P0/P1] populated dependent resets and identity preserve mixed intensity", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
+		expect(screen.queryByRole("adjustable")).toBeNull();
+		await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 		tap(0, 100);
 		tap(2, 0);
 		await user.press(screen.getByRole("button", { name: "Scotch" }));
@@ -185,14 +197,16 @@ describe("Story 3.6 capture intensity sliders", () => {
 			const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockClear();
 			__control.focus("root");
 			render(<LogNew />);
+			expect(screen.queryByRole("adjustable")).toBeNull();
+			await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 			await act(async () => {});
 			// Story 3.8: the mount seam reads are the two censuses plus exactly ONE
 			// draft read (AD-14: one read); slider adjustment adds no reads.
-			expect(queryRows).toHaveBeenCalledTimes(3);
+			expect(queryRows).toHaveBeenCalledTimes(4);
 			const timer = jest.spyOn(globalThis, "setTimeout");
 			for (let axis = 0; axis < 3; axis++) tap(axis, 46);
 			expect(values()).toEqual([0.23, 0.23, 0.23]);
-			expect(queryRows).toHaveBeenCalledTimes(3);
+			expect(queryRows).toHaveBeenCalledTimes(4);
 			expect(fetchSpy).not.toHaveBeenCalled();
 			expect(xhrSpy).not.toHaveBeenCalled();
 			expect(socketSpy).not.toHaveBeenCalled();
@@ -213,8 +227,10 @@ describe("Story 3.6 capture intensity sliders", () => {
 		[1, "Light", "Full"],
 		[2, "Smooth", "Punchy"],
 	] as const) {
-		test(`3.6-C15/C17 [P1] axis ${axis} sequential actions retain exact poles and midpoint wording`, () => {
+		test(`3.6-C15/C17 [P1] axis ${axis} sequential actions retain exact poles and midpoint wording`, async () => {
 			render(<LogNew />);
+			expect(screen.queryByRole("adjustable")).toBeNull();
+			await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 			tap(axis, 200);
 			const control = () => screen.getByRole("adjustable", { name: `${left} to ${right}` });
 			expect(control()).toHaveAccessibilityValue({ text: right });

@@ -23,6 +23,8 @@ import { type EntryRow, readEntryRow } from "../../src/data/entry-read.ts";
 import { flavorOptions } from "../../src/data/flavor-options.ts";
 import { getOriginDisplayLabel } from "../../src/data/origin-options.ts";
 import { createStoreQuery, getStoreRuntime } from "../../src/data/runtime-access.ts";
+import { readJournal } from "../../src/journal.ts";
+import { finishLabels } from "../../src/log/journal.tsx";
 import { decideExitAction } from "../../src/navigation/exit-destination.ts";
 import {
 	createAutoSnapshotEnqueuer,
@@ -362,6 +364,9 @@ export default function EntryDetailScreen() {
 	}, [performDelete]);
 
 	// Fresh projection per read commit — the body can never outlive its row.
+	const journal = readJournal(row?.data ?? {});
+	const nose = (journal.nose_flavor_tags ?? []).map((tag) => FLAVOR_LABEL_BY_ID.get(tag) ?? tag);
+	const finish = finishLabels(journal);
 	const display = useMemo(
 		() => (row === null ? null : projectEntryDetail(row, DETAIL_PROJECTION_OPTIONS)),
 		[row],
@@ -485,27 +490,32 @@ export default function EntryDetailScreen() {
 						{display.loggedLabel}
 					</Text>
 				</View>
-				{/* 3 · What I tasted: one grouped non-interactive read list. */}
-				{display.flavors.length > 0 ? (
-					<View style={styles.section}>
-						<SectionLabel
-							label={strings.entryDetailTastedLabel}
-							testID="entry-detail-flavors-label"
-						/>
-						<ChipGroup
-							mode="read"
-							testID="entry-detail-flavor-chips"
-							accessibilityLabel={strings.entryDetailTastedLabel}
-							options={display.flavors.map((label, index) => ({
-								id: `entry-detail-flavor-${index}`,
-								label,
-							}))}
-							selectedValues={display.flavors.map(
-								(_label, index) => `entry-detail-flavor-${index}`,
-							)}
-						/>
-					</View>
-				) : null}
+				{[
+					{ id: "nose", title: strings.journalNose, labels: nose },
+					{ id: "flavor", title: strings.tabPalateLabel, labels: display.flavors },
+					{ id: "finish", title: strings.journalFinish, labels: finish },
+				].map(({ id, title, labels }) =>
+					labels.length ? (
+						<View key={id} style={styles.section}>
+							<SectionLabel
+								label={title}
+								testID={
+									id === "flavor" ? "entry-detail-flavors-label" : "entry-detail-" + id + "-label"
+								}
+							/>
+							<ChipGroup
+								mode="read"
+								testID={"entry-detail-" + id + "-chips"}
+								accessibilityLabel={title}
+								options={labels.map((label, index) => ({
+									id: "entry-detail-" + id + "-" + index,
+									label,
+								}))}
+								selectedValues={labels.map((_label, index) => "entry-detail-" + id + "-" + index)}
+							/>
+						</View>
+					) : null,
+				)}
 				{/* 4 · How intense: one read-mode row per PRESENT value. */}
 				{display.intensity.length > 0 ? (
 					<View style={styles.section}>

@@ -11,6 +11,7 @@
 //   0000_melodic_songbird → chain id 1: draft + meta per the spine ER.
 //   0001_left_jasper_sitwell → chain id 2: entries per Story 3.1.
 
+//   0002_journal → chain id 3: optional observations, no historical backfill.
 import type { MigrationStep } from "../migrator-bookkeeping.ts";
 
 export const MIGRATION_CHAIN: readonly MigrationStep[] = [
@@ -49,5 +50,9 @@ export const MIGRATION_CHAIN: readonly MigrationStep[] = [
 			'\tCONSTRAINT "entries_flavor_tags_json_array_check" CHECK(json_valid("entries"."flavor_tags") and json_type("entries"."flavor_tags") = \'array\'),\n' +
 			"\tCONSTRAINT \"entries_verdict_check\" CHECK(\"entries\".\"verdict\" in ('Disliked', 'Fine', 'Liked', 'Loved'))\n" +
 			");",
+	},
+	{
+		id: 3,
+		sql: "ALTER TABLE `entries` ADD `nose_flavor_tags` text CHECK (nose_flavor_tags IS NULL OR (json_valid(nose_flavor_tags) AND json_type(nose_flavor_tags) = 'array'));\nALTER TABLE `entries` ADD `finish_flavor_tags` text CHECK (finish_flavor_tags IS NULL OR (json_valid(finish_flavor_tags) AND json_type(finish_flavor_tags) = 'array'));\nALTER TABLE `entries` ADD `finish_afterfeel` text CHECK (finish_afterfeel IS NULL OR (json_valid(finish_afterfeel) AND json_type(finish_afterfeel) = 'array'));\nALTER TABLE `entries` ADD `finish_persistence` text CHECK (finish_persistence IS NULL OR (finish_persistence IN ('short','medium','long')));",
 	},
 ];

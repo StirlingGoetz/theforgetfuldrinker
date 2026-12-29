@@ -143,7 +143,7 @@ const SECTION_LABEL_COUNT_47 = 10;
 const CONSUMED_SECTION_LABELS_47 = [
 	strings.logDistilleryLabel,
 	strings.logExpressionInputLabel,
-	strings.entryDetailTastedLabel,
+	strings.journalHeading,
 	strings.entryDetailIntensityLabel,
 	strings.entryDetailNotesLabel,
 	strings.entryDetailDetailsLabel,
@@ -605,6 +605,33 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		mockRead47.mockImplementation(async () => null);
 	});
 
+	test("Journal edit changes the touched stage only and preserves historical Palate bytes", async () => {
+		const harness = seedStoreRuntime48();
+		mockRead47.mockResolvedValue({
+			...RICH_47,
+			data: {
+				...RICH_47.data,
+				nose_flavor_tags: '["flavor-vanilla"]',
+				finish_afterfeel: '["oily"]',
+				finish_persistence: "long",
+			},
+		});
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		expect(screen.getByTestId("journal-nose")).toHaveTextContent(/Vanilla/);
+		expect(screen.getByTestId("journal-finish")).toHaveTextContent(/Oily, Long/);
+		await user().press(screen.getByTestId("journal-finish"));
+		await user().press(screen.getByTestId("journal-long"));
+		await user().press(screen.getByLabelText(SAVE_ORACLE_48));
+		await flushRead47();
+		const writes = harness.statements.filter(({ sql }) => sql.startsWith('UPDATE "entries"'));
+		expect(writes).toHaveLength(1);
+		expect(writes[0]?.sql).toBe(
+			'UPDATE "entries" SET "finish_persistence" = ?, "activity_at" = ? WHERE "id" = ?',
+		);
+		expect(writes[0]?.params[0]).toBeNull();
+	});
 	// R5 (C01) — the Save bar: single, full-width, never disabled, merged
 	// element, Save last. RED: no bar exists.
 	test("4.8-C01 [P1] the pinned Save bar: exactly ONE full-width action below the one scroll container labeled 'Save' (scaffold oracle), NEVER disabled, ONE merged accessibility element, last in SR order — RED: no bar exists", async () => {
