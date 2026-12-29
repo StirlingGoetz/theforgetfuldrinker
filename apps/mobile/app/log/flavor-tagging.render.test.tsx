@@ -38,7 +38,7 @@ jest.setTimeout(15000);
 
 // Sanctioned re-pin (cask-complete flavors + visual flavor finder, 2026-10-31):
 // the starter-only view and its "(+ more)" expander are RETIRED — capture
-// renders the always-open visual picker (search field, cask lens strip, seven
+// renders the full visual picker (search field, cask lens strip, seven
 // glyph-headed family groups of 2-col tiles). Every arm's intent below is
 // preserved: the closed-lexicon inventory, cross-family toggling, the amber
 // commitment treatment, platform tap targets, type-re-key independence, and
@@ -91,7 +91,7 @@ const visibleTiles = () =>
 				typeof button.props.testID === "string" && button.props.testID.startsWith("flavor-tile-"),
 		);
 
-/** The always-open inventory: every expected tile exactly once in
+/** The full inventory: every expected tile exactly once in
  * family-grouped artifact order, six cask cards (Sherry second — 2026-11-06),
  * exactly ONE search TextInput (a filter — never a flavor-entry control),
  * zero expanders. */
@@ -104,7 +104,7 @@ function expectOpenInventory(expected: typeof active) {
 	);
 	expect(caskButtons()).toHaveLength(6);
 	// Count every interactive control, not just labels matching the oracle.
-	const buttons = within(section()).getAllByRole("button");
+	const buttons = within(screen.getByTestId("log-flow-flavor-chips")).getAllByRole("button");
 	expect(buttons).toHaveLength(expected.length + 6);
 	// The expander is RETIRED: the tombstoned cells never render.
 	expect(
@@ -125,11 +125,12 @@ afterEach(async () => {
 	__control.reset();
 });
 
-describe("Story 3.5 closed-lexicon flavor acceptance (always-open visual picker)", () => {
-	test("3.5-C01 [P1] fresh form renders every active tag in the always-open seven-family grid after Origin and accepts a tap without type", async () => {
+describe("Story 3.5 closed-lexicon flavor acceptance (full visual picker)", () => {
+	test("3.5-C01 [P1] fresh form renders every active tag in the full seven-family grid after Origin and accepts a tap without type", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
-		expect(screen.queryByText("What do you taste?")).not.toBeNull();
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
+		expect(screen.queryByText("Tasting notes")).not.toBeNull();
 		const scroll = screen.getByTestId("log-flow-scroll");
 		expect(within(scroll).getByTestId("log-flow-flavors")).toBe(section());
 		const sections = within(scroll)
@@ -156,9 +157,10 @@ describe("Story 3.5 closed-lexicon flavor acceptance (always-open visual picker)
 		expect(selected()).toEqual(expectedIds(["Smoke"]));
 	});
 
-	test("3.5-C02 [P1] the always-open grid needs no expansion: seven ordered families with each active tag once, zero modal/loading chrome, zero navigation", async () => {
+	test("3.5-C02 [P1] the full grid opens in one tap: seven ordered families with each active tag once, zero modal/loading chrome, zero navigation", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		expectOpenInventory(active);
 		expect(selected()).toEqual([]);
 		// The page's sole VERTICAL scroll is unchanged; the picker's cask strip
@@ -178,6 +180,7 @@ describe("Story 3.5 closed-lexicon flavor acceptance (always-open visual picker)
 	test("3.5-C03 [P0] populated cross-family toggles remove only their own ID", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		await user.press(tile("Smoke"));
 		await user.press(tile("Honey"));
 		expect(selected()).toEqual(expectedIds(["Smoke", "Honey"]));
@@ -196,6 +199,7 @@ describe("Story 3.5 closed-lexicon flavor acceptance (always-open visual picker)
 	test("3.5-C08 [P0] the complete real selection path emits only active artifact IDs — the search field filters but never creates a selection", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		expect(screen.queryByTestId("log-flow-flavors")).not.toBeNull();
 		expectOpenInventory(active);
 		const accumulated: string[] = [];
@@ -220,6 +224,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 	test("3.5-C05 amber, checkmark and selected state toggle together on the real tile", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		const id = starters.find((tag) => tag.label === "Smoke")?.id;
 		expect(tile("Smoke")).toHaveStyle({ backgroundColor: colors.bgSurface });
 		expect(screen.queryByTestId(`flavor-tile-checkmark-${id}`)).toBeNull();
@@ -238,9 +243,10 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		{ platform: "android", target: 48 },
 	] as const)(
 		"3.5-C06 %s tile and cask-card tap targets, label scaling (expander retired)",
-		({ platform, target }) => {
+		async ({ platform, target }) => {
 			jest.replaceProperty(Platform, "OS", platform);
 			render(<LogNew />);
+			await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 			// Every tile meets the platform floor on BOTH axes (NFR-12); the
 			// retired expander's target pin transfers to the tiles + cask cards.
 			for (const node of visibleTiles()) {
@@ -266,6 +272,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 	test("3.5-C07 flavors survive type selection/re-key/deselection and all established capture field changes", async () => {
 		const user = userEvent.setup();
 		render(<LogNew />);
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		await user.press(tile("Smoke"));
 		await user.press(tile("Lavender"));
 		const expected = expectedIds(["Smoke", "Lavender"]);
@@ -310,6 +317,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 			announce.mockClear();
 			const user = userEvent.setup();
 			const first = render(<LogNew />);
+			await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 			await user.press(tile("Smoke"));
 			// Lens activation: the grid swaps to exactly the Rum signature tiles.
 			await user.press(screen.getByRole("button", { name: copy.flavorCaskRum }));
@@ -345,6 +353,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 			first.unmount();
 			announce.mockClear();
 			render(<LogNew />);
+			await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 			const portMessage = copy.flavorCaskLensAnnouncementTemplate
 				.replace("{cask}", () => copy.flavorCaskPort)
 				.replace("{flavors}", () => "Chocolate, Berries, Plums");
@@ -402,6 +411,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		announce.mockClear();
 		try {
 			const view = render(<LogNew />);
+			await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 			const signatures = [
 				[copy.flavorCaskExBourbon, "Vanilla, Honey, Caramel"],
 				[copy.flavorCaskSherry, "Dried Fruit, Walnut, Raisin"],
@@ -464,6 +474,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		announce.mockClear();
 		const user = userEvent.setup();
 		render(<LogNew />);
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		const search = within(section()).getByTestId("flavor-search-field");
 		expect(search.props.accessibilityLabel).toBe(copy.flavorSearchFieldLabel);
 		expect(search.props.placeholder).toBe(copy.flavorSearchPlaceholder);
@@ -500,8 +511,9 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 	// carry `keyboardShouldPersistTaps="handled"` so the pressed control gets
 	// the tap immediately (the picker's own cask strip already rode this seam,
 	// and the distillery-sheet device fix set the precedent).
-	test("3.5-C11 [P1] the sole vertical page scroll carries keyboardShouldPersistTaps=handled — a tile tap with the search keyboard open lands (2026-11-01 party finding)", () => {
+	test("3.5-C11 [P1] the sole vertical page scroll carries keyboardShouldPersistTaps=handled — a tile tap with the search keyboard open lands (2026-11-01 party finding)", async () => {
 		render(<LogNew />);
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		const verticalScrolls = (
 			screen.UNSAFE_getAllByType(ScrollView) as unknown as Array<{
 				props: { horizontal?: boolean; keyboardShouldPersistTaps?: unknown };
@@ -537,6 +549,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 				});
 			const user = userEvent.setup();
 			render(<LogNew />);
+			await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 			await user.press(tile("Smoke"));
 			await user.press(tile("Rye"));
 			await user.press(screen.getByRole("button", { name: "Irish" }));
@@ -570,6 +583,7 @@ describe("Story 3.5 commitment, independence and offline boundaries", () => {
 		announce.mockClear();
 		const user = userEvent.setup();
 		render(<LogNew />);
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		const search = within(section()).getByTestId("flavor-search-field");
 		await user.type(search, "  iced   barley sugar ");
 		// No corpus label contains the query — the zero-match line pairs with

@@ -1,0 +1,241 @@
+{
+	"version": "6",
+	"dialect": "sqlite",
+	"id": "86dd0d9c-56a4-4801-8301-a867607dca30",
+	"prevId": "7d4a4368-88d2-4b0e-988d-e06466f0eac9",
+	"tables": {
+		"draft": {
+			"name": "draft",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "integer",
+					"primaryKey": true,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"draft_entry": {
+					"name": "draft_entry",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"checkConstraints": {}
+		},
+		"entries": {
+			"name": "entries",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "text",
+					"primaryKey": true,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"type": {
+					"name": "type",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"distillery": {
+					"name": "distillery",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"expression": {
+					"name": "expression",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"name_override": {
+					"name": "name_override",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"origin": {
+					"name": "origin",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"flavor_tags": {
+					"name": "flavor_tags",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"slider_sweet_dry": {
+					"name": "slider_sweet_dry",
+					"type": "real",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"slider_light_full": {
+					"name": "slider_light_full",
+					"type": "real",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"slider_smooth_punchy": {
+					"name": "slider_smooth_punchy",
+					"type": "real",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"verdict": {
+					"name": "verdict",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"notes": {
+					"name": "notes",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"price_paid": {
+					"name": "price_paid",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"logged_at": {
+					"name": "logged_at",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"activity_at": {
+					"name": "activity_at",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"nose_flavor_tags": {
+					"name": "nose_flavor_tags",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"finish_flavor_tags": {
+					"name": "finish_flavor_tags",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"finish_afterfeel": {
+					"name": "finish_afterfeel",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"finish_persistence": {
+					"name": "finish_persistence",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"checkConstraints": {
+				"entries_flavor_tags_json_array_check": {
+					"name": "entries_flavor_tags_json_array_check",
+					"value": "json_valid(\"entries\".\"flavor_tags\") and json_type(\"entries\".\"flavor_tags\") = 'array'"
+				},
+				"entries_verdict_check": {
+					"name": "entries_verdict_check",
+					"value": "\"entries\".\"verdict\" in ('Disliked', 'Fine', 'Liked', 'Loved')"
+				},
+				"entries_nose_flavor_tags_check": {
+					"name": "entries_nose_flavor_tags_check",
+					"value": "\"entries\".\"nose_flavor_tags\" IS NULL OR (json_valid(\"entries\".\"nose_flavor_tags\") AND json_type(\"entries\".\"nose_flavor_tags\") = 'array')"
+				},
+				"entries_finish_flavor_tags_check": {
+					"name": "entries_finish_flavor_tags_check",
+					"value": "\"entries\".\"finish_flavor_tags\" IS NULL OR (json_valid(\"entries\".\"finish_flavor_tags\") AND json_type(\"entries\".\"finish_flavor_tags\") = 'array')"
+				},
+				"entries_finish_afterfeel_check": {
+					"name": "entries_finish_afterfeel_check",
+					"value": "\"entries\".\"finish_afterfeel\" IS NULL OR (json_valid(\"entries\".\"finish_afterfeel\") AND json_type(\"entries\".\"finish_afterfeel\") = 'array')"
+				},
+				"entries_finish_persistence_check": {
+					"name": "entries_finish_persistence_check",
+					"value": "\"entries\".\"finish_persistence\" IS NULL OR (\"entries\".\"finish_persistence\" IN ('short','medium','long'))"
+				}
+			}
+		},
+		"meta": {
+			"name": "meta",
+			"columns": {
+				"key": {
+					"name": "key",
+					"type": "text",
+					"primaryKey": true,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"value": {
+					"name": "value",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"checkConstraints": {}
+		}
+	},
+	"views": {},
+	"enums": {},
+	"_meta": {
+		"schemas": {},
+		"tables": {},
+		"columns": {}
+	},
+	"internal": {
+		"indexes": {}
+	}
+}

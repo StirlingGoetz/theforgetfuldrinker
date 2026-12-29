@@ -73,6 +73,11 @@ function queryRowsOver(db: DatabaseSync) {
 type SeedRow = Partial<Record<string, unknown>> & { id: string };
 
 const BASE_ROW_VALUES: Record<string, unknown> = {
+	nose_flavor_tags: null,
+	finish_flavor_tags: null,
+	finish_afterfeel: null,
+	finish_persistence: null,
+
 	type: "scotch",
 	distillery: "Ardbeg",
 	expression: "Uigeadail",

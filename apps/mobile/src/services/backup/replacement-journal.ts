@@ -1,3 +1,4 @@
+import { JOURNAL_COLUMNS, validJournal } from "../../journal.ts";
 import { isWellFormedFolderReference } from "./ports.ts";
 import {
 	type ContentIdentity,
@@ -7,7 +8,11 @@ import {
 	type ReplacementReceipt,
 	replacementNames,
 } from "./replacement-types.ts";
-import { RECORD_OWNED_SNAPSHOT_META_KEYS, SNAPSHOT_FORMAT_ID } from "./serializer.ts";
+import {
+	JOURNAL_VERSION,
+	RECORD_OWNED_SNAPSHOT_META_KEYS,
+	supportedSnapshot,
+} from "./serializer.ts";
 
 const object = (v: unknown): v is Record<string, unknown> =>
 	typeof v === "object" && v !== null && !Array.isArray(v);
@@ -20,14 +25,7 @@ export const validOperation = (v: unknown): v is string =>
 const content = (v: Record<string, unknown>) =>
 	Number.isSafeInteger(v.byteLength) && (v.byteLength as number) >= 0 && hex(v.sha256);
 
-export function utf8Length(text: string): number {
-	let bytes = 0;
-	for (const character of text) {
-		const point = character.codePointAt(0) ?? 0;
-		bytes += point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
-	}
-	return bytes;
-}
+export { utf8Length } from "./snapshot-size.ts";
 
 /** Reject decoder replacement/normalization: complete readback includes the actual UTF-8 bytes. */
 export function isExactUtf8(text: string, actual: Uint8Array): boolean {
@@ -151,8 +149,7 @@ export function isCompleteSnapshot(text: string): boolean {
 		if (
 			!object(v) ||
 			Object.keys(v).join(",") !== "format,version,exportedAt,entryCount,entries,meta" ||
-			v.format !== SNAPSHOT_FORMAT_ID ||
-			v.version !== 1 ||
+			!supportedSnapshot(v.format, v.version) ||
 			typeof v.exportedAt !== "string" ||
 			!Number.isFinite(Date.parse(v.exportedAt)) ||
 			!Array.isArray(v.entries) ||
@@ -176,11 +173,13 @@ export function isCompleteSnapshot(text: string): boolean {
 			"verdict",
 			"logged_at",
 			"activity_at",
+			...(v.version === JOURNAL_VERSION ? JOURNAL_COLUMNS : []),
 		];
 		for (const entry of v.entries) {
 			if (
 				!object(entry) ||
 				!keys(entry, fields) ||
+				(v.version === JOURNAL_VERSION && !validJournal(entry)) ||
 				typeof entry.id !== "string" ||
 				!entry.id ||
 				ids.has(entry.id) ||

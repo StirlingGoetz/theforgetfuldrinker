@@ -5,7 +5,7 @@ import { createBackupSnapshotReader } from "../../data/backup-read.ts";
 import { createMetaStore } from "../../data/meta.ts";
 import { MIGRATION_CHAIN } from "../../data/migrations/chain.ts";
 import { createWriteQueue } from "../../data/writer.ts";
-import { R1_REFERENCE, R1_TIMES, r1Deferred, r1Entries } from "./r1-atdd-fixtures.ts";
+import { R1_REFERENCE, R1_TIMES, r1Bytes, r1Deferred, r1Entries } from "./r1-atdd-fixtures.ts";
 import { readRecordOwnedSnapshotMeta, serializeSnapshot } from "./serializer.ts";
 import { getSnapshotWriterRuntime, setSnapshotWriterRuntime } from "./writer-runtime.ts";
 
@@ -191,4 +191,22 @@ export function createR1Sqlite() {
 		},
 		writer: getSnapshotWriterRuntime(),
 	};
+}
+
+// Keep the approved legacy fixture intact. Settings now writes all 19
+// columns, including explicit absence for each original synthetic record.
+export function journalBytes(generation: "A" | "B" | "C") {
+	const legacy = JSON.parse(r1Bytes(generation));
+	return JSON.stringify({
+		...legacy,
+		format: "forgetfuldrinker-backup-v2",
+		version: 2,
+		entries: legacy.entries.map((entry: Record<string, unknown>) => ({
+			...entry,
+			nose_flavor_tags: null,
+			finish_flavor_tags: null,
+			finish_afterfeel: null,
+			finish_persistence: null,
+		})),
+	});
 }

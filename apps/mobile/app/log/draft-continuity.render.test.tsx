@@ -98,6 +98,7 @@ function seedRuntime(options: SeedOptions = {}): {
 	releaseDraftRead: ((rows: readonly unknown[]) => void) | null;
 } {
 	const statements: StatementRecord[] = [];
+	let draftRow = options.draftRow;
 	let releaseDraftRead: ((rows: readonly unknown[]) => void) | null = null;
 	let gatedRead: Promise<readonly unknown[]> | null = null;
 	if (options.deferDraftRead) {
@@ -109,21 +110,18 @@ function seedRuntime(options: SeedOptions = {}): {
 		getAllAsync: async (sql: string): Promise<readonly unknown[]> => {
 			if (/FROM "draft"/i.test(sql)) {
 				if (gatedRead) return gatedRead;
-				return options.draftRow
-					? [
-							{
-								id: 1,
-								draft_entry: options.draftRow.draft_entry,
-								updated_at: options.draftRow.updated_at ?? null,
-							},
-						]
+				return draftRow
+					? [{ id: 1, draft_entry: draftRow.draft_entry, updated_at: draftRow.updated_at ?? null }]
 					: [];
 			}
 			return [];
 		},
 		runAsync: async (sql: string, params: unknown): Promise<unknown> => {
 			if (options.rejectWrites) throw new Error("Story 3.8 harness: draft write rejection");
-			statements.push({ sql, params: [...(params as unknown[])] });
+			const values = [...(params as unknown[])];
+			statements.push({ sql, params: values });
+			if (sql.startsWith('INSERT INTO "draft"')) draftRow = { draft_entry: String(values[1]) };
+			if (sql.startsWith('DELETE FROM "draft"')) draftRow = undefined;
 			return {};
 		},
 	};
@@ -201,6 +199,107 @@ afterEach(async () => {
 	__control.reset();
 });
 
+describe("Journal draft safety", () => {
+	test("J1 [P0] when both writes fail the form stays editable and retries once storage returns", async () => {
+		jest.useFakeTimers();
+		try {
+			const options = { rejectWrites: true };
+			const { statements } = seedRuntime(options);
+			const store = runtimeAccess.getStoreRuntime();
+			if (!store) throw new Error("Missing store");
+			const user = userEvent.setup();
+			render(<LogNew />);
+			await user.press(screen.getByTestId("journal-finish"));
+			await user.press(screen.getByTestId("journal-short"));
+			await user.press(screen.getByLabelText("Save entry as Liked"));
+			await store.writeQueue.enqueue(async () => {});
+			expect(store.draft.writeErrorCount()).toBe(1);
+			expect(statements).toHaveLength(0);
+			expect(screen.getByTestId("journal-short")).toHaveAccessibilityState({ selected: true });
+			await user.press(screen.getByTestId("journal-long"));
+			options.rejectWrites = false;
+			await user.press(screen.getByRole("button", { name: copy.logEntryWriteRetryAction }));
+			await store.writeQueue.enqueue(async () => {});
+			const entries = statements.filter((s) => s.sql.startsWith('INSERT INTO "entries"'));
+			expect(entries).toHaveLength(1);
+			expect(entries[0]?.params.at(-1)).toBe("long");
+			expect(statements.filter((s) => s.sql === "COMMIT")).toHaveLength(1);
+			expect(screen.queryByTestId("log-flow-write-failure")).toBeNull();
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("J2 [P0] clearing the last choice during a delayed read replaces the stored length", async () => {
+		const { statements, releaseDraftRead } = seedRuntime({ deferDraftRead: true });
+		const view = render(<LogNew />);
+		const user = userEvent.setup();
+		await user.press(screen.getByTestId("journal-finish"));
+		await user.press(screen.getByTestId("journal-short"));
+		await user.press(screen.getByTestId("journal-short"));
+		await act(async () =>
+			releaseDraftRead?.([
+				{ id: 1, draft_entry: '{"journal":{"finish_persistence":"long"}}', updated_at: null },
+			]),
+		);
+		expect(screen.getByTestId("journal-long")).toHaveAccessibilityState({ selected: false });
+		view.unmount();
+		await runtimeAccess.getStoreRuntime()?.writeQueue.enqueue(async () => {});
+		expect(statements).toHaveLength(1);
+		expect(statements[0]?.params[1]).toBe("{}");
+	});
+
+	test("J2 [P0] a delayed failed insert recovers pending choices after the form unmounts", async () => {
+		jest.useFakeTimers();
+		let releaseInsert: (() => void) | undefined;
+		try {
+			const { statements } = seedRuntime();
+			const store = runtimeAccess.getStoreRuntime();
+			if (!store) throw new Error("Missing store");
+			const gate = new Promise<void>((resolve) => {
+				releaseInsert = resolve;
+			});
+			const run = store.database.runAsync.bind(store.database);
+			const spy = jest
+				.spyOn(store.database, "runAsync")
+				.mockImplementationOnce((sql, params) => run(sql, params))
+				.mockImplementationOnce(async () => {
+					await gate;
+					throw new Error("injected failure");
+				});
+			const view = render(<LogNew />);
+			const user = userEvent.setup();
+			await user.press(screen.getByTestId("journal-palate-flavor-oak"));
+			await user.press(screen.getByLabelText("Save entry as Fine"));
+			const insert = spy.mock.calls[1]?.[0];
+			const lockedChoice = screen.queryByTestId("journal-palate-flavor-oak");
+			const exit = screen.queryByLabelText(copy.logDiscardEntryActionLabel);
+			view.unmount();
+			// Reopening before the failed insert settles cannot invalidate recovery
+			// or read stale data ahead of the pending draft upsert.
+			const reads = jest.spyOn(store.database, "getAllAsync");
+			render(<LogNew />);
+			await act(async () => {});
+			const earlyReads = reads.mock.calls.filter(([sql]) => /FROM "draft"/i.test(sql));
+			await act(async () => releaseInsert?.());
+			expect(insert).toMatch(/^INSERT INTO "entries"/);
+			expect(lockedChoice).toBeNull();
+			expect(exit).toBeTruthy();
+			expect(earlyReads).toHaveLength(0);
+			await store.writeQueue.enqueue(async () => {});
+			expect(statements.at(-1)?.sql).toMatch(/^INSERT INTO "draft"/);
+			expect(statements.at(-1)?.params[1]).toBe('{"flavors":["flavor-oak"]}');
+			expect(reads.mock.calls.filter(([sql]) => /FROM "draft"/i.test(sql))).toHaveLength(1);
+			expect(screen.getByTestId("journal-palate-flavor-oak")).toHaveAccessibilityState({
+				selected: true,
+			});
+		} finally {
+			releaseInsert?.();
+			jest.useRealTimers();
+		}
+	});
+});
+
 describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 	test("3.8-C01 [P0] seeded draft restores verbatim with zero announcements", async () => {
 		const announce = jest
@@ -229,6 +328,7 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 		expect(screen.getByLabelText(origin.label)).toHaveAccessibilityState({ selected: true });
 		expect(screen.getByTestId("log-flow-distillery-field")).toHaveTextContent("Ardbeg");
 		expect(screen.getByTestId("log-flow-expression-input").props.value).toBe("Fixture Cask");
+		await userEvent.setup().press(screen.getByTestId("journal-intensity"));
 		expect(sliderValues()).toEqual([0.5, null, null]);
 		expect(announce).not.toHaveBeenCalled();
 		expect(screen.queryByTestId("loading-spinner")).toBeNull();
@@ -262,7 +362,7 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 	});
 
 	// 2026-11-01 sanctioned re-pin: values-only restore (deriveRestoredExpansion sheds its flavorsExpanded half) — the always-open grid needs no expansion state.
-	test("3.8-C01 [P0] expanded-family type and non-starter flavor restore selected in the always-open grid", async () => {
+	test("3.8-C01 [P0] expanded-family type and non-starter flavor restore selected in the note finder", async () => {
 		const announce = jest
 			.spyOn(AccessibilityInfo, "announceForAccessibility")
 			.mockImplementation(() => {});
@@ -281,6 +381,7 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 		expect(screen.getByLabelText(copy.logTypeAmericanSingleMalt)).toHaveAccessibilityState({
 			selected: true,
 		});
+		await userEvent.setup().press(screen.getByTestId("journal-browse-palate"));
 		expect(screen.getByLabelText(nonStarter.label)).toHaveAccessibilityState({ selected: true });
 		expect(announce).not.toHaveBeenCalled();
 	});
@@ -341,6 +442,7 @@ describe("Story 3.8 draft continuity & discard (C01–C07)", () => {
 			render(<LogNew />);
 			await user.press(screen.getByLabelText(copy.logTypeScotch));
 			await user.press(screen.getByLabelText(origin.label));
+			await user.press(screen.getByTestId("journal-intensity"));
 			tapSliderAxis(0, 100);
 			tapSliderAxis(0, 100);
 			jest.advanceTimersByTime(DRAFT_DEBOUNCE_WINDOW_MS - 1);

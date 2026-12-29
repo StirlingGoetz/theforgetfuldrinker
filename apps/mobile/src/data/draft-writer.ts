@@ -31,9 +31,10 @@ export interface DraftWriteScheduler {
 	 * empties the singleton row, so NO payload is persisted anymore — a later
 	 * draft session's first payload must schedule even when it byte-equals a
 	 * pre-discard payload. Suppression of later schedule/flush calls is the
-	 * runtime seam's job (connection.ts).
+	 * runtime seam's job (connection.ts). Return only the undelivered payload
+	 * so a failed save can restore it without rewriting a delivered draft.
 	 */
-	discard(): void;
+	discard(): string | null;
 }
 
 export function createDraftWriteScheduler({
@@ -79,7 +80,8 @@ export function createDraftWriteScheduler({
 			}
 			deliverNow();
 		},
-		discard(): void {
+		discard(): string | null {
+			const interrupted = pendingPayload;
 			if (timerId !== null) {
 				clearTimer(timerId);
 				timerId = null;
@@ -88,6 +90,7 @@ export function createDraftWriteScheduler({
 			// The delete empties the row: nothing is "already persisted" anymore, so
 			// the delivered-payload no-op tracking must reset with it.
 			deliveredPayload = null;
+			return interrupted;
 		},
 	};
 }

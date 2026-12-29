@@ -154,7 +154,16 @@ await describe("R2 real migrated SQLite admission", { concurrency: false }, () =
 		// R3: acknowledged COMMIT and matching count use the verified result tag.
 		assert.equal(result.outcome, "committed-verified", "R2-T25-EXPLICIT-CONFIRM");
 		assert.equal(
-			JSON.stringify(await h.readRows()) === JSON.stringify(rows),
+			JSON.stringify(await h.readRows()) ===
+				JSON.stringify(
+					rows.map((row) => ({
+						...row,
+						nose_flavor_tags: null,
+						finish_flavor_tags: null,
+						finish_afterfeel: null,
+						finish_persistence: null,
+					})),
+				),
 			true,
 			"R2-T25-EXACT-STORED-FACTS",
 		);

@@ -9,6 +9,7 @@
 // (story guardrail: clearing binds to the re-key EVENT, load never clears,
 // no preselection seeding); the mirrors exist so the re-key/toggle contract
 // stays provable in the plain-Node lane over the same seam the L3 suite feeds.
+import { type JournalNotes, journalColumn } from "../journal.ts";
 import { isRetiredFlavorIdShape } from "./flavor-custom.ts";
 //
 // Contracted decisions (story T3–T5/T8 + U01/U02):
@@ -119,6 +120,7 @@ export function listRetiredFlavorIds(
 
 /** The stored `entries` subset the save diffs against (stored shapes exactly). */
 export interface EditStoredRow {
+	journal?: JournalNotes;
 	type: string;
 	distillery: string | null;
 	expression: string | null;
@@ -136,6 +138,7 @@ export interface EditStoredRow {
 
 /** The composed form values the 4.7 body holds (display shapes exactly). */
 export interface EditSaveFormValues {
+	journal?: JournalNotes;
 	verdict: string;
 	/** The name field's current text (the 4.7 pre-fill put the display name here). */
 	name: string;
@@ -172,6 +175,11 @@ export const FORM_FIELD_COLUMNS: Readonly<Record<string, string>> = {
 	distillery: "distillery",
 	expression: "expression",
 	flavorTags: "flavor_tags",
+	nose_flavor_tags: "nose_flavor_tags",
+	finish_flavor_tags: "finish_flavor_tags",
+	finish_afterfeel: "finish_afterfeel",
+	finish_persistence: "finish_persistence",
+
 	"sliders.sweetDry": "slider_sweet_dry",
 	"sliders.lightFull": "slider_light_full",
 	"sliders.smoothPunchy": "slider_smooth_punchy",
@@ -234,6 +242,11 @@ function projectedFormValue(column: string, form: EditSaveFormValues): unknown {
 			return normalizedIdentityFact(form.distillery);
 		case "expression":
 			return normalizedIdentityFact(form.expression);
+		case "nose_flavor_tags":
+		case "finish_flavor_tags":
+		case "finish_afterfeel":
+		case "finish_persistence":
+			return journalColumn(form.journal, column);
 		case "flavor_tags":
 			return JSON.stringify([...form.flavorTags]);
 		case "slider_sweet_dry":
@@ -282,6 +295,11 @@ function storedValueEquals(column: string, value: unknown, stored: EditStoredRow
 			return value === stored.expression;
 		case "name_override":
 			return value === stored.name_override;
+		case "nose_flavor_tags":
+		case "finish_flavor_tags":
+		case "finish_afterfeel":
+		case "finish_persistence":
+			return value === journalColumn(stored.journal, column);
 		case "flavor_tags":
 			return typeof value === "string" && value === stored.flavor_tags;
 		case "slider_sweet_dry":
