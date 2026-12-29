@@ -183,9 +183,10 @@ export interface DraftRuntime {
 	 * then suppress further scheduling and boundary flushes for the saving session
 	 * (same session-scoped semantics as discardDraft: beginDraftSession re-arms at
 	 * the next mount). The draft DELETE itself belongs to the save transaction,
-	 * NEVER this call.
+	 * NEVER this call. The returned recovery callback belongs only to this
+	 * attempt. Discard and a newer session invalidate it.
 	 */
-	suppressForSave(): void;
+	suppressForSave(): (() => void) | undefined;
 	/** Register (or clear, via null) the consumer's write-failure observer. */
 	setWriteErrorObserver(observer: ((error: unknown) => void) | null): void;
 	/** Total observed write rejections (silence is detectable, never vacuous). */
@@ -292,6 +293,7 @@ export function createDraftRuntime({
 	let observer: ((error: unknown) => void) | null = null;
 	let writeErrors = 0;
 	let discarded = false;
+	let saving: symbol | null = null;
 	const reportWriteFailure = (error: unknown): void => {
 		writeErrors += 1;
 		try {
@@ -323,6 +325,7 @@ export function createDraftRuntime({
 			scheduler.flush();
 		},
 		discardDraft() {
+			saving = null;
 			// The explicit Discard ALWAYS delivers its singleton delete, even when
 			// a save attempt armed the session suppression first (the save's own
 			// DELETE belongs to a transaction that this Discard cancels/supersedes
@@ -335,6 +338,7 @@ export function createDraftRuntime({
 			runStatement(buildDraftDeleteStatement());
 		},
 		beginDraftSession() {
+			saving = null;
 			// Session-scoped suppression (CR-3.8-01 remediation): the flag holds
 			// only until the next draft session begins — persistence works for
 			// every session after a Discard within one boot.
@@ -345,7 +349,20 @@ export function createDraftRuntime({
 			// transaction's own DELETE clears the row; nothing may deliver after it.
 			if (discarded) return;
 			discarded = true;
-			scheduler.discard();
+			const attempt = Symbol();
+			saving = attempt;
+			const interrupted = scheduler.discard();
+			return () => {
+				if (saving !== attempt) return;
+				saving = null;
+				discarded = false;
+				// The transaction rolled back. Restore only work it cancelled,
+				// even if the capture screen has already unmounted.
+				if (interrupted !== null) {
+					scheduler.schedule(interrupted);
+					scheduler.flush();
+				}
+			};
 		},
 		setWriteErrorObserver(next) {
 			observer = next;

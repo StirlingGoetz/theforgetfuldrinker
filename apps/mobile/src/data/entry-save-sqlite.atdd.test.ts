@@ -158,6 +158,78 @@ function assertIdentityOnly(row: Record<string, unknown>): void {
 	assert.equal(row.logged_at, row.activity_at, "both timestamps are set together at save");
 }
 
+describe("Journal save recovery on SQLite", () => {
+	test("J2 [P0] rollback recovers the newest pending notes once and a successful retry clears them", async (t) => {
+		const db = openMigratedDb();
+		t.after(() => db.close());
+		const h = runtimeOver(db);
+		const journal = {
+			nose_flavor_tags: ["flavor-vanilla"],
+			finish_flavor_tags: null,
+			finish_afterfeel: ["oily"],
+			finish_persistence: "long",
+		} as const;
+		const payload = JSON.stringify({ journal });
+		h.draft.scheduleWrite('{"journal":{"finish_persistence":"short"}}');
+		h.draft.flushWrite();
+		await h.drain();
+		h.draft.scheduleWrite(payload);
+		h.failNextEntryInsert();
+		await assert.rejects(h.save.saveEntry({ ...saveInput(), journal }), /entry write failure/);
+		await h.drain();
+		assert.equal(h.entryRows().length, 0);
+		assert.equal(h.draftRow()?.draft_entry, payload);
+		const changes = () => db.prepare("SELECT total_changes() AS count").get()?.count;
+		const afterRecovery = changes();
+		assert.ok(Number(afterRecovery) >= 2);
+		h.failNextEntryInsert();
+		await assert.rejects(h.save.retryEntry(), /entry write failure/);
+		await h.drain();
+		assert.equal(changes(), afterRecovery);
+		await h.save.retryEntry();
+		h.fireTimer();
+		await h.drain();
+		assert.equal(h.draftRow(), undefined);
+		assert.equal(h.entryRows().length, 1);
+		assert.equal(
+			db.prepare("SELECT finish_persistence FROM entries").get()?.finish_persistence,
+			"long",
+		);
+	});
+
+	test("J2 [P0] explicit discard invalidates rollback recovery", async (t) => {
+		const db = openMigratedDb();
+		t.after(() => db.close());
+		const h = runtimeOver(db);
+		h.draft.scheduleWrite('{"journal":{"finish_afterfeel":["oily"]}}');
+		h.failNextEntryInsert();
+		const pending = h.save.saveEntry(saveInput());
+		h.draft.discardDraft();
+		await assert.rejects(pending, /entry write failure/);
+		h.fireTimer();
+		await h.drain();
+		assert.equal(h.draftRow(), undefined);
+		assert.equal(h.entryRows().length, 0);
+	});
+
+	test("J2 [P0] a stale failed save cannot overwrite the next draft session", async (t) => {
+		const db = openMigratedDb();
+		t.after(() => db.close());
+		const h = runtimeOver(db);
+		h.draft.scheduleWrite('{"journal":{"finish_persistence":"short"}}');
+		h.failNextEntryInsert();
+		const pending = h.save.saveEntry(saveInput());
+		h.draft.beginDraftSession();
+		const newer = '{"journal":{"finish_persistence":"long"}}';
+		h.draft.scheduleWrite(newer);
+		h.draft.flushWrite();
+		await assert.rejects(pending, /entry write failure/);
+		await h.drain();
+		assert.equal(h.draftRow()?.draft_entry, newer);
+		assert.equal(h.entryRows().length, 0);
+	});
+});
+
 describe("Story 3.9 atomic save on real migrated SQLite (I01–I04)", () => {
 	test("3.9-I01 [P0] the real queue writes exactly one identity-only entry row AND clears the draft singleton in the same transaction — RED: absent at baseline", async () => {
 		const db = openMigratedDb();

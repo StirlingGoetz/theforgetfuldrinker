@@ -248,14 +248,13 @@ export function createEntrySaveRuntime({
 		// Deliver-or-cancel precedes the transaction (FIFO: anything already
 		// queued lands ahead of it; the cancelled pending payload never lands at
 		// all) and the saving session's scheduling/flush stay suppressed.
-		draft.suppressForSave();
+		const recoverDraft = draft.suppressForSave();
 		let outcome: "committed" | "cancelled";
 		try {
 			outcome = await enqueueAtomicSave(input, options?.isCancelled);
 		} catch (error) {
-			// The session continues after a failed save: the draft row was never
-			// cleared, so re-arm persistence for the held form's edits.
-			draft.beginDraftSession();
+			// A failure can outlive the form. Never re-arm a newer session.
+			recoverDraft?.();
 			report(error);
 			held = input;
 			throw error;

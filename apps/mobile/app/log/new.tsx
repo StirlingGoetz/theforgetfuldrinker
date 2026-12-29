@@ -138,6 +138,9 @@ interface LogNewScreenProps {
 
 // Shared across capture mounts for this JS runtime/native-module lifetime.
 let nextOpenerFocusRequestId = 0;
+// A remount in the middle of a save must read after its commit or recovery.
+// The key scopes that ordering to the originating store, never another user.
+const settlingSaves = new WeakMap<DraftRuntime, Promise<void>>();
 
 export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenProps = {}) {
 	const [selectedType, setSelectedType] = useState<string | null>(null);
@@ -237,6 +240,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// button, the failure arm is the page's ONLY error surface, and
 	// prefers-reduced-motion degrades the morph to an instant swap (UX-DR4).
 	const [savedVerdict, setSavedVerdict] = useState<Verdict | null>(null);
+	const [saving, setSaving] = useState(false);
 	const [saveFailed, setSaveFailed] = useState(false);
 	const [reduceMotion, setReduceMotion] = useState(false);
 	const saveRuntimeRef = useRef<EntrySaveRuntime | null>(null);
@@ -410,6 +414,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		setExpressionActive(false);
 	};
 	const handleExpressionChange = (next: string) => {
+		if (saveBusyRef.current || savedVerdictRef.current !== null) return;
 		suggestionAnnouncementArmedRef.current = true;
 		markTouched("expression");
 		setExpressionText(next);
@@ -495,7 +500,6 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	useEffect(() => {
 		const draft = getStoreRuntime()?.draft ?? null;
 		draftRuntimeRef.current = draft;
-		draft?.beginDraftSession();
 		draft?.setWriteErrorObserver(() => undefined);
 		return () => {
 			draft?.setWriteErrorObserver(null);
@@ -518,7 +522,15 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	useEffect(() => {
 		if (draftPhase !== "reading") return;
 		let cancelled = false;
-		void readDraftRow(createStoreQuery()).then(
+		const readForSession = async () => {
+			const draft = draftRuntimeRef.current;
+			const prior = draft && settlingSaves.get(draft);
+			if (prior) await prior;
+			if (cancelled || discardRequestedRef.current) return null;
+			draft?.beginDraftSession();
+			return readDraftRow(createStoreQuery());
+		};
+		void readForSession().then(
 			(row) => {
 				if (cancelled || discardRequestedRef.current) return;
 				if (row === null) {
@@ -528,20 +540,13 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				const parsed = parseDraftPayload(row.draftEntry);
 				const touched = touchedFieldsRef.current;
 				const expansion = deriveRestoredExpansion(parsed);
-				// With no user input in the race window the merged form is
-				// byte-identical to the stored row: pre-account its payload so the
-				// schedule effect never re-writes it. Otherwise the merged state is
-				// new user content and persists through the normal schedule path.
-				// The pre-accounted payload uses the SAME normalized distillery the
-				// derived payload now carries (2026-11-04 trim fix); legacy padded
-				// rows therefore are NOT silently migrated on mount — they rewrite
-				// only after the user's next interaction.
-				if (touched.size === 0) {
-					accountedPayloadRef.current = serializeDraftPayload({
-						...parsed,
-						distillery: parsed.distillery.trim(),
-					});
-				}
+				// Compare the merged form with what was actually read. Clearing
+				// the final choice while waiting must replace a nonempty draft,
+				// even though the current payload matches the initial "{}".
+				accountedPayloadRef.current = serializeDraftPayload({
+					...parsed,
+					distillery: parsed.distillery.trim(),
+				});
 				if (!touched.has("type")) {
 					setSelectedType(parsed.type);
 					setDistilleryFilterKey(parsed.type);
@@ -808,29 +813,39 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		announcer.announce(strings.logVerdictSavedMorph);
 	};
 
-	const attemptSave = async (verdict: Verdict) => {
+	const attemptSave = async (verdict: Verdict, retry = false) => {
 		const save = saveRuntimeRef.current;
 		if (save === null || saveBusyRef.current || savedVerdictRef.current !== null) return;
 		saveBusyRef.current = true;
-		Vibration.vibrate(SAVE_TICK_MS);
+		setSaving(true);
+		Keyboard.dismiss();
+		if (!retry) Vibration.vibrate(SAVE_TICK_MS);
 		try {
-			await save.saveEntry(composeSaveInput(verdict), {
+			const runtime = getStoreRuntime();
+			const writing = save.saveEntry(composeSaveInput(verdict), {
 				isCancelled: () => discardRequestedRef.current,
 			});
+			if (runtime) {
+				// Failure requeues the interrupted draft before rejecting. Wait
+				// for that queued write only when starting a new capture.
+				const settled = writing.catch(() => runtime.writeQueue.enqueue(async () => {}));
+				settlingSaves.set(runtime.draft, settled);
+				void settled.then(() => {
+					if (settlingSaves.get(runtime.draft) === settled) settlingSaves.delete(runtime.draft);
+				});
+			}
+			await writing;
 		} catch {
-			// ERR_ENTRY_WRITE_FAILED is this page's ONLY error (NFR-9): the inline
-			// Quiet Error arm below. The entry stays held in memory; the draft is
-			// intact (the transaction rolled back); the verdict tap and the
-			// recovery action retry the held write.
 			saveBusyRef.current = false;
-			if (discardRequestedRef.current) return;
+			if (discardRequestedRef.current || saveRuntimeRef.current !== save) return;
+			setSaving(false);
 			setSaveFailed(true);
 			// The failure is SPOKEN, not only visible (remediation OB-2): one
 			// serialized announcement carrying the frozen errorEntryWriteLog copy.
 			announcer.announce(strings.errorEntryWriteLog);
 			return;
 		}
-		completeSave(verdict);
+		if (saveRuntimeRef.current === save) completeSave(verdict);
 	};
 
 	const retryHeldSave = async () => {
@@ -838,21 +853,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			setDraftPhase("reading");
 			return;
 		}
-		const save = saveRuntimeRef.current;
-		if (save === null || saveBusyRef.current || savedVerdictRef.current !== null) return;
-		const held = save.heldEntry();
-		if (held === null) return;
-		saveBusyRef.current = true;
-		try {
-			await save.retryEntry({ isCancelled: () => discardRequestedRef.current });
-		} catch {
-			saveBusyRef.current = false;
-			if (discardRequestedRef.current) return;
-			setSaveFailed(true);
-			announcer.announce(strings.errorEntryWriteLog);
-			return;
-		}
-		completeSave(held.verdict);
+		// The failure is inline, so every field remains editable. Keep the
+		// failed verdict and compose the retry from the visible selections.
+		const held = saveRuntimeRef.current?.heldEntry();
+		if (held) await attemptSave(held.verdict, true);
 	};
 
 	// A verdict can arrive before the first draft read. Wait for the merged
@@ -1012,7 +1016,12 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				    can overlay ONLY this region: the pinned verdict bar below stays
 				    tappable in every picker state (device defect: the sheet used to
 				    paint over the bar, so a verdict tap landed on a sheet row). */}
-				<View style={styles.body}>
+				<View
+					style={styles.body}
+					pointerEvents={saving ? "none" : "auto"}
+					accessibilityElementsHidden={saving}
+					importantForAccessibility={saving ? "no-hide-descendants" : "auto"}
+				>
 					<ScrollView
 						ref={journalScroll.scroll}
 						onScroll={journalScroll.onScroll}
@@ -1220,6 +1229,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 								);
 							}}
 							onOtherChange={(text) => {
+								if (saveBusyRef.current || savedVerdictRef.current !== null) return;
 								markTouched("distillery");
 								setOtherText(text);
 							}}
@@ -1233,7 +1243,7 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 			verdict bar (2026-11-28 build-23 overlap fix: it used to be an absolute
 			bottom overlay that painted over the save controls in both keyboard
 			states), so it can never collide with the bar. */}
-				{suggestionsVisible ? (
+				{suggestionsVisible && !saving ? (
 					<ExpressionAutocompleteRow
 						suggestions={expressionSuggestions}
 						onSelect={handleExpressionSuggestionSelect}
