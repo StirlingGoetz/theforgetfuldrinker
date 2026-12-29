@@ -25,14 +25,7 @@ export const validOperation = (v: unknown): v is string =>
 const content = (v: Record<string, unknown>) =>
 	Number.isSafeInteger(v.byteLength) && (v.byteLength as number) >= 0 && hex(v.sha256);
 
-export function utf8Length(text: string): number {
-	let bytes = 0;
-	for (const character of text) {
-		const point = character.codePointAt(0) ?? 0;
-		bytes += point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
-	}
-	return bytes;
-}
+export { utf8Length } from "./snapshot-size.ts";
 
 /** Reject decoder replacement/normalization: complete readback includes the actual UTF-8 bytes. */
 export function isExactUtf8(text: string, actual: Uint8Array): boolean {

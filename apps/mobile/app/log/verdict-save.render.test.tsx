@@ -117,7 +117,16 @@ interface StatementRecord {
 	params: unknown[];
 }
 
+function deferRows() {
+	let resolve!: (rows: readonly unknown[]) => void;
+	const promise = new Promise<readonly unknown[]>((done) => {
+		resolve = done;
+	});
+	return { promise, resolve };
+}
 interface SeedOptions {
+	draftRead?: Promise<readonly unknown[]>;
+	historyRead?: Promise<readonly unknown[]>;
 	draftRow?: { draft_entry: string; updated_at?: string | null };
 	failEntryInsert?: boolean;
 }
@@ -130,7 +139,9 @@ function seedRuntime(options: SeedOptions = {}): {
 	let failEntryInsert = options.failEntryInsert ?? false;
 	const database = {
 		getAllAsync: async (sql: string): Promise<readonly unknown[]> => {
+			if (sql.includes("json_each") && options.historyRead) return options.historyRead;
 			if (/FROM "draft"/i.test(sql)) {
+				if (options.draftRead) return options.draftRead;
 				return options.draftRow
 					? [
 							{
@@ -180,6 +191,102 @@ afterEach(async () => {
 });
 
 describe("Journal capture", () => {
+	test("a pending draft merges before a rapid verdict can commit or overwrite it", async () => {
+		const draft = deferRows();
+		const harness = seedRuntime({ draftRead: draft.promise });
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await user().press(screen.getByTestId("journal-palate-flavor-oak"));
+		await user().press(screen.getByLabelText(srLabel("Liked")));
+		await user().press(screen.getByLabelText(srLabel("Loved")));
+		expect(harness.statements).toEqual([]);
+		await act(async () =>
+			draft.resolve([
+				{
+					id: 1,
+					draft_entry: JSON.stringify({
+						flavors: ["flavor-vanilla"],
+						journal: { finish_afterfeel: ["oily"], finish_persistence: "long" },
+					}),
+					updated_at: null,
+				},
+			]),
+		);
+		const writes = harness.statements.filter((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(writes).toHaveLength(1);
+		expect(writes[0]?.params[6]).toBe('["flavor-oak"]');
+		expect(writes[0]?.params[10]).toBe("Liked");
+		expect(writes[0]?.params.slice(-4)).toEqual([null, null, '["oily"]', "long"]);
+	});
+	test("semantic activation keeps a late ranking and Nose reuse from moving active picks", async () => {
+		const history = deferRows();
+		seedRuntime({ historyRead: history.promise });
+		render(<LogNew />);
+		await act(async () => {});
+		const order = () =>
+			screen.getAllByTestId(/^journal-(nose|palate)-flavor-/).map((t) => t.props.testID);
+		fireEvent.press(screen.getByTestId("journal-nose"));
+		const first = order();
+		fireEvent.press(screen.getByTestId("journal-palate-flavor-oak"));
+		await act(async () => history.resolve([{ tag_id: "flavor-creamy" }]));
+		expect(order()).toEqual(first);
+		expect(screen.getByTestId("journal-palate-flavor-oak")).toHaveAccessibilityState({
+			selected: true,
+		});
+	});
+	test("stage finders isolate their notes, including a custom name shared with an afterfeel", async () => {
+		const harness = seedRuntime();
+		spySpring(false);
+		pinReduceMotion(false);
+		render(<LogNew />);
+		await act(async () => {});
+		const tap = async (id: string) => user().press(screen.getByTestId(id));
+		await tap("journal-nose");
+		await tap("journal-browse-nose");
+		fireEvent.changeText(screen.getByTestId("flavor-search-field"), "Dried  Fruit");
+		expect(screen.queryByTestId("flavor-search-add-custom")).toBeNull();
+		await tap("flavor-tile-flavor-dried-fruit");
+		await tap("journal-nose");
+		expect(screen.getByTestId("journal-nose")).toHaveTextContent(/Dried Fruit/);
+		await tap("journal-finish");
+		await tap("journal-oily");
+		await tap("journal-browse-finish");
+		fireEvent.changeText(screen.getByTestId("flavor-search-field"), "Oily");
+		await tap("flavor-search-add-custom");
+		await tap("journal-finish");
+		expect(screen.getByTestId("journal-finish")).toHaveTextContent(/Afterfeel · Oily, Oily/);
+		await user().press(screen.getByLabelText(srLabel("Fine")));
+		await act(async () => {});
+		const write = harness.statements.find((s) => s.sql.startsWith('INSERT INTO "entries"'));
+		expect(write?.params.slice(-4)).toEqual([
+			'["flavor-dried-fruit"]',
+			'["Oily"]',
+			'["oily"]',
+			null,
+		]);
+	});
+	test.each(["oily", "long"])(
+		"a single Finish choice saves without any other notes (%s)",
+		async (choice) => {
+			const harness = seedRuntime();
+			spySpring(false);
+			pinReduceMotion(false);
+			render(<LogNew />);
+			await act(async () => {});
+			await user().press(screen.getByTestId("journal-finish"));
+			await user().press(screen.getByTestId("journal-" + choice));
+			await user().press(screen.getByLabelText(srLabel("Liked")));
+			await act(async () => {});
+			const write = harness.statements.find((s) => s.sql.startsWith('INSERT INTO "entries"'));
+			expect(write?.params.slice(-4)).toEqual([
+				null,
+				null,
+				choice === "oily" ? '["oily"]' : null,
+				choice === "long" ? "long" : null,
+			]);
+		},
+	);
 	test("three visible Palate picks and a verdict take four presses with no required typing", async () => {
 		const harness = seedRuntime();
 		spySpring(false);

@@ -6,14 +6,32 @@ import { test } from 'node:test';
 import { build26Base as base, root, receiptPath, read, json, hash, historical as at, cli, dependency } from './lib/dependency-high-dec09-context.mjs';
 
 const historical = file => at(file, base);
-test('A07 AC5 unchanged restore resource and issue-allocation sources and proving inputs', () => {
+test('A07 AC5 historical restore evidence and exact Journal inputs for fresh resource verification', () => {
   const files = execFileSync('git', ['ls-tree', '-r', '--name-only', base,
     'apps/mobile/src/services/backup', 'packages/domain/src'], { cwd: root, encoding: 'utf8' })
     .trim().split('\n').filter(p => p.endsWith('.ts') &&
       (/\/restore-(admission|decisions|flow|security|transport)/.test(p) || /\/serializer(?:\.|-)/.test(p) || /packages\/domain\/src\//.test(p)));
   assert.ok(files.length > 10, 'RESTORE-REUSE-INPUT-CENSUS-EMPTY');
-  for (const file of files) assert.equal(hash(read(file)), hash(historical(file)), `RESTORE-INPUT-DRIFT:${file}`);
-  // Equality preserves existing resource/issue obligations; it does not invent a fresh resource run.
+  // The dependency-only evidence remains bound to the last pre-Journal
+  // source. Journal requires fresh resource runs, never reuse of those results.
+  const beforeJournal = '365b277aa2d70863ce08c54949c0df926c345da9';
+  const journal = new Map([
+    ['apps/mobile/src/services/backup/restore-admission.ts', '843d7b1ec469d584392008d8096252bf07a0b14f2c92c5aac57114fe03731eeb'],
+    ['apps/mobile/src/services/backup/restore-decisions.ts', '420148c9baabbe6f58011f13f6bf7c5f36c18a4c5fe3e56749be22ea6ccad710'],
+    ['apps/mobile/src/services/backup/restore-security-sqlite.test.ts', '1c8474382c2244c221b4425de2cd4f06ba083140fba4eca65b1289af5431fc22'],
+    ['apps/mobile/src/services/backup/serializer.ts', '70e0966d0cce9866cd8b9206a662d0965bb8604c91cc7967032bf3d693b5428e'],
+    ['apps/mobile/src/services/backup/snapshot-size.ts', '75008412c934cfecb965be70ea8908696e7875f02c8643fea9294d0e815b61e4'],
+    ['apps/mobile/src/journal.ts', 'ba003a3a85c2c35fb1a60cfcb602aa9b554ddd4bb8db4f2c4c4f004f7c1f0b5a'],
+  ]);
+  for (const file of files) {
+    const prior = hash(historical(file));
+    assert.equal(hash(at(file, beforeJournal)), prior, `RESTORE-HISTORY-DRIFT:${file}`);
+    assert.equal(hash(read(file)), journal.get(file) ?? prior, `RESTORE-INPUT-DRIFT:${file}`);
+  }
+  assert.equal(files.filter(file => journal.has(file)).length, 4, 'RESTORE-JOURNAL-CENSUS');
+  for (const [file, digest] of journal) {
+    assert.equal(hash(read(file)), digest, `JOURNAL-INPUT-DRIFT:${file}`);
+  }
 });
 
 test('A09 AC7 new additive receipt binds actual full lock, policy, patches and complete historical census', () => {

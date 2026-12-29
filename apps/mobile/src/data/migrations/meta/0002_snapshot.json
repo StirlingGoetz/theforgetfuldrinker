@@ -184,6 +184,22 @@
 				"entries_verdict_check": {
 					"name": "entries_verdict_check",
 					"value": "\"entries\".\"verdict\" in ('Disliked', 'Fine', 'Liked', 'Loved')"
+				},
+				"entries_nose_flavor_tags_check": {
+					"name": "entries_nose_flavor_tags_check",
+					"value": "\"entries\".\"nose_flavor_tags\" IS NULL OR (json_valid(\"entries\".\"nose_flavor_tags\") AND json_type(\"entries\".\"nose_flavor_tags\") = 'array')"
+				},
+				"entries_finish_flavor_tags_check": {
+					"name": "entries_finish_flavor_tags_check",
+					"value": "\"entries\".\"finish_flavor_tags\" IS NULL OR (json_valid(\"entries\".\"finish_flavor_tags\") AND json_type(\"entries\".\"finish_flavor_tags\") = 'array')"
+				},
+				"entries_finish_afterfeel_check": {
+					"name": "entries_finish_afterfeel_check",
+					"value": "\"entries\".\"finish_afterfeel\" IS NULL OR (json_valid(\"entries\".\"finish_afterfeel\") AND json_type(\"entries\".\"finish_afterfeel\") = 'array')"
+				},
+				"entries_finish_persistence_check": {
+					"name": "entries_finish_persistence_check",
+					"value": "\"entries\".\"finish_persistence\" IS NULL OR (\"entries\".\"finish_persistence\" IN ('short','medium','long'))"
 				}
 			}
 		},

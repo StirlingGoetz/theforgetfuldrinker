@@ -1037,9 +1037,16 @@ export default function EntryEditScreen() {
 						journal={form.journal}
 						onJournalChange={(key, journal) => {
 							touchedKeysRef.current = new Set(touchedKeysRef.current).add(key);
+							const original = loadedFormRef.current?.journal[key];
+							// A restored empty list and a null column both display as
+							// unanswered. Reversing a toggle retains the original bytes.
+							const next =
+								journal[key] === null && Array.isArray(original) && original.length === 0
+									? original
+									: journal[key];
 							setForm((previous) =>
 								previous
-									? { ...previous, journal: { ...previous.journal, [key]: journal[key] } }
+									? { ...previous, journal: { ...previous.journal, [key]: next } }
 									: previous,
 							);
 						}}

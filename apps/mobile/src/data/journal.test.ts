@@ -3,6 +3,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { test } from "node:test";
 import { EMPTY_JOURNAL, type JournalNotes, readJournal } from "../journal.ts";
 import { isCompleteSnapshot } from "../services/backup/replacement-journal.ts";
+import { RESTORE_BYTE_LIMIT } from "../services/backup/restore-admission.ts";
 import { validateSnapshotFile } from "../services/backup/restore-decisions.ts";
 import { isAppOwnedSnapshotText, serializeSnapshot } from "../services/backup/serializer.ts";
 import { createBackupSnapshotReader } from "./backup-read.ts";
@@ -215,4 +216,26 @@ test("Quick picks use an ordered fallback, skip retired/custom IDs, and keep Cre
 	});
 	assert.equal(new Set(picks).size, 8);
 	assert.deepEqual(picks.slice(0, 3), ["flavor-peat", "flavor-oak", "flavor-vanilla"]);
+});
+
+test("An admissible old library near the byte cap cannot be replaced by an oversized Journal backup", async (t) => {
+	const db = new DatabaseSync(":memory:");
+	t.after(() => db.close());
+	for (const step of MIGRATION_CHAIN) db.exec(step.sql);
+	const rows = Array.from({ length: 256 }, (_, i) => ({ ...example, id: String(i), notes: "" }));
+	const padding = RESTORE_BYTE_LIMIT - 1 - Buffer.byteLength(serializeSnapshot(rows, date));
+	const each = Math.floor(padding / rows.length / 2);
+	for (const row of rows) row.notes = "é".repeat(each);
+	rows[0]!.notes += "x".repeat(padding - 2 * each * rows.length);
+	const original = serializeSnapshot(rows, date);
+	assert.equal(Buffer.byteLength(original), RESTORE_BYTE_LIMIT - 1);
+	const parsed = validateSnapshotFile(original);
+	assert.ok(parsed.ok);
+	for (const item of parsed.snapshot.entries) {
+		const insert = buildRestoreEntryInsertStatement(item);
+		db.prepare(insert.sql).run(...(insert.params as SQLInputValue[]));
+	}
+	const loaded = await createBackupSnapshotReader(driver(db)).readEntries();
+	assert.equal(loaded.length, rows.length);
+	assert.throws(() => serializeSnapshot(loaded, date), /restore byte limit/);
 });

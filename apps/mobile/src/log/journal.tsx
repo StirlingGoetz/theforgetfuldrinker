@@ -37,9 +37,9 @@ const finishWords = {
 };
 export function finishLabels(j: JournalNotes) {
 	return [
+		...(j.finish_afterfeel ?? []).map((id) => s.journalAfterfeel + " · " + finishWords[id]),
+		...(j.finish_persistence ? [s.journalLength + " · " + finishWords[j.finish_persistence]] : []),
 		...(j.finish_flavor_tags ?? []).map(noteLabel),
-		...(j.finish_afterfeel ?? []).map((id) => finishWords[id]),
-		...(j.finish_persistence ? [finishWords[j.finish_persistence]] : []),
 	];
 }
 
@@ -82,12 +82,14 @@ export function Disclosure({
 	children,
 	initial = false,
 	reveal,
+	onToggle,
 	count,
 }: {
 	id: string;
 	title: string;
 	summary: string;
-	children: ReactNode;
+	children: ReactNode | ((requestReveal: () => void) => ReactNode);
+	onToggle?: () => void;
 	initial?: boolean;
 	reveal: (top: number, height: number) => void;
 	count?: number;
@@ -116,6 +118,7 @@ export function Disclosure({
 				accessibilityState={{ expanded: open }}
 				accessibilityRole="button"
 				onPress={() => {
+					onToggle?.();
 					opening.current = !open;
 					setOpen(!open);
 				}}
@@ -124,14 +127,26 @@ export function Disclosure({
 				<Text accessible={false} style={styles.title}>
 					{title}
 				</Text>
-				<Text numberOfLines={open ? 1 : 2} accessible={false} style={styles.summary}>
+				<Text
+					numberOfLines={open ? 1 : id === "journal-finish" ? undefined : 2}
+					accessible={false}
+					style={styles.summary}
+				>
 					{visible}
 				</Text>
 				<Text accessible={false} style={styles.arrow}>
 					{open ? s.journalOpenGlyph : s.journalClosedGlyph}
 				</Text>
 			</Pressable>
-			{open ? <View style={styles.contents}>{children}</View> : null}
+			{open ? (
+				<View style={styles.contents}>
+					{typeof children === "function"
+						? children(() => {
+								opening.current = true;
+							})
+						: children}
+				</View>
+			) : null}
 		</View>
 	);
 }
@@ -143,6 +158,7 @@ function Choice({
 	selected,
 	onPress,
 	half = false,
+	category,
 }: {
 	id: string;
 	stage: Stage;
@@ -150,13 +166,14 @@ function Choice({
 	selected: boolean;
 	onPress: () => void;
 	half?: boolean;
+	category?: string;
 }) {
 	return (
 		<Pressable
 			testID={id}
 			accessibilityRole="button"
 			accessibilityLabel={s.journalChoice
-				.replace("{stage}", stages[stage])
+				.replace("{stage}", category ? stages[stage] + ", " + category : stages[stage])
 				.replace("{note}", () => label)}
 			accessibilityState={{ selected }}
 			onPress={onPress}
@@ -196,21 +213,29 @@ function toggle<T>(values: readonly T[] | null, item: T) {
 function StageNotes({
 	stage,
 	shortcuts,
+	browse,
+	onBrowse,
 	selectedValues: palate,
 	onSelectionChange,
 	onCaskLensChange,
 	journal: j,
 	onJournalChange,
 	testID,
-}: JournalProps & { stage: Stage; shortcuts: readonly string[] }) {
-	const [browse, setBrowse] = useState(false);
+}: JournalProps & {
+	stage: Stage;
+	shortcuts: readonly string[];
+	browse: boolean;
+	onBrowse: () => void;
+}) {
 	const key = stage === "nose" ? "nose_flavor_tags" : "finish_flavor_tags";
 	const values = stage === "palate" ? palate : (j[key] ?? []);
 	function change(next: string[]) {
 		if (stage === "palate") onSelectionChange(next);
 		else onJournalChange(key, { ...j, [key]: next.length ? next : null });
 	}
-	const reuse =
+	// Recompute reuse when a stage reopens. A Palate tap must never
+	// remove rows in an already-open Nose card above the user's finger.
+	const [reuse] = useState(() =>
 		stage === "palate"
 			? []
 			: [
@@ -219,7 +244,8 @@ function StageNotes({
 							(id) => journalLabels.has(id) || (!isRetiredFlavorIdShape(id) && !!id.trim()),
 						),
 					),
-				];
+				],
+	);
 	const picks =
 		stage === "palate"
 			? shortcuts
@@ -257,6 +283,7 @@ function StageNotes({
 								key={feel}
 								id={"journal-" + feel}
 								stage={stage}
+								category={s.journalAfterfeel}
 								label={finishWords[feel]}
 								selected={!!j.finish_afterfeel?.includes(feel)}
 								onPress={() =>
@@ -275,6 +302,7 @@ function StageNotes({
 								key={length}
 								id={"journal-" + length}
 								stage={stage}
+								category={s.journalLength}
 								label={finishWords[length]}
 								selected={j.finish_persistence === length}
 								onPress={() =>
@@ -330,7 +358,7 @@ function StageNotes({
 					.replace("{stage}", stages[stage])}
 				testID={"journal-browse-" + stage}
 				style={styles.finder}
-				onPress={() => setBrowse(!browse)}
+				onPress={onBrowse}
 			>
 				<Text accessible={false} style={styles.link}>
 					{action}
@@ -350,7 +378,11 @@ function StageNotes({
 
 export function Journal(props: JournalProps) {
 	const [shortcuts, setShortcuts] = useState(defaultShortcuts);
+	const [finder, setFinder] = useState<Stage | null>(null);
 	const touched = useRef(false);
+	const freeze = () => {
+		touched.current = true;
+	};
 	const stackTop = useRef(0);
 	useEffect(() => {
 		let live = true;
@@ -379,9 +411,7 @@ export function Journal(props: JournalProps) {
 			onLayout={(event) => {
 				stackTop.current = event.nativeEvent.layout.y;
 			}}
-			onTouchStart={() => {
-				touched.current = true;
-			}}
+			onTouchStart={freeze}
 		>
 			{(["nose", "palate", "finish"] as const).map((stage) => (
 				<Disclosure
@@ -390,10 +420,41 @@ export function Journal(props: JournalProps) {
 					initial={stage === "palate"}
 					reveal={(top, height) => props.reveal(stackTop.current + top, height)}
 					title={stages[stage]}
+					onToggle={() => {
+						freeze();
+						if (finder === stage) setFinder(null);
+					}}
 					count={summaries[stage].length}
-					summary={summaries[stage].join(", ")}
+					summary={
+						stage === "finish" && summaries.finish.length > 5
+							? [
+									...finishLabels({ ...j, finish_flavor_tags: null }),
+									s.journalSelected.replace("{count}", String(j.finish_flavor_tags?.length ?? 0)),
+								].join(", ")
+							: summaries[stage].join(", ")
+					}
 				>
-					<StageNotes {...props} stage={stage} shortcuts={shortcuts} />
+					{(requestReveal) => (
+						<StageNotes
+							{...props}
+							stage={stage}
+							shortcuts={shortcuts}
+							onSelectionChange={(values) => {
+								freeze();
+								props.onSelectionChange(values);
+							}}
+							onJournalChange={(key, notes) => {
+								freeze();
+								props.onJournalChange(key, notes);
+							}}
+							browse={finder === stage}
+							onBrowse={() => {
+								freeze();
+								if (finder !== stage) requestReveal();
+								setFinder(finder === stage ? null : stage);
+							}}
+						/>
+					)}
 				</Disclosure>
 			))}
 		</View>

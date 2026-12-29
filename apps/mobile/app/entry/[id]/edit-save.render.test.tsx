@@ -605,6 +605,21 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		mockRead47.mockImplementation(async () => null);
 	});
 
+	test("restored empty Journal arrays survive toggle-back without an update", async () => {
+		const harness = seedStoreRuntime48();
+		mockRead47.mockResolvedValue({
+			...RICH_47,
+			data: { ...RICH_47.data, nose_flavor_tags: "[]", finish_afterfeel: "[]" },
+		});
+		__control.setParams({ id: FIXT_ID_47 });
+		render(<EntryEdit47 />);
+		await flushRead47();
+		await user().press(screen.getByTestId("journal-finish"));
+		for (const id of ["oily", "oily"]) await user().press(screen.getByTestId("journal-" + id));
+		await user().press(screen.getByLabelText(SAVE_ORACLE_48));
+		await flushRead47();
+		expect(harness.statements.filter(({ sql }) => sql.startsWith('UPDATE "entries"'))).toEqual([]);
+	});
 	test("Journal edit changes the touched stage only and preserves historical Palate bytes", async () => {
 		const harness = seedStoreRuntime48();
 		mockRead47.mockResolvedValue({
@@ -620,7 +635,9 @@ describe("Story 4.8 edit save/cancel/failure/interruption semantics (unit-level 
 		render(<EntryEdit47 />);
 		await flushRead47();
 		expect(screen.getByTestId("journal-nose")).toHaveTextContent(/Vanilla/);
-		expect(screen.getByTestId("journal-finish")).toHaveTextContent(/Oily, Long/);
+		expect(screen.getByTestId("journal-finish")).toHaveTextContent(
+			/Afterfeel · Oily, Length · Long/,
+		);
 		await user().press(screen.getByTestId("journal-finish"));
 		await user().press(screen.getByTestId("journal-long"));
 		await user().press(screen.getByLabelText(SAVE_ORACLE_48));

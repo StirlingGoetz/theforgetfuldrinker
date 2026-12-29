@@ -291,7 +291,7 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 			data: {
 				...FULL_ROW.data,
 				nose_flavor_tags: '["flavor-vanilla","Wild basil"]',
-				finish_flavor_tags: '["flavor-retired"]',
+				finish_flavor_tags: '["flavor-retired","Oily"]',
 				finish_afterfeel: '["oily"]',
 				finish_persistence: "long",
 			},
@@ -300,7 +300,7 @@ describe("Story 4.5 entry detail complete fresh read view acceptance", () => {
 			"Nose: Vanilla, Wild basil",
 		);
 		expect(screen.getByTestId("entry-detail-finish-chips").props.accessibilityLabel).toBe(
-			"Finish: flavor-retired, Oily, Long",
+			"Finish: Afterfeel · Oily, Length · Long, flavor-retired, Oily",
 		);
 		expect(screen.getByTestId("entry-detail-flavor-chips").props.accessibilityLabel).toBe(
 			"Palate: Smoke, Vanilla, retired-smoked-plum",

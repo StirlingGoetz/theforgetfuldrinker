@@ -596,12 +596,12 @@ export function r3ExpectedRows(rows: readonly RestoreReplaceEntry[]) {
 	return [...rows]
 		.sort((a, b) => a.id.localeCompare(b.id))
 		.map((row) => ({
-			nose_flavor_tags: null,
-			finish_flavor_tags: null,
-			finish_afterfeel: null,
 			finish_persistence: null,
 			...row,
 			flavor_tags: JSON.stringify(row.flavor_tags),
+			nose_flavor_tags: row.nose_flavor_tags ? JSON.stringify(row.nose_flavor_tags) : null,
+			finish_flavor_tags: row.finish_flavor_tags ? JSON.stringify(row.finish_flavor_tags) : null,
+			finish_afterfeel: row.finish_afterfeel ? JSON.stringify(row.finish_afterfeel) : null,
 		}));
 }
 

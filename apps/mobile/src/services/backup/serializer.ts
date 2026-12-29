@@ -17,6 +17,7 @@
 import { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/record-owned-snapshot-meta.ts";
 import { JOURNAL_COLUMNS, validJournal } from "../../journal.ts";
 import type { MetaBookkeepingPort, SnapshotRecordMeta } from "./ports.ts";
+import { RESTORE_BYTE_LIMIT, utf8Length } from "./snapshot-size.ts";
 
 // Compatibility export; the data layer owns the single authoritative set.
 export { RECORD_OWNED_SNAPSHOT_META_KEYS } from "../../data/record-owned-snapshot-meta.ts";
@@ -135,7 +136,13 @@ export function serializeSnapshot(
 		entries: [...entries],
 		meta: sortedMeta,
 	};
-	return JSON.stringify(payload);
+	const text = JSON.stringify(payload);
+	// All nonempty snapshots from the migrated store are v2. A previous
+	// valid backup must survive if the extra columns push it over the cap.
+	// Each UTF-16 code unit costs at most three UTF-8 bytes.
+	if (journal && text.length * 3 > RESTORE_BYTE_LIMIT && utf8Length(text) > RESTORE_BYTE_LIMIT)
+		throw new RangeError("Journal snapshot exceeds the restore byte limit");
+	return text;
 }
 
 /**

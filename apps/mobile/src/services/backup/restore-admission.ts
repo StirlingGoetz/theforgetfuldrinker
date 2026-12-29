@@ -1,10 +1,13 @@
 // Shared R2/S1 admission bounds. No field or flavor-cardinality limit is added.
+
 import { JOURNAL_COLUMNS } from "../../journal.ts";
 import { JOURNAL_FORMAT_ID, JOURNAL_VERSION } from "./serializer.ts";
+import { RESTORE_BYTE_LIMIT } from "./snapshot-size.ts";
 
 const stageArrays = new Set<string>(JOURNAL_COLUMNS.slice(0, 3));
 const stageKeys = new Set<string>(JOURNAL_COLUMNS);
-export const RESTORE_BYTE_LIMIT = 33_554_432;
+
+export { RESTORE_BYTE_LIMIT } from "./snapshot-size.ts";
 export const RESTORE_CHUNK_BYTES = 65_536;
 const RESTORE_MAX_DEPTH = 4;
 const RESTORE_PROCESSING_MS = 5_000;

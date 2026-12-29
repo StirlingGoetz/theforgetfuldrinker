@@ -474,6 +474,8 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// payload (byte-identical to the stored row — never re-written).
 	const accountedPayloadRef = useRef("{}");
 	const draftRuntimeRef = useRef<DraftRuntime | null>(null);
+	const [draftReady, setDraftReady] = useState(false);
+	const pendingVerdict = useRef<Verdict | null>(null);
 	const discardRequestedRef = useRef(false);
 	const backHandlerActiveRef = useRef(true);
 	// The verdict bar is pinned page chrome (outside any ActionBar), so it owns its
@@ -500,10 +502,10 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 	// payload through the existing ≤500 ms trailing-edge scheduler; identical
 	// payloads never re-schedule and the last payload wins (2.3 pins).
 	useEffect(() => {
-		if (draftPayload === accountedPayloadRef.current) return;
+		if (!draftReady || draftPayload === accountedPayloadRef.current) return;
 		accountedPayloadRef.current = draftPayload;
 		draftRuntimeRef.current?.scheduleWrite(draftPayload);
-	}, [draftPayload]);
+	}, [draftPayload, draftReady]);
 
 	// Restore on mount, exactly once, through the read seam: verbatim and silent
 	// (no preselection, no cascade resets, no announcements). Fields the user
@@ -512,7 +514,11 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		let cancelled = false;
 		void readDraftRow(createStoreQuery()).then(
 			(row) => {
-				if (cancelled || row === null) return;
+				if (cancelled) return;
+				if (row === null) {
+					setDraftReady(true);
+					return;
+				}
 				const parsed = parseDraftPayload(row.draftEntry);
 				const touched = touchedFieldsRef.current;
 				const expansion = deriveRestoredExpansion(parsed);
@@ -566,9 +572,11 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 				if (!touched.has("type") && !touched.has("expression")) {
 					setExpressionText(parsed.expression);
 				}
+				setDraftReady(true);
 			},
 			() => {
 				// A pre-boot rejection resolves to a fresh form (3.2/3.3 pattern).
+				if (!cancelled) setDraftReady(true);
 			},
 		);
 		return () => {
@@ -830,7 +838,22 @@ export default function LogNewScreen({ onDependencyStateChange }: LogNewScreenPr
 		completeSave(held.verdict);
 	};
 
+	// A verdict can arrive before the first draft read. Wait for the merged
+	// render before composing its atomic insert and draft deletion. First
+	// gesture wins. Discard and unmount cannot flush this intent later.
+	const saveWhenReady = useRef(attemptSave);
+	saveWhenReady.current = attemptSave;
+	useEffect(() => {
+		if (!draftReady || pendingVerdict.current === null) return;
+		const verdict = pendingVerdict.current;
+		pendingVerdict.current = null;
+		if (!discardRequestedRef.current) void saveWhenReady.current(verdict);
+	}, [draftReady]);
 	const handleVerdictSelect = (value: string) => {
+		if (!draftReady) {
+			pendingVerdict.current ??= value as Verdict;
+			return;
+		}
 		void attemptSave(value as Verdict);
 	};
 
