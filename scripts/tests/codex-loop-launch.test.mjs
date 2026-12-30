@@ -3,27 +3,27 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { leafRoutes, rootRoute, storyRoute, verifyCanaryTrace } from "../dev/codex-loop-canary.mjs";
+import { leafRoutes, rootRoute, startRoot, storyRoute, verifyCanaryTrace } from "../dev/codex-loop-canary.mjs";
 import { checkReleaseWindow, effectiveIdentity, runShutdownCanary, verifyPrimaryResidue, verifyReceipt, verifyRoleLayers, verifySourceAdmission } from "../dev/codex-loop-launch.mjs";
 import { listModels, NativeShutdownError, NativeThreadNotLoadedError, sha256, withCodexStdio } from "../dev/codex-loop-transport.mjs";
 
-const cutoff = Date.parse("2026-12-18T23:37:55.658Z");
-const preCutoffCheck = Date.parse("2026-12-11T23:44:47.864Z");
+const cutoff = Date.parse("2026-12-30T02:03:03.219Z");
+const preCutoffCheck = Date.parse("2026-12-29T22:30:05.299Z");
 const tools = new URL("../../.devcontainer/tools/", import.meta.url);
 
 async function admissionFixture(checkedAt = preCutoffCheck) {
-	const review = await readFile(new URL("codex-0.177.3-review.json", tools));
+	const review = await readFile(new URL("codex-0.180.0-review.json", tools));
 	const { packages, sourceRelease } = JSON.parse(review);
 	const early = checkedAt < cutoff;
 	const reviewSha256 = sha256(review);
 	const receipt = {
 		status: "PASS",
-		binarySha256: "09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e",
+		binarySha256: "046cfe6da4cb02263537141873d63f8a7b457062aabc4a47d99a08c37ccec51b",
 		launcherSha256: "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
 	};
 	const approval = {
-		version: "0.177.3",
-		artifactReview: { path: "codex-0.177.3-review.json", sha256: reviewSha256 },
+		version: "0.180.0",
+		artifactReview: { path: "codex-0.180.0-review.json", sha256: reviewSha256 },
 		[early ? "preCutoffReview" : "postCutoffRefresh"]: {
 			sourceCommit: sourceRelease.sourceCommit,
 			checkedAt: new Date(checkedAt).toISOString(),
@@ -40,7 +40,7 @@ async function admissionFixture(checkedAt = preCutoffCheck) {
 		approval.decision.liveActivationApproved = true;
 		approval.decision.releaseAgeException = {
 			authority: "owner-approved",
-			scope: "@openai/codex@0.177.3 and its six reviewed optional platform packages",
+			scope: "@openai/codex@0.180.0 and its six reviewed optional platform packages",
 			reviewSha256, expiresAt: new Date(cutoff).toISOString(),
 		};
 		Object.assign(receipt, {
@@ -58,7 +58,7 @@ test("Codex admission binds the reviewed package, exact launcher and native bina
 	const expected = { nativeSha256: approval.compatibilityReceipt.binarySha256,
 		packageLauncherSha256: approval.compatibilityReceipt.launcherSha256 };
 	assert.deepEqual(verify(approval), expected);
-	const tracked = JSON.parse(await readFile(new URL("codex-0.177.3-admission.json", tools)));
+	const tracked = JSON.parse(await readFile(new URL("codex-0.180.0-admission.json", tools)));
 	assert.equal(tracked.compatibilityReceipt.status, "PASS");
 	if (tracked.preCutoffReview && Date.now() >= cutoff) {
 		assert.throws(() => verify(tracked), /expired.*postCutoffRefresh/u);
@@ -229,7 +229,7 @@ function canaryFixture(leafRoute, seed = 0) {
 	const rootTurn = oid(seed + 4);
 	const skillSha256 = "e".repeat(64);
 	const started = [rootRoute, storyRoute, leafRoute].map(({ model, effort }, depth, _routes) => ({
-		id: [epic, story, leaf][depth], cwd, cliVersion: "0.177.3", ephemeral: true, path: null,
+		id: [epic, story, leaf][depth], cwd, cliVersion: "0.180.0", ephemeral: true, path: null,
 		forkedFromId: null, parentThreadId: [null, epic, story][depth], model, reasoningEffort: effort,
 		modelProvider: "openai", agentRole: depth ? "default" : null, source: depth ? { subAgent: { thread_spawn: {
 			parent_thread_id: [null, epic, story][depth], depth, agent_role: "default",
@@ -331,7 +331,7 @@ async function fakeNative(t, behavior, requestCondition = "msg.method === 'check
 		"const send = (msg) => console.log(JSON.stringify(msg));",
 		"readline.createInterface({input:process.stdin}).on('line', line => {",
 		" const msg = JSON.parse(line);",
-		" if (msg.method === 'initialize') send({ id: msg.id, result: { userAgent: 'codex/0.177.3' } });",
+		" if (msg.method === 'initialize') send({ id: msg.id, result: { userAgent: 'codex/0.180.0' } });",
 		" if (" + requestCondition + ") { " + behavior + " }",
 		"});",
 	].join("\n"));
@@ -359,6 +359,23 @@ test("stdio accepts a native request and verifies clean process-group exit", asy
 	assert.throws(() => process.kill(-pid, 0), { code: "ESRCH" });
 });
 
+test("native roots request manual approval review and refuse automatic or missing review routing", async () => {
+	const { cwd, root } = canaryFixture(leafRoutes[0]);
+	for (const approvalsReviewer of ["auto_review", "guardian_subagent", undefined]) {
+		const connection = {
+			async request(method, request) {
+				assert.equal(method, "thread/start");
+				assert.equal(request.approvalsReviewer, "user");
+				return { cwd, thread: root, model: rootRoute.model, modelProvider: "openai",
+					reasoningEffort: rootRoute.effort, approvalsReviewer, approvalPolicy: "on-request",
+					instructionSources: [cwd + "/AGENTS.md"],
+					sandbox: { type: "workspaceWrite", networkAccess: false, writableRoots: [] } };
+			},
+		};
+		await assert.rejects(startRoot(connection, cwd, rootRoute), /permission mismatch/u);
+	}
+});
+
 test("product client relays scoped operator approvals and forwards the same root turn", async () => {
 	const { EventEmitter } = await import("node:events");
 	const { PassThrough } = await import("node:stream");
@@ -379,7 +396,7 @@ test("product client relays scoped operator approvals and forwards the same root
 		async request(method, request) {
 			requests.push([method, request]);
 			if (method === "thread/start") return { cwd, thread: root, model: rootRoute.model, modelProvider: "openai",
-				reasoningEffort: rootRoute.effort, approvalPolicy: "on-request", instructionSources: [cwd + "/AGENTS.md"],
+				reasoningEffort: rootRoute.effort, approvalsReviewer: "user", approvalPolicy: "on-request", instructionSources: [cwd + "/AGENTS.md"],
 				sandbox: { type: "workspaceWrite", networkAccess: false, writableRoots: [] } };
 			if (method === "thread/read") return { thread: { id: child, parentThreadId: root.id,
 				source: { subAgent: { thread_spawn: { parent_thread_id: root.id, depth: 1 } } }, status: { type: "idle" } } };
@@ -473,7 +490,7 @@ test("native command choices keep one-time approval and offered refusals", async
 				async request(method) {
 					if (method === "thread/start") return {
 						cwd, thread: root, model: rootRoute.model, modelProvider: "openai",
-						reasoningEffort: rootRoute.effort, approvalPolicy: "on-request", instructionSources: [cwd + "/AGENTS.md"],
+						reasoningEffort: rootRoute.effort, approvalsReviewer: "user", approvalPolicy: "on-request", instructionSources: [cwd + "/AGENTS.md"],
 						sandbox: { type: "workspaceWrite", networkAccess: false, writableRoots: [] },
 					};
 					if (method === "turn/steer") return new Promise((resolve) => setImmediate(resolve));
@@ -597,7 +614,7 @@ function productShutdownBehavior(boot) {
 		});
 		if (msg.method === "thread/start") reply({ cwd, thread: root, model: rootRoute.model,
 			modelProvider: "openai", reasoningEffort: rootRoute.effort,
-			approvalPolicy: read.probe ? "never" : "on-request",
+			approvalsReviewer: "user", approvalPolicy: read.probe ? "never" : "on-request",
 			instructionSources: [cwd + "/AGENTS.md"],
 			sandbox: { type: read.probe ? "readOnly" : "workspaceWrite", networkAccess: Boolean(read.network), writableRoots: [] },
 		});
@@ -799,7 +816,7 @@ function shutdownCanaryBehavior(boot) {
 			if (mode === "duplicate wait completion") completeWait();
 		};
 		if (msg.method === "thread/start") reply({ cwd, thread: root, model: rootRoute.model,
-			modelProvider: "openai", reasoningEffort: rootRoute.effort, approvalPolicy: "never",
+			modelProvider: "openai", reasoningEffort: rootRoute.effort, approvalsReviewer: "user", approvalPolicy: "never",
 			instructionSources: [cwd + "/AGENTS.md"], sandbox: { type: "readOnly", networkAccess: false },
 		});
 		if (msg.method === "turn/start") {

@@ -100,8 +100,8 @@ forgetfuldrinker-backup.json
 forgetfuldrinker-backup.*.json
 
 # --- Tooling local state ---
-# BMAD-generated OpenCode command shims; post-create restores them from the
-# tracked installer contract and shared .agents/skills materialization.
+# Retired OpenCode shims stay local. Both tools discover the
+# shared .agents/skills materialization.
 .opencode/commands/
 # Story worktrees (agent/<task-id>) — persistent volume; never scan or track
 /.worktrees/
@@ -132,3 +132,11 @@ private-beta-build-host/
 private-story*-evidence/
 private-publication-audit-*/
 t3-vpn-cidr.txt
+
+# Reviewed v7 setup outputs. Skills are restored without a floating installer.
+_bmad/scripts/
+_bmad/method/scripts/
+_bmad/config.user.toml
+/.bmad-stage-*/
+/.v6-v7-migration-backup-*/
+/.tea-v7-migration-backup-*/

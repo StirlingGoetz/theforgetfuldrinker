@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 export const base = '7d189d7c0d1328e8cb7b8c4335af84032b701e60';
 export const build26Base = 'cb663161a8aa6235f7458dab3abe4cfa4d94cd9b';
+export const bmad7Base = 'c6c0c140e7cdab1f2a237be36f016608150e7698';
+export const bmad7Receipt = 'security/dependency-change-bmad-20261229.json';
 export const receiptPath = 'security/dependency-change-build26.json';
 export const read = p => fs.readFileSync(path.join(root, p));
 export const json = p => JSON.parse(read(p));

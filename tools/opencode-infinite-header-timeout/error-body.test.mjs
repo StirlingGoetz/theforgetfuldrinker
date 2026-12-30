@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { Clock, Duration, Effect, Fiber, Stream } from "effect";
-import { HttpClientRequest, HttpClientResponse } from "effect/http";
+import { HttpClientResponse } from "effect/http";
 import { TestClock } from "effect/testing";
-import { RequestExecutor } from "@opencode/ai/route";
+import { AI, ai } from "@opencode/ai/effect";
 import { model } from "./model.js";
 
 async function rateLimitServer(t, sendBody) {
@@ -32,7 +32,7 @@ async function rateLimitServer(t, sendBody) {
   };
 }
 
-// OpenCode 2.3.2 exposes a Web Response to its HTTP hooks, then rewraps it for the native executor.
+// OpenCode 2.7.0 exposes a Web Response to its HTTP hooks, then rewraps it for the native executor.
 function openCodeResponseHook(request, next) {
   return Effect.gen(function* () {
     const response = yield* next(request);
@@ -56,12 +56,8 @@ const responseHooks = [
 
 function readError(url, middleware, timeout) {
   const selected = model("infinite:small:vision", { baseURL: url, provider: "synthetic", apiKey: "fixture-dummy" });
-  return Effect.gen(function* () {
-    const http = yield* RequestExecutor.Service;
-    return yield* selected.route.transport.execute(
-      { request: HttpClientRequest.get(url), middleware }, { timeout }, { http },
-    );
-  }).pipe(Effect.provide(RequestExecutor.fetchLayer), Effect.result);
+  return ai.generate({ model: selected, prompt: "fixture", http: { timeout } }, { http: middleware })
+    .pipe(Effect.provide(AI.layerFetch), Effect.result);
 }
 
 function expireDeadline(url, hook, elapsed, overall, signal) {

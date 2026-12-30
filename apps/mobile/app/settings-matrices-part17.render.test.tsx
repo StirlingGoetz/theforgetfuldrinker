@@ -664,9 +664,9 @@ const MAILTO_SHAPE = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$/;
 // the full prior/current bytes and ordinary Metro compatibility.
 // security/dependency-change-dependency-high-dec09.json binds eight exact replacements,
 // two Zod pins and unchanged unrelated peer contexts to the prior complete lock.
-// security/dependency-change-build26.json binds the current full lock, caller overrides,
-// decoder and Jest patches, preserving every importer and unrelated peer resolution.
-const PINNED_LOCK_SHA256 = "eae6280974918d32cd05480d84c14601341650aab2eb279de45bbe052e870ee6";
+// security/dependency-change-bmad-20261229.json binds the full lock after retiring
+// the BMAD 6 installer. The mobile importers and all surviving packages are unchanged.
+const PINNED_LOCK_SHA256 = "cb23494cf1ef5fb7dcf49387cb5c2ef23fc5985aa1e0131acbbe0671b609a56b";
 
 /** Flattens a possibly-array RN style into one object (the W41-2 precedent). */
 function flattenStyle76(style: unknown): Record<string, unknown> {

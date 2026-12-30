@@ -18,7 +18,7 @@ const HISTORICAL_PROMOTION_VERSION = "4.6.5"; // Wave B promotion; historical re
 
 test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-resolved version; frozen install green; the workspace zod line is single", () => {
 	// Keep the original direct promotion proof, then bind the CLI transition separately.
-	const current = JSON.parse(
+	const build26 = JSON.parse(
 		readFileSync(join(REPO, "security/dependency-change-build26.json"), "utf8"),
 	) as {
 		baseLockSha256: string;
@@ -58,7 +58,15 @@ test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-r
 		`X1 NAMED RED: zod declared as '${declared}' but the lockfile-resolved version is ${PINNED_ZOD_VERSION} — a re-resolution surprise (R-007) requires baseline-identical attribution before it counts as this story's`,
 	);
 	// (b) Build 26 unifies the CLI and workspace on the promoted version.
-	assert.equal(current.baseLockSha256, receipt.candidateLockSha256, "X1: prior lock continuity");
+	assert.equal(build26.baseLockSha256, receipt.candidateLockSha256, "X1: prior lock continuity");
+	const current = JSON.parse(
+		readFileSync(join(REPO, "security/dependency-change-bmad-20261229.json"), "utf8"),
+	) as { baseLockSha256: string; candidateLockSha256: string };
+	assert.equal(
+		current.baseLockSha256,
+		build26.candidateLockSha256,
+		"X1: BMAD retirement continuity",
+	);
 	const lockBytes = readFileSync(join(REPO, "pnpm-lock.yaml"));
 	const lock = lockBytes.toString("utf8");
 	assert.ok(lock.length > 0, "X1: pnpm-lock.yaml haystack non-empty guard (three-guard #a)");
@@ -68,7 +76,7 @@ test("X1-zod-promotion-pinned: validation declares zod at EXACTLY the lockfile-r
 		"X1: complete current lock must match the approved dependency-maintenance receipt",
 	);
 	const EXPECTED_TRANSITIVE_ZOD_VERSION =
-		current.allowedPolicyDelta.addedOverrides["@expo/cli@57.0.14>zod"];
+		build26.allowedPolicyDelta.addedOverrides["@expo/cli@57.0.14>zod"];
 	assert.equal(EXPECTED_TRANSITIVE_ZOD_VERSION, PINNED_ZOD_VERSION);
 	const ZOD_TRANSITIVE_REQUESTER = "@expo/cli@57.0.14"; // exact resolved requester id (name@version)
 	const versions = new Set([...lock.matchAll(/^ {2}zod@([^\s:+]+)(?::)/gm)].map((m) => m[1] ?? ""));

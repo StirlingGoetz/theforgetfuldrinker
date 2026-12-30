@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { build26Base, dependency, hash, historical, json, loadYaml, read, receiptPath,
+import { bmad7Base, build26Base, dependency, hash, historical, json, loadYaml, read, receiptPath,
   requesters, root, yaml } from './lib/dependency-high-dec09-context.mjs';
 
 const targets = {
@@ -38,6 +38,10 @@ const addedOverrides = Object.fromEntries(Object.entries(targets).flatMap(([dep,
   callers.map(id => [id + '>' + dep, target])));
 const prior = file => yaml().load(historical(file, build26Base).toString());
 
+// Compare the build 26 graph at its final pre-migration commit. All surviving
+// requesters and patched files are still checked against the current installation.
+const build26 = file => yaml().load(historical(file, bmad7Base).toString());
+
 function checkJestContexts(configs, lock) {
   const expected = ['24.13.3', '24.19.1'].map(version =>
     'jest-config@29.7.0(@types/node@' + version + ')(supports-color@8.1.1)');
@@ -61,8 +65,15 @@ test('build 26 retains both reachable Jest configuration peer contexts', () => {
 });
 
 for (const [key, version] of Object.entries(addedOverrides)) {
-  test('build 26 installed caller ' + key + ' resolves ' + version, () => {
+  test('build 26 caller ' + key + ' resolves ' + version, () => {
     const [caller, name] = key.split('>');
+    if (caller === 'bmad-method@6.12.4') {
+      const old = build26('pnpm-lock.yaml');
+      const id = 'bmad-method@' + old.importers['.'].devDependencies['bmad-method'].version;
+      assert.equal(old.snapshots[id].dependencies[name], version);
+      assert.ok(!Object.hasOwn(loadYaml('pnpm-lock.yaml').packages, caller));
+      return;
+    }
     const split = caller.lastIndexOf('@');
     for (const requester of requesters(caller.slice(0, split), caller.slice(split + 1))) {
       const child = dependency(requester.require, name);
@@ -105,6 +116,9 @@ test('build 26 binds policy and complete applied patches to installed bytes', ()
   Object.assign(policy.overrides, addedOverrides);
   policy.patchedDependencies = patches;
   assert.deepEqual(receipt.allowedPolicyDelta, { removedOverrides, addedOverrides, patchedDependencies: patches });
+  assert.deepEqual(build26('pnpm-workspace.yaml'), policy);
+  delete policy.overrides['bmad-method@6.12.4>glob'];
+  delete policy.overrides['csv-parse@>=6.0.0 <7.0.2'];
   assert.deepEqual(loadYaml('pnpm-workspace.yaml'), policy);
   assert.equal(policy.minimumReleaseAge, 10080);
   assert.deepEqual(policy.minimumReleaseAgeExclude, []);
@@ -141,11 +155,11 @@ test('build 26 binds policy and complete applied patches to installed bytes', ()
 
 test('build 26 complete lock delta preserves unrelated versions, edges, importers and peer contexts', () => {
   const before = prior('pnpm-lock.yaml');
-  const actual = loadYaml('pnpm-lock.yaml');
+  const actual = build26('pnpm-lock.yaml');
   const receipt = json(receiptPath);
   const patchHashes = Object.fromEntries(Object.entries(patches).map(([id, file]) => [id, hash(read(file))]));
   const expected = structuredClone(before);
-  expected.overrides = loadYaml('pnpm-workspace.yaml').overrides;
+  expected.overrides = build26('pnpm-workspace.yaml').overrides;
   expected.patchedDependencies = patchHashes;
   for (const key of retired) {
     assert.ok(before.packages[key], 'RETIREMENT-MISSING-BASE:' + key);

@@ -177,10 +177,9 @@ export const LEGACY_EFFORT_MAPPING = {
 	},
 };
 // The native ordered permission grammar: last matching rule wins.
-// Action tokens mirror the installed OpenCode 2.0.30 compiled vocabulary
-// (`*`, read, edit, write, patch, shell, skill, glob, grep, webfetch,
-// websearch, question, browser, subagent, external_directory). The legacy
-// `bash` token is NOT a native action and is never accepted.
+// Recognized OpenCode actions for the project role set. In 2.7, webfetch
+// remains a permission for fetch inside Code Mode. Its execute and
+// opencode_api actions are outside the approved implementation tool set.
 export const NATIVE_PERMISSION_ACTIONS = [
 	"*",
 	"read",
@@ -193,6 +192,8 @@ export const NATIVE_PERMISSION_ACTIONS = [
 	"grep",
 	"webfetch",
 	"websearch",
+	"execute",
+	"opencode_api",
 	"question",
 	"browser",
 	"subagent",
@@ -210,6 +211,8 @@ export const NATIVE_PERMISSION_RESOURCES = {
 	grep: "grep",
 	webfetch: "webfetch",
 	websearch: "websearch",
+	execute: "execute",
+	opencode_api: "opencode_api",
 	question: "question",
 	browser: "browser",
 	subagent: "subagent",
@@ -307,17 +310,16 @@ export const UNSUPPORTED_CAPACITY_FIELDS = [
 	"max_workers",
 ];
 export const REQUIRED_SKILLS = [
-	"bmad-create-story",
-	"bmad-dev-story",
-	"bmad-testarch-test-design",
-	"bmad-testarch-atdd",
-	"bmad-testarch-automate",
+	"bmad",
+	"bmad-agent-po",
+	"bmad-agent-dev",
+	"bmad-tea-test-design",
+	"bmad-tea-automate",
 	"bmad-code-review",
-	"bmad-testarch-test-review",
-	"bmad-testarch-trace",
+	"bmad-tea-test-review",
+	"bmad-tea-trace",
 	"bmad-party-mode",
 	"bmad-retrospective",
-	"bmad-sprint-planning",
 ];
 export const PROJECT_SKILL_FILES = ["skills/AGENTS.md", "skills/release-review/SKILL.md"];
 export const CONTRACT_FILES = [
@@ -336,6 +338,12 @@ export const CONTRACT_FILES = [
 	".devcontainer/Dockerfile",
 	".devcontainer/devcontainer.json",
 	".devcontainer/install-bmad.sh",
+	".devcontainer/bmad-reviewed-payloads.py",
+	".devcontainer/tools/bmad-7.3.0-review.json",
+	".devcontainer/tools/bmad-agent-devops/bmod.toml",
+	"_bmad/config.toml",
+	"_bmad/custom/config.toml",
+	"_bmad/custom/bmad-tea-framework.toml",
 	".devcontainer/post-start.sh",
 	"scripts/implementation-loop.mjs",
 	"scripts/implementation-loop-contracts.mjs",
@@ -506,6 +514,15 @@ export function validateNativeHierarchy(config) {
 			}
 			return { matched, effect };
 		};
+		// Code Mode can call API routes independently of shell permissions.
+		// Every resource must remain denied, including narrowly named routes.
+		for (const action of ["execute", "opencode_api"]) {
+			const applicable = rules.filter((rule) => nativePermissionMatching(rule.action, action));
+			const blanket = applicable.findLastIndex((rule) => rule.resource === "*");
+			if (blanket < 0 || applicable.slice(blanket).some((rule) => rule.effect !== "deny")) {
+				issues.push(`${name}-code-mode-action-not-denied:${action}`);
+			}
+		}
 		// Sensitive `.env` asks must survive any inherited/wildcard read grant.
 		// The strict-deny canary is exempt: deny can never leak a secret.
 		if (!CANARY_ROLES.includes(name)) {
@@ -1162,23 +1179,27 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 					: "All reviewed Synthetic model routes are listed by supported standalone enumeration. This does not prove account access or model execution.",
 		);
 	}
+	// The v7 runtime is copied from the two reviewed skill trees. A stale
+	// v6 npm shim or a mixed primary/worktree pair cannot qualify an install.
 	const localBmad = installRoots.some((base) => {
 		try {
-			fs.accessSync(
-				path.join(base, "node_modules/.bin/bmad"),
-				fs.constants.R_OK | fs.constants.X_OK,
-			);
-			return true;
+			return [
+				["_bmad/method/scripts/tickets.py", "bmod-method/scripts/tickets.py"],
+				["_bmad/scripts/resolve_config.py", "bmad/scripts/resolve_config.py"],
+			].every(([target, source]) => {
+				const runtime = fs.readFileSync(path.join(base, target));
+				return runtime.length > 0 && runtime.equals(fs.readFileSync(path.join(base, ".agents/skills", source)));
+			});
 		} catch {
 			return false;
 		}
 	});
 	record(
-		"local-bmad-cli",
+		"local-bmad-runtime",
 		localBmad,
 		localBmad
-			? "Repository-local BMAD CLI is executable."
-			: "Frozen dependencies have not supplied an executable local BMAD CLI. No install was attempted.",
+			? "BMAD ticket and configuration scripts match their installed v7 skills."
+			: "Missing or stale BMAD v7 runtime. No install was attempted.",
 	);
 	for (const file of [
 		"scripts/implementation-loop.mjs",

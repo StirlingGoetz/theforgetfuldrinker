@@ -31,7 +31,7 @@ _This file contains critical rules and patterns that AI agents must follow when 
 | Tests | jest-expo + React Native Testing Library · Maestro (E2E) | Domain/validation test in plain Node (no Expo/RN imports) |
 | Quality | Biome (single root config) · TS compiler typecheck | Optional ESLint only for a rule Biome lacks |
 | Release | EAS Build / Submit / Update | Release channels; runtime-version compatibility; migrations must survive OTA delivery |
-| Dev tooling | BMAD Method (core/BMM 6.10.0, TEA 1.23.4, BMB 2.2.2, CIS 0.3.2 + pinned community IaC module; Codex/OpenCode) | **Dev tooling only — never an app dependency** |
+| Dev tooling | BMAD Method 7.3.0, TEA 4.11.0, Creative, Toolsmith and the reviewed infrastructure module | Codex and OpenCode use native skills. See `docs/devcontainer.md` for tool pins. |
 
 **Deferred/banned from v1 app code:** Convex, Better Auth, TanStack Start/web, Sentry, PostHog, any analytics/ads/social/payment SDK.
 
@@ -122,8 +122,7 @@ _This file contains critical rules and patterns that AI agents must follow when 
 
 - **Page specs:** `/workspace/design-artifacts/C-UX-Scenarios/` (7 validated specs)
 - **DS hub:** `/workspace/design-artifacts/D-Design-System/00-design-system.md` (+ `components/`)
-- **PRD + architecture:** `/workspace/_bmad-output/planning-artifacts/` — PRD at `prds/prd-forgetfuldrinker-2026-08-02/prd.md` (+ `addendum.md`); spine at `architecture/architecture-forgetfuldrinker-2026-08-02/ARCHITECTURE-SPINE.md` (**spine wins conflicts** with ARCHITECTURE.md); UX contract at `ux-designs/ux-wds-bridge/` (DESIGN.md + EXPERIENCE.md — bridge shim; page detail resolves to the WDS specs above)
-- **BMM discovery shims:** `prds/index.md`, `architecture/index.md`, `ux-designs/index.md` — pointer files satisfying default BMM sharded-discovery patterns (`{planning_artifacts}/*prd*/index.md` etc.). Pointers only, never content; canonical paths above remain the source of truth.
+- [Product requirements and architecture](initiative-forgetfuldrinker/initiative-forgetfuldrinker.md#references) live with the active initiative. Read its ticket tree and joined plans for current status.
 
 **Rule: implement from cited specs; never invent copy, vocabulary, or scope beyond them.** Features specified against by name in v1: delete, version history, photos/ABV fields, push/email/calendar, tablet layouts, localization beyond EN.
 

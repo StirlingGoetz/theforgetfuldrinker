@@ -1,0 +1,47 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Share Entry Point & Three Targets"
+description = "As a user, I want to share an entry only from the entry itself, choosing among three honest purposes, so that what I send always starts from the real record and never from memory."
+verify = "the share flow opens with the entry ID only, re-reads from the store, and can be entered from nowhere else (negative test); the flow performs no writes and session-local edits never touch the store"
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "6-1-share-entry-point-three-targets"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Locked Payload Composition"
+description = "As a user, I want the message composed from locked templates that say exactly what I'd want said — and nothing I wouldn't, so that sharing never leaks my private notes, prices, or the app's fingerprints."
+verify = "the friend artifact carries the verdict word in line 1 for all four verdicts, omits the identity line when unnamed (date joins the intro), limits the experience line to ≤3 tags + answered slider poles, silently omits absent parts, and computes `{category}` as `{origin} {type}` with origin omitted when the taxonomy has none (degenerate verdict-only entries degrade friend and find-similar payloads to type-or-generic category wording); the AI find-similar and buy-this-bottle templates carry their verbatim anti-fraud instructions (frozen strings per 6.2 grounding)"
+covers = ["R3"]
+after = [1]
+hitl = false
+risk = "low"
+v6_key = "6-2-locked-payload-composition"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Preview-Is-the-Promise"
+description = "As a user, I want the preview to be the exact bytes that will send — no more, no less, so that I can trust what I see before anything leaves my phone."
+verify = "the bubble labeled \"EXACTLY WHAT SENDS:\" is byte-identical to the payload handed to the OS share sheet (contract test comparing both), and nothing is appended at send time"
+covers = ["R4"]
+after = [1, 2]
+hitl = false
+risk = "low"
+v6_key = "6-3-preview-is-the-promise"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Share Mechanics & Compose-Failure Handling"
+description = "As a user, I want the OS share sheet to be the whole send path, with calm failure if composition ever breaks, so that sharing stays simple, private, and never half-sent."
+verify = "the OS share sheet is invoked as the only send path and the final target picker, Share… is never disabled, sheet dismissal preserves the compose state with no error, and a completed send returns to Entry Detail with no toast"
+covers = ["R5", "R6"]
+after = [1, 2, 3]
+hitl = false
+risk = "low"
+v6_key = "6-4-share-mechanics-compose-failure-handling"

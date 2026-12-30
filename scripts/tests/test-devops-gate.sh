@@ -10,7 +10,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TEST_NAME="AC4 DevOps gate record"
 cd "$REPO_ROOT"
 REPORT="_bmad-output/infra-artifacts/validation-report-story-1-5.md"
-STATUS="_bmad-output/implementation-artifacts/sprint-status.yaml"
+STATUS="_bmad-output/initiative-forgetfuldrinker/archive-v6/sprint-status.yaml"
 
 fail() { echo "FAIL [$TEST_NAME]: $1" >&2; exit 1; }
 

@@ -1,7 +1,8 @@
 import { model as nativeModel } from "@opencode/ai/providers/openai-compatible";
-import { LanguageModel } from "@opencode/ai";
+import { Secret } from "@opencode/ai";
+import { ChatCompletions } from "@opencode/ai/apis";
 import { Deferred, Effect, Stream } from "effect";
-import { HttpClientResponse } from "effect/http";
+import { Headers, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 const ERROR_BODY_TIMEOUT_MS = 600_000;
 
@@ -27,41 +28,66 @@ function boundErrorBody(middleware, cancelled) {
       });
     }));
     if (!middleware) return forward(request);
-    // A hook can supply its own response. Use its cached text accessor even when the hook already read it.
-    return middleware(request, forward).pipe(Effect.map((response) => {
-      if (response.status < 400) return response;
-      const text = response.text.pipe(Effect.timeout(ERROR_BODY_TIMEOUT_MS));
-      return Object.create(response, { text: { value: text } });
+    // 2.7 rewraps response.stream after middleware. Replay the hook's cached
+    // bytes so a reader that inspected the diagnostic does not consume it.
+    return middleware(request, forward).pipe(Effect.flatMap((response) => {
+      if (response.status < 400) return Effect.succeed(response);
+      return response.arrayBuffer.pipe(
+        Effect.timeout(ERROR_BODY_TIMEOUT_MS),
+        Effect.catch(() => Effect.succeed(null)),
+        Effect.map((body) => HttpClientResponse.fromWeb(response.request, new Response(body, {
+          status: response.status,
+          headers: response.headers,
+        }))),
+      );
     }));
   };
 }
 
 // Resolver-level provider deadlines have already been applied at this boundary.
-// Delegate all preparation, authentication, streaming and cancellation to native.
+// Preserve the native request format, cancellation and streaming behavior.
 export function model(modelID, settings) {
   const base = nativeModel(modelID, settings);
   if (modelID !== "infinite:small:vision" || settings.provider !== "synthetic") return base;
-  const native = base.route.transport;
-  return LanguageModel.update(base, {
-    route: base.route.with({
+  // The CLI and file-loaded SDK have separate Secret classes. Keep the
+  // credential inside the creating SDK and apply it only at request preparation.
+  const api = ChatCompletions.with({ baseURL: base.api.baseURL, metadataKey: base.api.metadataKey });
+  const native = api.transport;
+  const credential = base.auth.type === "key" ? base.auth.key : undefined;
+  return {
+    ...base,
+    auth: credential ? { type: "none" } : base.auth,
+    api: {
+      ...api,
+      nativeKeys: base.api.nativeKeys,
       transport: {
         ...native,
+        prepare(input) {
+          return native.prepare(input).pipe(Effect.map((prepared) => {
+            if (!credential || Headers.has(prepared.request.headers, "authorization")) return prepared;
+            return { ...prepared, request: HttpClientRequest.bearerToken(prepared.request, Secret.value(credential)) };
+          }));
+        },
         execute(prepared, request, runtime, options) {
           return Effect.gen(function* () {
             const cancelled = yield* Deferred.make();
+            const timeout = request.http?.timeout;
             return yield* native.execute({
               ...prepared,
               middleware: boundErrorBody(prepared.middleware, cancelled),
             }, {
               ...request,
-              timeout: {
-                ...(typeof request.timeout === "object" ? request.timeout : { total: request.timeout }),
-                headers: false,
+              http: {
+                ...request.http,
+                timeout: {
+                  ...(typeof timeout === "object" ? timeout : { total: timeout }),
+                  headers: false,
+                },
               },
             }, runtime, options).pipe(Effect.onError(() => Deferred.succeed(cancelled, undefined)));
           });
         },
       },
-    }),
-  });
+    },
+  };
 }

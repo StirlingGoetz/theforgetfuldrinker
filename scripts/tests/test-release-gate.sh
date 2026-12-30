@@ -465,7 +465,7 @@ test('G09 dormant workflow requires both gates before every publish step',()=>{
   for (const index of publish) assert.ok(index>startup && index>catalog,'both release gates precede publish');
 });
 test('G09 E7-A4 retains E2-A1 and E3-A1 pending lineage',()=>{
-  const retro = fs.readFileSync(path.join(root,'_bmad-output/implementation-artifacts/epic-7-retro-2026-09-26.md'),'utf8');
+  const retro = fs.readFileSync(path.join(root,'_bmad-output/initiative-forgetfuldrinker/tickets/epic-protection-never-lose-the-record/epic-protection-never-lose-the-record-retrospective.md'),'utf8');
   assert.match(retro,/\| E7-A4 \|[^\n]*E2-A1\/E3-A1[^\n]*publish stays fail-closed/);
 });
 STORY84_LINEAGE

@@ -1,0 +1,59 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Pure Palate Derivation Engine"
+description = "As a user, I want my palate computed fresh from my record every time I look, reading and never writing, so that what it shows is always derived from exactly what I've logged — nothing cached, nothing invented."
+verify = "it reads entries only and writes nothing (purity test), computes leanings from flavor-family groupings rather than raw tag counts, never counts unset sliders, and ignores retired taxonomy values (tag ids absent from the bundled lexicon) entirely — no floor support, no leanings, no observations"
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "5-1-pure-palate-derivation-engine"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Locked Thresholds & Five Data-Driven States"
+description = "As a user, I want the page to say only what my data actually supports, in the framing my entry count has earned, so that I can trust its claims the way I trust my own notes."
+verify = "the page renders exactly the matching state — Full (headline + ranked claims), Emerging (\"Early signal from {n} pours:\" context line + \"so far\" inside the headline, plus Observations and the sharpening line, patterns visually separated from tallies — not a shrunken Full view), Near-empty (statement + counts + single \"Log a pour\" CTA), Zero (near-empty minus counts) — with no interpretive claim below 3 supporting entries in any subsection (independent floors) and Observations shown as raw counts labeled as counts at any count"
+covers = ["R2", "R3"]
+after = [1]
+hitl = false
+risk = "low"
+v6_key = "5-2-locked-thresholds-five-data-driven-states"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Evidence Honesty & Claim Rows"
+description = "As a user, I want every interpretive statement to show its working, so that I never have to take the app's word for anything."
+verify = "its evidence is inline or one tap away as a fraction of the relevant verdict set (`{Tag} — {liked} of {n} Liked · {loved} of {n} Loved` (founder-ruled 2026-10-31: BOTH Liked and Loved report, over one shared denominator)), and intensity rows show answered-count evidence in the frozen template \"You lean {pole} over {pole} ({k} of {n} answered)\", with the intensity subsection floor measured as ≥3 entries with that slider answered"
+covers = ["R4"]
+after = [2]
+hitl = false
+risk = "low"
+v6_key = "5-3-evidence-honesty-claim-rows"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Claim-to-Catalog Navigation"
+description = "As a user, I want to tap a claim and land on exactly the entries behind it, so that every assertion is one tap from its proof."
+verify = "the catalog opens filtered to exactly the claim's evidence set, with the filter state expressed only as visible search text + verdict chip (no hidden structured state — contract test), and rows open Entry Detail normally with query-state continuity per FR-16"
+covers = ["R5"]
+after = [3]
+hitl = false
+risk = "low"
+v6_key = "5-4-claim-to-catalog-navigation"
+
+[[entry]]
+id = 5
+type = "story"
+title = "One-Time Milestone Suggestion"
+description = "As a user, I want exactly one gentle nudge, exactly once, at the one moment it genuinely matters, so that the product protects my record without ever nagging me."
+verify = "the suggestion \"Your palate is taking shape — protect it\" + [Set up automatic backups] appears exactly once, dismissal persists as a record-owned flag in `meta` that travels in backup snapshots (founder-ruled 2026-08-05), so it never re-fires after a restore, and the suggestion is suppressed entirely when automatic backup is already configured"
+covers = ["R6"]
+after = [2]
+hitl = false
+risk = "low"
+v6_key = "5-5-one-time-milestone-suggestion"

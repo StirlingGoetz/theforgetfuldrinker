@@ -568,6 +568,9 @@ test("readiness decomposition releases ownership only after a matching planning-
 	fs.mkdirSync(path.join(f.worktree, "_bmad-output/planning-artifacts"), { recursive: true });
 	const mapPath = "_bmad-output/planning-artifacts/decomposition.json";
 	fs.writeFileSync(path.join(f.worktree, mapPath), JSON.stringify(mapping));
+	const tickets = path.join(f.worktree, "_bmad-output/initiative-example/tickets");
+	fs.mkdirSync(tickets, { recursive: true });
+	fs.writeFileSync(path.join(tickets, "tickets.toml"), "[[epic]]\nid = 4\nslug = \"epic-example\"\n");
 	git(f.worktree, "add", ".");
 	git(f.worktree, "commit", "-qm", "split planning");
 	const head = git(f.worktree, "rev-parse", "HEAD");

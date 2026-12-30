@@ -1,0 +1,71 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Design Tokens & Design-System Chrome Components"
+description = "As a user, I want the app's design-token package delivered and the navigation chrome built from the design system on those token sets, so that every screen inherits calm, consistent, token-based chrome from the first route."
+verify = "it implements the **full UX-DR1 token sets** — 12 color tokens (dark-first, warm near-black base + scarce amber), 9-token spacing scale (`space-md`=16px), 9-token type scale (`text-md`=16px) — framework-neutral, plain-Node testable, purity-gate clean (no app-code or network-capable imports), importable through its public entry point, with its tests passing in the monorepo pipeline"
+covers = ["R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-1-design-tokens-design-system-chrome-components"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Quiet Error & Externalized-Copy Infrastructure"
+description = "As a user, I want every failure the app can show me to arrive as a plain-language notice with a recovery action, and every word to live outside the code, so that errors never blank or crash the app and localization stays additive later."
+verify = "exactly seven codes are exported (`ERR_ENTRY_WRITE_FAILED`, `ERR_ENTRY_NOT_FOUND`, `ERR_PALATE_DERIVE_FAILED`, `ERR_SHARE_COMPOSE_FAILED`, `ERR_BACKUP_FAILED`, `ERR_RESTORE_INVALID`, `ERR_STORE_READ_FAILED`), codes are internal-only and never rendered, and a test asserts the set is exactly seven — adding an eighth fails loudly as a founder-level decision gate"
+covers = ["R4"]
+after = [1]
+hitl = false
+risk = "low"
+v6_key = "2-2-quiet-error-externalized-copy-infrastructure"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Encrypted Local Store & OTA-Safe Schema"
+description = "As a user, I want my record kept in an encrypted on-device database whose upgrades never break my data, so that my catalog stays private and survives every app update, including OTA."
+verify = "SQLCipher is wired via the config plugin + `PRAGMA key`, `drizzle-orm@0.45.2` exact + matching stable `drizzle-kit` are pinned, and the database key is generated at first launch and stored only in Expo SecureStore — a sweep test proves the key is never logged, exported, or written to any backup path"
+covers = ["R5"]
+after = [2]
+hitl = false
+risk = "high"
+v6_key = "2-3-encrypted-local-store-ota-safe-schema"
+
+[[entry]]
+id = 4
+type = "story"
+title = "App Shell — Navigation, Launch Routing & Cold-Open"
+description = "As a user, I want the app to open instantly into the right place with calm, predictable navigation, so that logging is always one tap away and I never fight the chrome to get there."
+verify = "the routes `(tabs)/catalog`, `(tabs)/palate`, `log/new`, `entry/[id]`, `settings` exist; the bottom bar is visible on home-level pages only; drill-in pages hide it and show the back-only drill-in header; and ⚙ in the global header is the sole settings door"
+covers = ["R1", "R2"]
+after = [1, 2, 3]
+hitl = false
+risk = "low"
+v6_key = "2-4-app-shell-navigation-launch-routing-cold-open"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Bundled Data Artifacts"
+description = "As a user, I want distillery, origin, and flavor options available instantly with no connection, so that logging works fully offline from the very first launch."
+verify = "`distilleries.json` (type-tagged), `flavor-lexicon.json` (contents locked per PRD §3 \"Flavor Tag\": starter-10 Smoke · Vanilla · Caramel · Honey · Citrus · Apple & Pear · Tropical Fruit · Dried Fruit · Spice · Oak, plus the 7 families Sweet · Fruit · Spice & Herbal · Floral & Green · Smoke & Earth · Aged & Woody · Grain — frozen; schema test asserts the locked sets), and `origin-options.json` (keyed to Spirit Type per the Glossary taxonomy, including the pre-selected country mapping for Irish/Japanese/Canadian types) exist in `apps/mobile/src/assets/data`, each carrying a version field and validated at load by Zod schemas in `packages/validation`"
+covers = ["R6"]
+after = [3]
+hitl = false
+risk = "low"
+v6_key = "2-5-bundled-data-artifacts"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Performance Budgets & E2E Harness"
+description = "As the project founder, I want the performance budgets enforced by automated measurement from the foundation onward, so that regressions surface in CI rather than in the user's hand."
+verify = "cold-start-to-interactive is measured on a mid-range Android target (detached/EAS build or Maestro-driven harness), the < 2 s budget gate fails the build on regression, and the baseline is recorded in the repo docs"
+covers = ["R7"]
+after = [4]
+hitl = false
+risk = "low"
+v6_key = "2-6-performance-budgets-e2e-harness"

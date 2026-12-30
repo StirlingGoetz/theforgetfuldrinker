@@ -1,0 +1,527 @@
+{
+  "reviewedAt": "2026-12-29T22:30:00Z",
+  "sources": {
+    "bmad": {
+      "repo": "bmad-code-org/BMAD-METHOD",
+      "tag": "v7.3.0",
+      "commit": "8ab4695d53138a554fb473030fd11cfb47c6dafc",
+      "sha256": "de3b246b33a26004c1b0b92858e80d46ad0c488e793e3af89ee38529da801f3c",
+      "bytes": 3222138,
+      "publishedAt": "2026-12-23T04:08:16Z",
+      "subtrees": [
+        "skills/core-tools",
+        "skills/method",
+        "skills/creative",
+        "skills/toolsmith"
+      ],
+      "ageException": true,
+      "signedCommit": false
+    },
+    "tea": {
+      "repo": "bmad-code-org/bmad-method-test-architecture-enterprise",
+      "tag": "v4.11.0",
+      "commit": "c0962c3361c972984ed47e0f16ea375af473d40e",
+      "sha256": "a57316b68e28824aab0771cad0c86742f74f32f107b50d62e1baf5ac6f31dd99",
+      "bytes": 36430387,
+      "publishedAt": "2026-12-29T03:03:06Z",
+      "subtrees": [
+        "skills"
+      ],
+      "ageException": true,
+      "signedCommit": false
+    },
+    "infra": {
+      "repo": "matthew-on-git/bmad-module-infrastructure-devops",
+      "tag": "v0.6.8",
+      "commit": "33f0795dd47afbab0f5c2673f3f329ee69d62ccc",
+      "sha256": "2764e9530dc647e2c698d00f7d7bf3dbb58c113d135aed0b949118821a1fb65f",
+      "bytes": 215296,
+      "publishedAt": "2026-09-10T22:26:38Z",
+      "subtrees": [
+        "skills/bmad-agent-devops"
+      ],
+      "ageException": false,
+      "signedCommit": false
+    },
+    "loop": {
+      "repo": "bmad-code-org/bmad-loop",
+      "tag": "v0.13.2",
+      "commit": "4a5c45390ff46c0fc28d316004ffe0ed7c8eea60",
+      "sha256": "7e6c7b917cf26dd6e9b5df167542fd386407dc8f7a1ce50977410354ff5ad1f4",
+      "bytes": 8094499,
+      "publishedAt": "2026-10-10T01:43:19Z",
+      "subtrees": [],
+      "ageException": false,
+      "signedCommit": true
+    }
+  },
+  "review": [
+    "Compared GitHub stable release tags, peeled commits and all Git blobs under skills/ or Loop src/ with independent codeload downloads. Only Loop has a verified commit signature. No independent build provenance claimed.",
+    "No published GitHub repository security advisories returned for the four sources. PyPI reported no vulnerabilities for the added regex 2026.7.19, matching the Loop release lock.",
+    "Only the listed immutable Method and TEA releases use the owner-approved seven-day exception. Archive and selected tree hashes are mandatory. No floating installer, package manager, upstream setup, hooks or evaluation service executes during skill restore.",
+    "Reviewed setup, file writes, command and network surfaces. The upstream brainstorming catalog confines resolved reads to its base. Template, evaluation and test automation helpers remain opt-in. The community module uses a project adapter and never configures the workspace itself."
+  ],
+  "skills": {
+    "bmad": "da166d935a82cd60dc2c6238f83f084bffe89acd663e2916ff3f62f44a47dc23",
+    "bmad-advanced-elicitation": "2fc8ec9647b568f439a28ff1b13d0390db79fe78b28cfca4e1dd1917b56a328e",
+    "bmad-agent-analyst": "adcb586168758fda2ffe7c334f62f3c8a98dedde669159724de43c6c58853a85",
+    "bmad-agent-architect": "16b627bdde216c76ba7ef9d369e593d64f82b32515f75b51381d23568593707b",
+    "bmad-agent-dev": "c4a520df0c719a2755b6b81e84735d4df0cc859690cb5e43cd558fa42a8b9045",
+    "bmad-agent-devops": "e56e74faa44e0b741de905af3623c18f896c0a5e24902f9705658efc68023a6c",
+    "bmad-agent-pm": "bdbbd1663b41d781e0e269c5359c052b9e05d1b1d4fab6e80f26d225de2fc58e",
+    "bmad-agent-po": "fb6c3a5e35efa8ebb81c1a15e67582fc3e40661e3ba005e80bd05374ca05e138",
+    "bmad-agent-ux-designer": "72552fa279c44a695e28b5e78620e52ac2a80e0f69cda270c61b31fd13b9aa6d",
+    "bmad-brainstorming": "2aa8a067c6ba5f86265d4080484748cbeea05bcbfacd51be966b1d02ed2ad6ba",
+    "bmad-build": "4e614b8dc010b8d3fc13da7036d253c2d47bb7241bd71a53e7c2bb58a41e5cb5",
+    "bmad-build-auto": "a6dbfcf9b7641141cde5592d2d846f58aec9c8e8d294c34e8d57538ec4e463da",
+    "bmad-code-review": "94cf8e253b355d2a8acc17561e64b7bc00fa9cdd89f2307dc851f567832a21db",
+    "bmad-creative-agent-director": "a8d384faafad7a79a2578f8a72c72053ed543b131dfad79ab66b6244bb1ced0c",
+    "bmad-customize": "c9acbfd4421747c34a92e02686e360541bf68978c29e19388f8b17ee5d40adb4",
+    "bmad-deep-recon": "4771cfd61ad6216fe80a067565f2b0d25898b09298f532bd404c6ceb62e78197",
+    "bmad-distill": "beef455f15fbc800353cb1f7452a7236bbadc8075e07c5a2820b03b0b5dfd404",
+    "bmad-eval": "5df55ec5d54cb69b8421ee6018c0cd5b209e03aed05639909c34c78a9006222e",
+    "bmad-facilitate": "dd974fab6108199ebe6cfe170486810cfe0f6f7b5ae22c201d9f15687894cff3",
+    "bmad-forge-idea": "feb9ffc5918ef6e3e7107199fa4d86c7b0bbf20d25cce1032419eef737c9943d",
+    "bmad-party-mode": "9b314944379b3e547553d37adf79d63bc75faee2a259b1e384987501115222e5",
+    "bmad-project-context": "443d40f36b9d0f1a57b46f82495ed04814f8d63d005f7178f9278572db143d39",
+    "bmad-retrospective": "4059cc3195ea61172a10ff5bfe0df0930210cc0722e49965058919dbf7cd1c3d",
+    "bmad-review": "d9a8892ed1b7e0e2e0ecf5a5a8e2f413294520a58fa72ad61e641861ff9ee50a",
+    "bmad-shard-pro": "021abe0ce452a4857ac122baafee32c92f4bf2db2aaa5e5fd92fd4b3ebdf233b",
+    "bmad-tea": "7d12cbd48859ce510739b18f77b3a018f64c266c27ed31e35e92c595a8838fc6",
+    "bmad-tea-automate": "9cf526792b0b09a2208e0b63a8aace3391f29b18641005ff16e90141fe845f96",
+    "bmad-tea-evaluate": "2414367d1e739f4e741a46dd2cd6163177705a7f35bfc8efa349ae565394a838",
+    "bmad-tea-framework": "ed18697f7efe304231872697b33105bf604c9761a531838366dd72b0ea7717d3",
+    "bmad-tea-nfr": "b72d46a6139b2748f98a7d62aa085fe0161df3605375499ae66e0a9c24480c15",
+    "bmad-tea-teach-me-testing": "f0f38e64a485c7576e4485b72f9ad983f901aa3367866d6fe877fab240f80c58",
+    "bmad-tea-test-design": "7e220c2b710ecf165688f1d60033ab7dbceb2351408e162d0cb1875a05bcee6d",
+    "bmad-tea-test-review": "ecb78691df16d51ac3c1951300e294e24c98aedcbe5a8f9b13c9a0ad1d6c01b2",
+    "bmad-tea-trace": "a6e5996e109b011460ec5f629123c216daee46e2d0bbdcd7a8b9d950ea2b91a3",
+    "bmad-toolsmith": "11b070a49cdddf27e46648b3877a3aab95a02e0bf5972803adea04363b2b77ab",
+    "bmad-walkthrough": "40239af577dfc9bc060019360c462f483afcf161552a5f8c87a21e8d905de6af",
+    "bmod-core-tools": "9504d4ce05d3646703f4a4886121c4374700fda3dbe1c7b5752bbef6632dd629",
+    "bmod-method": "b22aed60cb39b4dd1060c2256b0224f073b320deccf113f07ffa512cfed29291",
+    "bmod-tea": "846e2a7bb937484f29f671fb40a49c132a308c2bdc7fe933570293861f891dba",
+    "bmod-toolsmith": "e5f8a384343e9f74b361536c50f832fff7b412a939884abede7e273d76388d60"
+  },
+  "runtime": {
+    "_bmad/method/scripts/frontmatter.py": "bmad/scripts/frontmatter.py",
+    "_bmad/method/scripts/stage_review.py": "bmad-code-review/scripts/stage_review.py",
+    "_bmad/method/scripts/tickets.py": "bmod-method/scripts/tickets.py",
+    "_bmad/scripts/bmod_utils.py": "bmad/scripts/bmod_utils.py",
+    "_bmad/scripts/config_utils.py": "bmad/scripts/config_utils.py",
+    "_bmad/scripts/detect_env.py": "bmad/scripts/detect_env.py",
+    "_bmad/scripts/frontmatter.py": "bmad/scripts/frontmatter.py",
+    "_bmad/scripts/knowledge.py": "bmad/scripts/knowledge.py",
+    "_bmad/scripts/list_templates.py": "bmad/scripts/list_templates.py",
+    "_bmad/scripts/render_skill.py": "bmad/scripts/render_skill.py",
+    "_bmad/scripts/resolve_config.py": "bmad/scripts/resolve_config.py",
+    "_bmad/scripts/resolve_customization.py": "bmad/scripts/resolve_customization.py",
+    "_bmad/scripts/roster.py": "bmad/scripts/roster.py",
+    "_bmad/scripts/setup_check.py": "bmad/scripts/setup_check.py"
+  },
+  "brainSha256": "ec45808e77192767c22f9bcb2ea55b9f3f54f2dd8b14454c1ecdf5acfd9b5361",
+  "legacySkills": [
+    "bmad-advanced-elicitation",
+    "bmad-agent-analyst",
+    "bmad-agent-architect",
+    "bmad-agent-builder",
+    "bmad-agent-dev",
+    "bmad-agent-devops",
+    "bmad-agent-pm",
+    "bmad-agent-ux-designer",
+    "bmad-architecture",
+    "bmad-bmb-setup",
+    "bmad-brainstorming",
+    "bmad-build",
+    "bmad-build-auto",
+    "bmad-checkpoint-preview",
+    "bmad-cis-agent-brainstorming-coach",
+    "bmad-cis-agent-creative-problem-solver",
+    "bmad-cis-agent-design-thinking-coach",
+    "bmad-cis-agent-innovation-strategist",
+    "bmad-cis-agent-presentation-master",
+    "bmad-cis-agent-storyteller",
+    "bmad-cis-design-thinking",
+    "bmad-cis-innovation-strategy",
+    "bmad-cis-problem-solving",
+    "bmad-cis-storytelling",
+    "bmad-code-review",
+    "bmad-correct-course",
+    "bmad-create-architecture",
+    "bmad-create-epics-and-stories",
+    "bmad-create-prd",
+    "bmad-create-story",
+    "bmad-customize",
+    "bmad-deep-recon",
+    "bmad-dev-auto",
+    "bmad-dev-story",
+    "bmad-document-project",
+    "bmad-domain-research",
+    "bmad-edit-prd",
+    "bmad-editorial-review",
+    "bmad-editorial-review-prose",
+    "bmad-editorial-review-structure",
+    "bmad-eval-runner",
+    "bmad-forge-idea",
+    "bmad-generate-project-context",
+    "bmad-help",
+    "bmad-market-research",
+    "bmad-module-builder",
+    "bmad-party-mode",
+    "bmad-prd",
+    "bmad-prfaq",
+    "bmad-product-brief",
+    "bmad-project-context",
+    "bmad-qa-generate-e2e-tests",
+    "bmad-quick-dev",
+    "bmad-retrospective",
+    "bmad-review",
+    "bmad-review-adversarial-general",
+    "bmad-review-edge-case-hunter",
+    "bmad-review-verification-gap",
+    "bmad-spec",
+    "bmad-sprint-planning",
+    "bmad-sprint-status",
+    "bmad-tea",
+    "bmad-teach-me-testing",
+    "bmad-technical-research",
+    "bmad-testarch-atdd",
+    "bmad-testarch-automate",
+    "bmad-testarch-ci",
+    "bmad-testarch-framework",
+    "bmad-testarch-nfr",
+    "bmad-testarch-test-design",
+    "bmad-testarch-test-review",
+    "bmad-testarch-trace",
+    "bmad-ux",
+    "bmad-validate-prd",
+    "bmad-walkthrough",
+    "bmad-workflow-builder"
+  ],
+  "loopReview": {
+    "environment": "Isolated uv tool install with the Dockerfile commit, constraints and exact runtime pins. Version 0.13.2 and uv pip check passed.",
+    "wheels": [
+      {
+        "spec": "linkify-it-py==2.1.0",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "linkify_it_py-2.1.0-py3-none-any.whl",
+            "sha256": "0d252c1594ecba2ecedc444053db5d3a9b7ec1b0dd929c8f1d74dce89f86c05e",
+            "matchedUpstreamLock": true,
+            "published": "2026-03-01T07:48:46.098014Z",
+            "provenance": true
+          }
+        ]
+      },
+      {
+        "spec": "markdown-it-py==4.2.0",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "markdown_it_py-4.2.0-py3-none-any.whl",
+            "sha256": "9f7ebbcd14fe59494226453aed97c1070d83f8d24b6fc3a3bcf9a38092641c4a",
+            "matchedUpstreamLock": true,
+            "published": "2026-05-07T12:08:27.182789Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "mdit-py-plugins==0.6.1",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "mdit_py_plugins-0.6.1-py3-none-any.whl",
+            "sha256": "214c82fb2ac524472ab6a5bcab1de80f73b50443e187f401bfd77efbc7c6481d",
+            "matchedUpstreamLock": true,
+            "published": "2026-05-13T09:03:37.760000Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "mdurl==0.1.2",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "mdurl-0.1.2-py3-none-any.whl",
+            "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
+            "matchedUpstreamLock": true,
+            "published": "2022-08-14T12:40:09.779676Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "platformdirs==4.11.0",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "platformdirs-4.11.0-py3-none-any.whl",
+            "sha256": "360ccded2b7fce0af0ff80cc8f5942a1c5d99b0e856033acb030bfc634709e74",
+            "matchedUpstreamLock": false,
+            "published": "2026-07-21T13:09:35.422952Z",
+            "provenance": true
+          }
+        ]
+      },
+      {
+        "spec": "pygments==2.20.0",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "pygments-2.20.0-py3-none-any.whl",
+            "sha256": "81a9e26dd42fd28a23a2d169d86d7ac03b46e2f8b59ed4698fb4785f946d0176",
+            "matchedUpstreamLock": true,
+            "published": "2026-03-29T13:29:30.038266Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "pyte==0.8.2",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "pyte-0.8.2-py3-none-any.whl",
+            "sha256": "85db42a35798a5aafa96ac4d8da78b090b2c933248819157fc0e6f78876a0135",
+            "matchedUpstreamLock": true,
+            "published": "2023-11-12T09:33:41.096125Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "pyyaml==6.0.3",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "pyyaml-6.0.3-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+            "sha256": "501a031947e3a9025ed4405a168e6ef5ae3126c59f90ce0cd6f2bfc477be31b7",
+            "matchedUpstreamLock": true,
+            "published": "2025-09-25T21:32:37.966620Z",
+            "provenance": false
+          },
+          {
+            "filename": "pyyaml-6.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+            "sha256": "c458b6d084f9b935061bc36216e8a69a7e293a2f1e68bf956dcd9e6cbcd143f5",
+            "matchedUpstreamLock": true,
+            "published": "2025-09-25T21:32:40.865549Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "regex==2026.7.19",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "regex-2026.7.19-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+            "sha256": "d19662dbedbe783d323196312d38f5ba53cf56296378252171985da6899887d3",
+            "matchedUpstreamLock": true,
+            "published": "2026-07-19T00:18:45.362015Z",
+            "provenance": false
+          },
+          {
+            "filename": "regex-2026.7.19-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+            "sha256": "7322ec6cc9fba9d49ab888bb82d67ac5625627aa168f0165139b17018df3fb8a",
+            "matchedUpstreamLock": true,
+            "published": "2026-07-19T00:18:51.767265Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "rich==15.0.0",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "rich-15.0.0-py3-none-any.whl",
+            "sha256": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb",
+            "matchedUpstreamLock": true,
+            "published": "2026-04-12T08:24:02.830783Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "textual==8.2.8",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "textual-8.2.8-py3-none-any.whl",
+            "sha256": "267375fd402dc8d981457212efa71f0e3365fd17bba144ba9bb3ed7563cb374a",
+            "matchedUpstreamLock": false,
+            "published": "2026-06-30T06:51:26.364743Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "tomlkit==0.15.1",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "tomlkit-0.15.1-py3-none-any.whl",
+            "sha256": "177a05aece5a8ca5266fd3c448abb47b8d352f09d477d3ca8332db4d89b24304",
+            "matchedUpstreamLock": false,
+            "published": "2026-07-17T01:48:05.728578Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "typing-extensions==4.16.0",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+            "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+            "matchedUpstreamLock": false,
+            "published": "2026-07-02T08:40:04.659120Z",
+            "provenance": true
+          }
+        ]
+      },
+      {
+        "spec": "uc-micro-py==2.0.0",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "uc_micro_py-2.0.0-py3-none-any.whl",
+            "sha256": "3603a3859af53e5a39bc7677713c78ea6589ff188d70f4fee165db88e22b242c",
+            "matchedUpstreamLock": true,
+            "published": "2026-03-01T06:31:26.257412Z",
+            "provenance": true
+          }
+        ]
+      },
+      {
+        "spec": "wcwidth==0.8.2",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "wcwidth-0.8.2-py3-none-any.whl",
+            "sha256": "d63947694a0539a1d51e01eda7caf800c291020e6cdd7e28ad7b14dd33ad4f85",
+            "matchedUpstreamLock": false,
+            "published": "2026-06-29T18:11:09.888620Z",
+            "provenance": false
+          }
+        ]
+      },
+      {
+        "spec": "hatchling==1.31.0",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "hatchling-1.31.0-py3-none-any.whl",
+            "sha256": "aac80bec8b6fe35e8480f1c335be8910fa210a0e6f735a139be205dadcacb544",
+            "matchedUpstreamLock": false,
+            "published": "2026-07-08T01:48:31.024633Z",
+            "provenance": true
+          }
+        ]
+      },
+      {
+        "spec": "packaging==26.2",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "packaging-26.2-py3-none-any.whl",
+            "sha256": "5fc45236b9446107ff2415ce77c807cee2862cb6fac22b8a73826d0693b0980e",
+            "matchedUpstreamLock": true,
+            "published": "2026-04-24T20:15:22.081511Z",
+            "provenance": true
+          }
+        ]
+      },
+      {
+        "spec": "pathspec==1.1.1",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "pathspec-1.1.1-py3-none-any.whl",
+            "sha256": "a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189",
+            "matchedUpstreamLock": false,
+            "published": "2026-04-27T01:46:07.060850Z",
+            "provenance": true
+          }
+        ]
+      },
+      {
+        "spec": "pluggy==1.6.0",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "pluggy-1.6.0-py3-none-any.whl",
+            "sha256": "e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746",
+            "matchedUpstreamLock": true,
+            "published": "2025-05-15T12:30:06.134003Z",
+            "provenance": true
+          }
+        ]
+      },
+      {
+        "spec": "trove-classifiers==2026.6.1.19",
+        "advisories": [],
+        "wheels": [
+          {
+            "filename": "trove_classifiers-2026.6.1.19-py3-none-any.whl",
+            "sha256": "ab4c4ec93cc4a4e7815fa759906e05e6bb3f2fbd92ea0f897288c6a43efd15b3",
+            "matchedUpstreamLock": false,
+            "published": "2026-06-01T19:41:33.434069Z",
+            "provenance": true
+          }
+        ]
+      }
+    ],
+    "verifiedAttestations": [
+      {
+        "filename": "linkify_it_py-2.1.0-py3-none-any.whl",
+        "sha256": "0d252c1594ecba2ecedc444053db5d3a9b7ec1b0dd929c8f1d74dce89f86c05e",
+        "identity": "https://github.com/tsutsu3/linkify-it-py/.github/workflows/github-ci.yml@refs/tags/v2.1.0"
+      },
+      {
+        "filename": "platformdirs-4.11.0-py3-none-any.whl",
+        "sha256": "360ccded2b7fce0af0ff80cc8f5942a1c5d99b0e856033acb030bfc634709e74",
+        "identity": "https://github.com/tox-dev/platformdirs/.github/workflows/release.yaml@refs/tags/4.11.0"
+      },
+      {
+        "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+        "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+        "identity": "https://github.com/python/typing_extensions/.github/workflows/publish.yml@refs/tags/4.16.0"
+      },
+      {
+        "filename": "uc_micro_py-2.0.0-py3-none-any.whl",
+        "sha256": "3603a3859af53e5a39bc7677713c78ea6589ff188d70f4fee165db88e22b242c",
+        "identity": "https://github.com/tsutsu3/uc.micro-py/.github/workflows/github-ci.yml@refs/tags/v2.0.0"
+      },
+      {
+        "filename": "hatchling-1.31.0-py3-none-any.whl",
+        "sha256": "aac80bec8b6fe35e8480f1c335be8910fa210a0e6f735a139be205dadcacb544",
+        "identity": "https://github.com/pypa/hatch/.github/workflows/build-hatchling.yml@refs/tags/hatchling-v1.31.0"
+      },
+      {
+        "filename": "packaging-26.2-py3-none-any.whl",
+        "sha256": "5fc45236b9446107ff2415ce77c807cee2862cb6fac22b8a73826d0693b0980e",
+        "identity": "https://github.com/pypa/packaging/.github/workflows/publish.yml@refs/heads/main"
+      },
+      {
+        "filename": "pathspec-1.1.1-py3-none-any.whl",
+        "sha256": "a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189",
+        "identity": "https://github.com/cpburnz/python-pathspec/.github/workflows/publish-to-pypi.yml@refs/tags/v1.1.1"
+      },
+      {
+        "filename": "pluggy-1.6.0-py3-none-any.whl",
+        "sha256": "e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746",
+        "identity": "https://github.com/pytest-dev/pluggy/.github/workflows/main.yml@refs/tags/1.6.0"
+      },
+      {
+        "filename": "trove_classifiers-2026.6.1.19-py3-none-any.whl",
+        "sha256": "ab4c4ec93cc4a4e7815fa759906e05e6bb3f2fbd92ea0f897288c6a43efd15b3",
+        "identity": "https://github.com/pypa/trove-classifiers/.github/workflows/release.yml@refs/heads/main"
+      }
+    ]
+  }
+}

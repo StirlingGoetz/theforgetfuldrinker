@@ -114,12 +114,12 @@ banned repo-wide for shared components by that gate.
 | drizzle-orm | `0.45.2` | **locked 2026-08-05** — see rationale below |
 | drizzle-kit | `0.31.10` | matching stable 0.x line |
 | @types/node / @types/react | `24.13.3` / `19.2.18` | type pins for Node 24 / React 19.2 |
-| bmad-method | `6.10.0` | dev tooling installer (never an app dependency) |
+| BMAD Method | `7.3.0` | [Reviewed skill archives](devcontainer.md) outside the application graph |
 
 PR #691 is reconciled through Project 017 from current main. Its independent Biome/Turbo
 updates and Zod 4.6.5 acceptance migration are retained. Expo, Jest, the React/RN
-family, safe-area, RNTL, type packages, BMAD and the existing security overrides
-keep their baseline versions and dependency contexts. The Zod 3.25.76 transitive
+family, safe-area, RNTL and type packages keep their baseline versions and dependency contexts.
+The [BMAD 7 migration](../security/dependency-change-bmad-20261229.json) removes the old installer, its exclusive dependencies and its two overrides. The Zod 3.25.76 transitive
 of `@expo/cli@57.0.14` remains; only the two direct workspace Zod declarations move.
 The original combined candidate remains historical evidence, not qualification
 for this new graph. Exact source bindings: `security/dependency-change-pr691-reconciled.json`.

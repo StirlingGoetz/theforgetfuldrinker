@@ -1,6 +1,6 @@
 # Project 015 native Codex hierarchy and capacity only.
 #
-# These are the exact installed Codex 0.163.0 `agents.*` controls that let the
+# The supported Codex `agents.*` controls let the
 # canonical implementation loop run epic -> story -> leaf natively without
 # ad-hoc depth/capacity flags. Global/default model and reasoning effort are
 # deliberately NOT set here: normal user/global defaults (model and effort)

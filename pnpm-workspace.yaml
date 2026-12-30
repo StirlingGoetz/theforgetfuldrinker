@@ -77,7 +77,6 @@ overrides:
   "@expo/config@57.0.7>glob": 14.0.6
   "@expo/fingerprint@0.20.7>glob": 14.0.6
   "@expo/metro-config@57.0.8>glob": 14.0.6
-  "bmad-method@6.12.4>glob": 14.0.6
   "@jest/reporters@29.7.0>glob": 14.0.6
   "jest-config@29.7.0>glob": 14.0.6
   "jest-runtime@29.7.0>glob": 14.0.6
@@ -87,7 +86,6 @@ overrides:
   "test-exclude@8.0.0>minimatch": 11.0.10
   "glob@14.0.6>minimatch": 11.0.10
   "brace-expansion@>=4.0.0 <5.0.12": 5.0.12
-  "csv-parse@>=6.0.0 <7.0.2": 7.0.2
   "js-yaml@>=3.0.0 <3.15.2": 3.15.2
   "js-yaml@>=4.0.0 <4.3.2": 4.3.2
   uuid@7.0.3: 11.1.1

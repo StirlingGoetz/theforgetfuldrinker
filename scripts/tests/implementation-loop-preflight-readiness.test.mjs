@@ -222,10 +222,10 @@ describe("contract fixtures and fingerprints", () => {
 		const f = fixture(t);
 		fs.rmSync(path.join(f.repo, `.agents/skills/${REQUIRED_SKILLS[0]}/SKILL.md`));
 		fs.rmSync(path.join(f.repo, "scripts/tests/implementation-loop.test.mjs"));
-		fs.rmSync(path.join(f.repo, "node_modules/.bin/bmad"));
+		fs.rmSync(path.join(f.repo, "_bmad/method/scripts/tickets.py"));
 		const result = preflight({ cwd: f.repo, executor: "codex", runner: f.runner });
 		assert.equal(result.status, "not-ready");
-		for (const id of ["bmad-skills", "loop-contracts", "local-bmad-cli"])
+		for (const id of ["bmad-skills", "loop-contracts", "local-bmad-runtime"])
 			assert.equal(result.checks.find((c) => c.id === id).status, "failed");
 	});
 

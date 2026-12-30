@@ -1,0 +1,88 @@
+{
+  "version": "0.180.0",
+  "artifactReview": {
+    "path": "codex-0.180.0-review.json",
+    "sha256": "bc309204a56a27d6d713b2aa4781a1b150fcc4d0952d754b032ba9e9317bce50"
+  },
+  "preCutoffReview": {
+    "checkedAt": "2026-12-29T22:30:05.299Z",
+    "sourceCommit": "cc8ab2ea5654c15673ca3095fee461c88429a0c3",
+    "completeClosureEligibleAt": "2026-12-30T02:03:03.219Z",
+    "exactTuples": [
+      {
+        "version": "0.180.0-darwin-arm64",
+        "observedAgeMilliseconds": 592417560,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-darwin-x64",
+        "observedAgeMilliseconds": 592508840,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-linux-arm64",
+        "observedAgeMilliseconds": 592539670,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-linux-x64",
+        "observedAgeMilliseconds": 592572543,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-win32-arm64",
+        "observedAgeMilliseconds": 592398792,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-win32-x64",
+        "observedAgeMilliseconds": 592022080,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0",
+        "observedAgeMilliseconds": 592627849,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      }
+    ],
+    "verification": "npm pacote verified both registry signatures, npm publish and Sigstore SLSA attestations for each tuple. Each signed subject matched the exact package and SHA-512. The provenance workflow, tag and resolved Git commit matched the reviewed release."
+  },
+  "compatibilityReceipt": {
+    "status": "PASS",
+    "startedAt": "2026-12-29T22:29:23.966Z",
+    "platform": "linux-x64",
+    "model": "gpt-6-astra",
+    "reasoningEffort": "xhigh",
+    "mode": "ephemeral read-only exec",
+    "command": "sha256sum nonce.txt",
+    "commandsCompleted": 1,
+    "commandMatched": true,
+    "otherToolCount": 0,
+    "executionEnvelope": "one matching exec start/end enclosing only the verified command",
+    "replyMatched": true,
+    "turnCompleted": true,
+    "exit": 0,
+    "elapsedSeconds": 9.699,
+    "launcherSha256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "binarySha256": "046cfe6da4cb02263537141873d63f8a7b457062aabc4a47d99a08c37ccec51b",
+    "temporaryWorkspaceRemoved": true
+  },
+  "decision": {
+    "preparationStatus": "ADMITTED for Project 015 source preparation",
+    "liveActivationApproved": true,
+    "activationScope": "Only the reviewed Codex CLI after verification. No live container rebuild or service restart is authorized by this record.",
+    "releaseAgeException": {
+      "authority": "owner-approved",
+      "scope": "@openai/codex@0.180.0 and its six reviewed optional platform packages",
+      "reviewSha256": "bc309204a56a27d6d713b2aa4781a1b150fcc4d0952d754b032ba9e9317bce50",
+      "expiresAt": "2026-12-30T02:03:03.219Z"
+    }
+  }
+}
