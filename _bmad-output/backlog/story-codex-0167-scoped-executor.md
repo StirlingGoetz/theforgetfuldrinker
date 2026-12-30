@@ -1,21 +1,21 @@
 ---
 type: story
-title: Project-scoped native Codex loop
+title: Maintain the implementation loop with Synthetic aliases and reasoning levels
 after: []
 risk: low
 hitl: false
 ---
 
-# Project-scoped native Codex loop
+# Maintain the implementation loop with Synthetic aliases and reasoning levels
 
 ## Description
 
-Run the Project 015 implementation loop through the reviewed Codex 0.167.1 Linux app-server. Scope the selector to the owning process so the native epic and story agents can use V1 delegation with fresh contexts and depth-2 leaves.
+Update the Project 015 implementation loop to use the current Synthetic hosted model catalog and provider-supported reasoning levels. Bind every active Synthetic route to a Synthetic-owned model alias rather than a concrete hosted model ID so routine upstream model turnover does not require repository edits.
 
 ## Requirements
 
-Verify: Use the [original acceptance criteria and verification record](story-codex-0167-scoped-executor-plan.md).
+Verify: Use the [acceptance criteria and verification record](story-codex-0167-scoped-executor-plan.md).
 
 ## Notes
 
-Migrated from `spec-codex-0167-scoped-executor.md`. The plan retains the recorded status and full scope.
+Rescoped by the owner on 2026-12-30. This supersedes the earlier Codex 0.167.1 scoped-executor objective; its prior review evidence remains historical and does not qualify the new alias-based routing.
