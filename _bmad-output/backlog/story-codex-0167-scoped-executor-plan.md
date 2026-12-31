@@ -1,7 +1,7 @@
 ---
 ticket: story-codex-0167-scoped-executor
 type: chore
-status: in-review
+status: done
 title: Maintain the implementation loop with Synthetic aliases and reasoning levels
 created: '2026-11-17'
 rescoped: '2026-12-30'
