@@ -147,13 +147,13 @@ describe("reasoning requests", () => {
 			),
 		);
 		const drifted = copy(nativeConfig);
-		const driftedVariant = drifted.providers.synthetic.models["hf:deepseek-ai/DeepSeek-V4.1-Flash-1017"].variants.find(
+		const driftedVariant = drifted.providers.synthetic.models["syn:large:text"].variants.find(
 			(entry) => entry.id === "high",
 		);
 		driftedVariant.body.reasoning_effort = "medium";
 		assert.ok(
 			validateNativeHierarchy(drifted).includes(
-				"concrete-route-effort-mismatch:implementation-task-primary-low",
+				"alias-route-effort-mismatch:implementation-task-primary-low",
 			),
 		);
 	});

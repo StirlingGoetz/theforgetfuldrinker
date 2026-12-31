@@ -2,67 +2,71 @@
 ticket: story-codex-0167-scoped-executor
 type: chore
 status: in-review
-baseline_revision: cea554af0c28a44c184323a8b21dd1c282cec8f8
-title: Project-scoped native Codex loop
+title: Maintain the implementation loop with Synthetic aliases and reasoning levels
 created: '2026-11-17'
+rescoped: '2026-12-30'
+baseline_revision: 033cff969d457c87ca4b6872d52cf865cb212894
 route: dispatch
 review_loop_iteration: 0
 context: []
 ---
 
-<frozen-after-approval reason="Approved Codex qualification scope">
+<frozen-after-approval reason="Owner-rescoped 2026-12-30">
 
 ## Intent
 
-Run the Project 015 implementation loop through the reviewed Codex 0.167.1 Linux app-server. Scope the selector to the owning process so the native epic and story agents can use V1 delegation with fresh contexts and depth-2 leaves.
+**Problem:** The implementation loop carries concrete Synthetic hosted model IDs and capability assumptions that become stale as the provider changes its catalog.
+
+**Approach:** At implementation time, inventory the then-current Synthetic hosted catalog, provider-owned aliases, and supported reasoning levels. Bind every active Synthetic route to a Synthetic alias, preserve the loop's workload-based reasoning tiers, and update validation and qualification to prove the effective alias route and requested reasoning level. Do not hardcode the alias's current concrete target in tracked role configuration.
 
 ## Boundaries & Constraints
 
-- Bind the clean project worktree, exact tracked config and reviewed admission, executable and launcher bytes. The tracked project configuration supplies depth 2 and capacity 3.
-- Keep the complete current typed catalog and change only the four selected model modes. Reconcile complete ordinary and scoped model lists. Keep the private selector for the lifetime of its owned app-server.
-- Verify the actual stdio session before sending product input. Require route evidence for configured model and effort, with provider observations and direct leaf tool inventory null when unavailable.
-- Keep orchestration in the native root and its agents. Maintenance leaves application work, the shared runtime, credentials and deployment state alone.
+**Always:**
+- Use only Synthetic-owned aliases for active Synthetic model selection in tracked implementation-loop configuration. Concrete targets may appear in dated qualification evidence, never as replacement alias configuration.
+- Refresh the catalog and reasoning-capability evidence when this story starts; this plan deliberately names no current concrete model or reasoning-effort set.
+- Preserve role distinctions, the three-level agent hierarchy, frozen per-story route selection, independent review, bounded delegation, and existing tool permissions.
+- Map each role's requested reasoning level only to a provider-supported level. Record an explicit provider-default fallback when the selected alias lacks a requested level; never invent or silently substitute a level.
+- Update the native catalog/preflight, canonical documentation, static and runtime qualification, and harmless hierarchy canary together. Requalify the exact changed source before product dispatch.
+- Keep the GitHub Actions pause and use the capped existing test wrappers.
+
+**Never:**
+- Do not retain concrete Synthetic model IDs in active per-role bindings or introduce another provider as a hidden fallback.
+- Do not treat catalog presence as proof of runtime routing, reasoning behavior, story qualification, or quota savings.
+- Do not weaken independent-review separation, route-freeze rules, evidence requirements, or application/release gates.
+- Do not change application behavior, schemas, dependencies, store materials, or release status as part of this tooling story.
 
 | Scenario | Expected behavior |
 |---|---|
-| Exact reviewed source and routes | The same scoped connection verifies controls and admits the root turn. |
-| Stale evidence, configuration drift or incomplete catalog | Reject before product input. |
-| Malformed response, timeout or interruption | Clear the process group and private selector. |
-| Native canary | Prove both typed spawn edges and targeted waits, both fresh boundaries and the source-bound leaf restriction. |
+| Current alias and supported reasoning level | Static inspection and runtime evidence agree on the selected Synthetic alias and requested level. |
+| Alias target changes upstream | Tracked configuration needs no model-ID edit; fresh qualification records the new resolved target before product work. |
+| Missing alias, unsupported reasoning level, or route substitution | Preflight refuses product input or records the explicit approved provider-default fallback; no silent reroute occurs. |
+| Changed launcher, preflight, native configuration, or loop contract | Exact-source static and harmless native qualification is rerun before use. |
 
 </frozen-after-approval>
 
 ## Code Map
 
-- `scripts/dev/codex-loop-catalog.mjs` preserves the retained catalog selector byte for byte outside the four changed fields.
-- `scripts/dev/codex-loop-transport.mjs` owns the launch process and bounded app-server protocol.
-- `scripts/dev/codex-loop-launch.mjs` verifies source, admission and route evidence, owns the process-scoped catalog and provides the generic native root client.
-- `scripts/dev/codex-loop-canary.mjs` validates harmless native hierarchy evidence. It never handles a product assignment.
-- `scripts/implementation-loop-preflight.mjs` includes the executor files in the source fingerprint.
+- `.opencode/opencode.json` — canonical native role and variant bindings; replace active concrete Synthetic targets with provider aliases while preserving permissions and hierarchy.
+- `_bmad-output/planning-artifacts/implementation-loop.md` and root `AGENTS.md` — dated capability and routing contracts; remove stale concrete-model assumptions as part of implementation.
+- `scripts/implementation-loop-preflight.mjs` and its focused tests — alias inventory, supported reasoning validation, and fail-closed static qualification.
+- `scripts/dev/test-loop.sh` and the existing native canary/launcher tooling — capped runtime and hierarchy qualification without product work.
+- Existing private qualification receipts — historical evidence only; bind fresh receipts to the changed source and current Synthetic catalog.
 
 ## Tasks & Acceptance
 
-- [x] Bind exact source, installation, effective config provenance and complete catalog observations.
-- [x] Validate the native hierarchy and required route combinations.
-- [ ] Verify transport, receipt and failure behavior with the capped loop wrapper, and run independent review and integration against the frozen candidate.
+- [x] Capture the current Synthetic alias catalog, concrete resolutions, and supported reasoning levels at implementation time.
+- [x] Convert all active Synthetic role bindings and canonical routing documentation to Synthetic aliases only.
+- [x] Update static/preflight validation so concrete active bindings, unknown aliases, and unsupported reasoning levels fail closed.
+- [x] Run capped loop tests, exact-source runtime preflight, and the harmless native hierarchy canary for every affected route class.
+- [x] Obtain independent review and record residual provider limitations without claiming unavailable model telemetry.
 
-Given the correct route receipt, when the launcher presents a production prompt, then the same scoped native connection verifies the binding before starting the root turn. Given missing evidence or contradictory runtime settings, then no product input is sent.
+**Acceptance Criteria:**
+- Given the tracked native configuration, when active Synthetic routes are enumerated, then every one uses a Synthetic-owned alias and no concrete hosted model ID remains in an active role binding.
+- Given each role's reasoning tier, when the current catalog is checked, then the configured level is provider-supported or an explicit documented provider-default fallback is used.
+- Given an upstream alias-target change, when fresh qualification runs, then no tracked model-ID migration is needed and the new resolved target is recorded before product dispatch.
+- Given missing aliases, unsupported levels, contradictory runtime evidence, or unexpected substitution, when preflight or canary runs, then product input is refused with a named failure.
+- Given the completed change, when the capped verification and independent review finish, then existing hierarchy, permissions, frozen-route, evidence, and application/release boundaries remain intact.
 
 ## Implementation Notes
 
-The reviewed selector and no-turn inspector came from the prior qualification branch with `cherry-pick -x` attribution. This maintenance change adds the actual root client and keeps the prior experiment's evidence in its original location.
-
-## Spec Change Log
-
-## Review Triage Log
-
-| Finding | Disposition |
-|---|---|
-| V1 wait receipts retained starts and completions while the loading check counted only completions. | High. Bind every native pair and revalidate the lineage, route and positive targeting on receipt load. |
-| The canary permission profile differed from the product root. | High. Use workspace-write and on-request for the production primary canary and product turn. A typed native diagnostic proved the primary can read the installed BMAD skill with a sibling story worktree as command cwd. The Linux sandbox refuses the candidate worktree skill symlink in workspace-write mode, so candidate proof is explicitly read-only and cannot admit a product turn. |
-| The original relay omitted native approval scope and model reroute signals. | High. Forward complete bounded requests with one-time decisions, consume native resolution, and stop on an explicit route substitution. |
-| Clean Git status could hide locally skipped files. | High. Check the launcher, configuration, admission and instruction sources directly against their committed Git blobs. |
-| A detached product root would block normal post-merge worktree retirement. | High. Qualify production at synchronized stable primary with a precise private preserved-path manifest and allow ancestor advances only for byte-identical control inputs. Candidate checkout proof does not admit primary. |
-| Root completion alone could ignore active descendants. | High. Reconcile typed spawned IDs, terminal turns and closed or idle metadata before serializing a verified cleanup receipt. |
-| A catalog could be removed while process shutdown was unverified. | Medium. Report the exact process group and keep only its private catalog for recovery on every unverified signal/group shutdown path. |
-| The final source comparison omitted admission artifacts and the packaged launcher on primary advancement. | Medium. Revalidate full admitted runtime bytes after process cleanup, independently from native shutdown evidence. |
+The owner rescoped the former Project-scoped native Codex loop story on 2026-12-30. Earlier Codex selector, transport, and canary findings are historical engineering evidence only; they do not satisfy any acceptance criterion for this Synthetic alias migration.

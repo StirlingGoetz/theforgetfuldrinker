@@ -1,7 +1,7 @@
 ---
 ticket: story-public-website
 type: chore
-status: in-progress
+status: done
 baseline_revision: cb8cd69cd9e6bb0aeaf972f5f8d2542e10cace7d
 title: Prepare the public application website
 created: '2026-12-05'
@@ -85,3 +85,7 @@ context: []
 - `node scripts/dev/generate-mobile-third-party-notices.mjs --check` — expected: 650 entries, 725 identities, 284 notice groups and 52 declared-only fallbacks, with the manually verified native section untouched.
 - `bash scripts/dev/test-integration.sh` — expected: all integration gates/tests pass, including new and existing secret-scan arms.
 - Local HTML/CSS/link inspection at narrow and wide viewport sizes — expected: readable semantic content, visible keyboard focus and no horizontal overflow.
+
+## Owner closure — 2026-12-30
+
+The owner confirmed this story done at `https://stirlinggoetz.github.io/theforgetfuldrinker/`. The separate [publication record](../../docs/website-publication-20261210.md) verifies the approved public deployment and anonymous delivery. This later publication supersedes the preparation-only status remarks above without changing their historical scope or evidence.

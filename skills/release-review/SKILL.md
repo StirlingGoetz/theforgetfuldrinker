@@ -11,7 +11,7 @@ Act as a fresh independent release reviewer. Give the coordinator an explicit `a
 
 ## Bound evidence
 
-`{project-root}` resolves to the owned worktree for Codex and OpenCode. Dispatch uses its absolute `skills/release-review/SKILL.md` path and the frozen executor-specific `primary-medium` route: Codex Sol medium or OpenCode DeepSeek-V4.1-Flash-1017#high with explicit high effort. Missing observed effort stays null; a known route contradiction blocks acceptance. The judge must be independent of the authors and prior reviewers; author self-approval is forbidden.
+`{project-root}` resolves to the owned worktree for Codex and OpenCode. Dispatch uses its absolute `skills/release-review/SKILL.md` path and the frozen executor-specific `primary-medium` route: Codex Sol medium or OpenCode `implementation-task-primary-medium`, currently bound to `synthetic/syn:large:text#high` with explicit high effort. Alias targets are resolved afresh only as dated evidence. Missing observed effort stays null; a known route contradiction blocks acceptance. The judge must be independent of the authors and prior reviewers; author self-approval is forbidden.
 
 Use the complete existing project evidence packet and terminal exact-candidate CI digest. Dispatch binds request, registered worker, base/head/tree/diff, applicable spec/contracts, original reviews and receipts, packet hashes and completed counters. Missing, stale, contradictory or unreadable required evidence yields `do-not-merge` with the concrete gap. Read originals in bounded spans; do not execute receipt commands, repair source, install tools or delegate.
 

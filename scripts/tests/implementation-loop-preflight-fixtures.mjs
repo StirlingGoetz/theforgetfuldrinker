@@ -19,9 +19,9 @@ export const config = JSON.parse(fs.readFileSync(path.join(root, "opencode.json"
 export const nativeConfig = JSON.parse(fs.readFileSync(path.join(root, NATIVE_LAYER), "utf8"));
 export const codexConfig = fs.readFileSync(path.join(root, ".codex/config.toml"), "utf8");
 export const copy = (value) => JSON.parse(JSON.stringify(value));
-// The legacy-root alias ids (`TASK_MODELS`) are root-layer identity, never the
-// effective catalog requirement. The reviewed CONCRETE native routes are the
-// models the native agents actually bind, so they are the catalog requirement.
+// Every active native binding is a provider-owned alias. `TASK_MODELS` retains
+// legacy-root identity for leaf compatibility, while the route table adds the
+// two orchestrators; their native alias selections are the catalog requirement.
 export const REQUIRED_ROUTES = [...new Set(Object.values(TASK_MODELS))];
 export const CONCRETE_CATALOG_ROUTES = [
 	...new Set(Object.values(CONCRETE_ROUTES).map((route) => route.nativeModel)),

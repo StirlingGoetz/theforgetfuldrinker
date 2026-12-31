@@ -5,7 +5,7 @@
       "mode": "primary",
       "description": "Coordinate the requested epic through fresh story orchestrators.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
+      "model": "synthetic/syn:large:text#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -23,7 +23,7 @@
       "mode": "subagent",
       "description": "Own one assigned story and dispatch bounded implementation-loop task agents.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-story.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
+      "model": "synthetic/syn:large:text#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -48,7 +48,7 @@
       "mode": "subagent",
       "description": "Read-only native hierarchy canary; use a named route profile for product tasks.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
+      "model": "synthetic/syn:large:text#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
@@ -56,9 +56,9 @@
     },
     "implementation-task-primary-low": {
       "mode": "subagent",
-      "description": "Routine bounded interpretation; temporary user-selected DeepSeek 1017 high variant.",
+      "description": "Routine bounded interpretation; primary Synthetic alias high variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
+      "model": "synthetic/syn:large:text#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -78,9 +78,9 @@
     },
     "implementation-task-primary-medium": {
       "mode": "subagent",
-      "description": "Ordinary work; temporary user-selected DeepSeek 1017 high variant.",
+      "description": "Ordinary work; primary Synthetic alias high variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
+      "model": "synthetic/syn:large:text#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -102,7 +102,7 @@
       "mode": "subagent",
       "description": "One bounded task with the high native reasoning variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
+      "model": "synthetic/syn:large:text#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -122,9 +122,9 @@
     },
     "implementation-task-primary-max": {
       "mode": "subagent",
-      "description": "Selective integrity-design escalation; temporary user-selected DeepSeek 1017 high variant.",
+      "description": "Selective integrity-design escalation; primary Synthetic alias high variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017#high",
+      "model": "synthetic/syn:large:text#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -146,7 +146,7 @@
       "mode": "subagent",
       "description": "Independent narrow-medium interpretation with the medium native variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:zai-org/GLM-4.7-Flash#medium",
+      "model": "synthetic/syn:small:text#medium",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -168,7 +168,7 @@
       "mode": "subagent",
       "description": "Independent narrow-high review with the high native variant.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:zai-org/GLM-5.3-Flash#high",
+      "model": "synthetic/syn:large:vision#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -190,7 +190,7 @@
       "mode": "subagent",
       "description": "Emergency-high escalation with the high native variant after repeated same-cause failures.",
       "system": "{file:../_bmad-output/planning-artifacts/implementation-loop-task.md}",
-      "model": "synthetic/hf:moonshotai/Kimi-K3#high",
+      "model": "synthetic/infinite:small:vision#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
@@ -212,99 +212,6 @@
   "providers": {
     "synthetic": {
       "models": {
-        "hf:deepseek-ai/DeepSeek-V4.1-Flash": {
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } }
-          ]
-        },
-        "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017": {
-          "name": "DeepSeek V4.1 Flash 10/17",
-          "modelID": "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-          "package": "@opencode/ai/providers/openai-compatible",
-          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
-          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens", "requireReasoning": true },
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"],
-            "temperature": true,
-            "reasoning": { "supported": true, "effort": ["none", "low", "high", "xhigh", "max"] }
-          },
-          "limit": { "context": 524288, "output": 65536 },
-          "cost": {
-            "input": 0.6,
-            "output": 1.2,
-            "cache": { "read": 0.03, "write": 0 }
-          },
-          "body": { "reasoning_effort": "high" },
-          "variants": [
-            { "id": "none", "body": { "reasoning_effort": "none" } },
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "max", "body": { "reasoning_effort": "max" } }
-          ]
-        },
-        "hf:zai-org/GLM-4.7-Flash": {
-          "variants": [{ "id": "medium", "body": { "reasoning_effort": "medium" } }]
-        },
-        "hf:zai-org/GLM-5.3-Flash": {
-          "name": "GLM 5.3 Flash",
-          "modelID": "hf:zai-org/GLM-5.3-Flash",
-          "package": "@opencode/ai/providers/openai-compatible",
-          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
-          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"],
-            "temperature": true,
-            "reasoning": { "supported": true, "effort": ["low", "high", "max"] }
-          },
-          "limit": { "context": 524288, "output": 65536 },
-          "cost": {
-            "input": 0.15,
-            "output": 0.5,
-            "cache": { "read": 0.04, "write": 0 }
-          },
-          "body": { "reasoning_effort": "low" },
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "max", "body": { "reasoning_effort": "max" } }
-          ]
-        },
-        "hf:moonshotai/Kimi-K3": {
-          "variants": [{ "id": "high", "body": { "reasoning_effort": "high" } }]
-        },
-        "hf:moonshotai/Kimi-K3.1-Pro": {
-          "name": "Kimi K3.1 Pro",
-          "modelID": "hf:moonshotai/Kimi-K3.1-Pro",
-          "package": "@opencode/ai/providers/openai-compatible",
-          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
-          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"],
-            "temperature": true,
-            "reasoning": { "supported": true, "effort": ["low", "high", "max"] }
-          },
-          "limit": { "context": 524288, "output": 65536 },
-          "cost": {
-            "input": 2,
-            "output": 10,
-            "cache": { "read": 0.2, "write": 0 }
-          },
-          "body": { "reasoning_effort": "max" },
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "max", "body": { "reasoning_effort": "max" } }
-          ]
-        },
         "infinite:small:vision": {
           "name": "infinite:small:vision",
           "modelID": "infinite:small:vision",
@@ -422,75 +329,20 @@
             "input": ["text", "image"],
             "output": ["text"],
             "temperature": true,
-            "reasoning": { "supported": true, "effort": ["none", "low", "high", "xhigh", "max"] }
-          },
-          "limit": { "context": 524288, "output": 65536 },
-          "cost": {
-            "input": 0.6,
-            "output": 1.2,
-            "cache": { "read": 0.03, "write": 0 }
-          },
-          "variants": [
-            { "id": "none", "body": { "reasoning_effort": "none" } },
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } },
-            { "id": "max", "body": { "reasoning_effort": "max" } }
-          ]
-        },
-        "hf:zai-org/GLM-5.3": {
-          "name": "GLM 5.3",
-          "modelID": "hf:zai-org/GLM-5.3",
-          "package": "@opencode/ai/providers/openai-compatible",
-          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
-          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"],
-            "temperature": true,
-            "reasoning": { "supported": true, "effort": ["low", "high", "max"] }
-          },
-          "limit": { "context": 524288, "output": 65536 },
-          "cost": {
-            "input": 1.4,
-            "output": 4.4,
-            "cache": { "read": 0.26, "write": 0 }
-          },
-          "body": { "reasoning_effort": "max" },
-          "variants": [
-            { "id": "low", "body": { "reasoning_effort": "low" } },
-            { "id": "high", "body": { "reasoning_effort": "high" } },
-            { "id": "max", "body": { "reasoning_effort": "max" } }
-          ]
-        },
-        "hf:Qwen/Qwen3.8-27B": {
-          "name": "Qwen 3.8 27B",
-          "modelID": "hf:Qwen/Qwen3.8-27B",
-          "package": "@opencode/ai/providers/openai-compatible",
-          "settings": { "baseURL": "https://api.synthetic.new/openai/v1", "provider": "synthetic" },
-          "compatibility": { "reasoningField": "reasoning_content", "maxTokensField": "max_tokens" },
-          "capabilities": {
-            "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"],
-            "temperature": true,
             "reasoning": { "supported": true, "effort": ["low", "medium", "xhigh"] }
           },
-          "limit": { "context": 262144, "output": 65536 },
+          "limit": { "context": 1024000, "output": 65536 },
           "cost": {
-            "input": 0.45,
-            "output": 2.2,
-            "cache": { "read": 0.09, "write": 0 }
+            "input": 0.08,
+            "output": 0.4,
+            "cache": { "read": 0.02, "write": 0 }
           },
-          "body": { "reasoning_effort": "xhigh" },
           "variants": [
             { "id": "low", "body": { "reasoning_effort": "low" } },
             { "id": "medium", "body": { "reasoning_effort": "medium" } },
             { "id": "xhigh", "body": { "reasoning_effort": "xhigh" } }
           ]
-        },
-        "hf:openai/gpt-oss-120b": { "disabled": true }
+        }
       }
     }
   },

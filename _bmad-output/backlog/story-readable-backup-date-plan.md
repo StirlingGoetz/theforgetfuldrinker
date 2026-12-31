@@ -1,7 +1,7 @@
 ---
 ticket: story-readable-backup-date
 type: bugfix
-status: in-review
+status: done
 title: Readable backup date and time
 created: '2026-10-22'
 route: oneshot
@@ -32,3 +32,7 @@ context: []
 ## Review Triage Log
 
 - LOW — Independent Terra/high review found the new timestamp template missing from the declared thirteen-cell restore copy census. Resolved by pinning all fourteen cells in both required and consumed lists, updating the count assertion and root DOX count, and explaining the authorized additive template in the string table. No behavior defects found.
+
+## Owner closure — 2026-12-30
+
+The owner confirmed this story done and present in the latest builds. The implemented `composeBackupTimestamp` display path and the passing candidate verification above support closure.
