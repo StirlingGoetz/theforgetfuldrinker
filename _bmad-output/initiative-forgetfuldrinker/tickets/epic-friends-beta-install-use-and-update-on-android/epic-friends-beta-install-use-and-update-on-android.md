@@ -64,4 +64,6 @@ Current Android distribution is restricted to invited friends through supervised
 
 ## Notes
 
+Closure audit (2026-12-31): owner-reported support-inbox delivery and a Play-delivered build 27 upgrade that retained production pour records address the Story 8.7 inbox item and Story 8.8 update preservation. Epic closure is still blocked by unverified owner-reviewed declarations, the authorized non-invited-account exclusion check, Play-delivered core-flow smoke evidence and Story 8.8 execution/acceptance. Story 8.7 remains in progress and Story 8.8 remains backlog.
+
 Retrospective optional.
