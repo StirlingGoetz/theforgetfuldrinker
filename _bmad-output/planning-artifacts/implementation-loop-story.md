@@ -30,14 +30,14 @@ The entry point's [quota-conscious model routes](implementation-loop.md#quota-co
 |---|---|---|---|
 | `deterministic` | No model | No model | Git/YAML mechanics, command execution, evidence checks, CI polling, merge, cleanup |
 | `primary-low` | `implementation-task-primary-low` (low requested) | `gpt-6.1-sol`, `low` | Routine inventory interpretation, bounded execution walkthroughs, report prose |
-| `primary-medium` | `implementation-task-primary-medium` (low on current DeepSeek; medium workload) | `gpt-6.1-sol`, `medium` | Routine briefs, ordinary build/repair, bounded revalidation, release decisions, initial automation |
+| `primary-medium` | `implementation-task-primary-medium` (high native variant; medium workload) | `gpt-6.1-sol`, `medium` | Routine briefs, ordinary build/repair, bounded revalidation, release decisions, initial automation |
 | `primary-high` | `implementation-task-primary-high` (high requested) | `gpt-6.1-sol`, `high` | Complex ATDD, diagnosis, substantive code review, security/NFR and risk judgment |
 | `primary-max` | `implementation-task-primary-max` (supported xhigh, then selective max) | `gpt-6.1-sol`, supported `xhigh` then `max` | Selective escalation after difficult concurrency/data-integrity design at high |
 | `narrow-medium` | `implementation-task-narrow-medium` | `gpt-6-luna`, `medium` | Narrow independent traceability and receipt review |
 | `narrow-high` | `implementation-task-narrow-high` | `gpt-6.1-terra`, `high` | Narrow independent test-quality and specialist review |
 | `emergency-high` | `implementation-task-emergency-high` | `gpt-6-astra`, `high` | Repeated evidence-confirmed semantic failures |
 
-The Synthetic primary-low/medium/max cells describe normal task intent. The entry point's explicit user-selected 1017/high override currently controls all seven primary profiles, including the canary; no row authorizes changing those effective bindings. OpenAI in OpenCode requires the entry point's provider-specific qualification before using this column.
+The Synthetic primary-low/medium/max cells describe normal task intent. Every current primary profile, including the canary, binds the Synthetic-owned alias `synthetic/syn:large:text#high`; no row authorizes changing that effective binding or substituting its dated resolved target. OpenAI in OpenCode requires the entry point's provider-specific qualification before using this column.
 
 Assign routes by task, not by the model currently selected in the TUI:
 

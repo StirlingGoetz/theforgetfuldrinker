@@ -13,6 +13,7 @@ export const TASK_MODELS = {
 	"implementation-task-primary-high": "synthetic/syn:large:text",
 	"implementation-task-primary-max": "synthetic/syn:large:text",
 	"implementation-task-narrow-medium": "synthetic/syn:small:text",
+	// Inactive byte-frozen legacy identities; CONCRETE_ROUTES owns active aliases.
 	"implementation-task-narrow-high": "synthetic/hf:zai-org/GLM-5.3-Flash",
 	"implementation-task-emergency-high": "synthetic/hf:moonshotai/Kimi-K3",
 };
@@ -29,76 +30,77 @@ export const TASK_EFFORTS = {
 // Root `opencode.json` remains legacy/base compatibility only.
 export const NATIVE_LAYER = ".opencode/opencode.json";
 export const LEGACY_LAYER = "opencode.json";
-// Four distinct concrete routes (AC4). `requested` is the legacy-root identity;
-// `native` is the effective native `model#variant` selection.
+// Snapshot 2026-12-31: `requested`/`nativeModel` are frozen Synthetic aliases;
+// `resolved` is dated qualification evidence, never a native binding. The legacy
+// export name remains for mechanical contract compatibility.
 export const CONCRETE_ROUTES = {
 	"epic-orchestrator": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-		aliasOf: null,
-		selection: "explicit-user-choice-alias-deferred",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+		aliasOf: "DeepSeek V4.1 Flash 12/14",
+		selection: "synthetic-owned-alias",
 		effort: "high",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		nativeModel: "synthetic/syn:large:text",
 		variant: "high",
 		workload: "epic coordination through fresh story orchestrators",
 	},
 	"story-orchestrator": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-		aliasOf: null,
-		selection: "explicit-user-choice-alias-deferred",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+		aliasOf: "DeepSeek V4.1 Flash 12/14",
+		selection: "synthetic-owned-alias",
 		effort: "high",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		nativeModel: "synthetic/syn:large:text",
 		variant: "high",
 		workload: "one assigned story with bounded leaf dispatch",
 	},
 	"implementation-task": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-		aliasOf: null,
-		selection: "explicit-user-choice-alias-deferred",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+		aliasOf: "DeepSeek V4.1 Flash 12/14",
+		selection: "synthetic-owned-alias",
 		effort: "high",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		nativeModel: "synthetic/syn:large:text",
 		variant: "high",
 		workload: "harmless read-only native hierarchy canary",
 	},
 	"implementation-task-primary-low": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-		aliasOf: null,
-		selection: "explicit-user-choice-alias-deferred",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+		aliasOf: "DeepSeek V4.1 Flash 12/14",
+		selection: "synthetic-owned-alias",
 		effort: "high",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		nativeModel: "synthetic/syn:large:text",
 		variant: "high",
 		workload: "routine bounded interpretation",
 	},
 	"implementation-task-primary-medium": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-		aliasOf: null,
-		selection: "explicit-user-choice-alias-deferred",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+		aliasOf: "DeepSeek V4.1 Flash 12/14",
+		selection: "synthetic-owned-alias",
 		effort: "high",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		nativeModel: "synthetic/syn:large:text",
 		variant: "high",
 		workload: "ordinary briefs, implementation, scoped repair and bounded revalidation",
 	},
 	"implementation-task-primary-high": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-		aliasOf: null,
-		selection: "explicit-user-choice-alias-deferred",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+		aliasOf: "DeepSeek V4.1 Flash 12/14",
+		selection: "synthetic-owned-alias",
 		effort: "high",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		nativeModel: "synthetic/syn:large:text",
 		variant: "high",
 		workload: "complex ATDD, diagnosis, substantive review and integrity design",
 	},
 	"implementation-task-primary-max": {
 		requested: "synthetic/syn:large:text",
-		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-		aliasOf: null,
-		selection: "explicit-user-choice-alias-deferred",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+		aliasOf: "DeepSeek V4.1 Flash 12/14",
+		selection: "synthetic-owned-alias",
 		effort: "high",
-		nativeModel: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+		nativeModel: "synthetic/syn:large:text",
 		variant: "high",
 		workload: "selective integrity-design escalation after demonstrated difficulty at high",
 	},
@@ -107,43 +109,71 @@ export const CONCRETE_ROUTES = {
 		resolved: "synthetic/hf:zai-org/GLM-4.7-Flash",
 		aliasOf: "GLM 4.7 Flash",
 		effort: "medium",
-		nativeModel: "synthetic/hf:zai-org/GLM-4.7-Flash",
+		nativeModel: "synthetic/syn:small:text",
 		variant: "medium",
 		workload: "independent narrow-medium interpretation and traceability",
 	},
 	"implementation-task-narrow-high": {
-		requested: "synthetic/hf:zai-org/GLM-5.3-Flash",
-		resolved: "synthetic/hf:zai-org/GLM-5.3-Flash",
-		aliasOf: null,
+		requested: "synthetic/syn:large:vision",
+		resolved: "synthetic/hf:moonshotai/Kimi-K3.1-Pro",
+		aliasOf: "Kimi K3.1 Pro",
 		effort: "high",
-		nativeModel: "synthetic/hf:zai-org/GLM-5.3-Flash",
+		nativeModel: "synthetic/syn:large:vision",
 		variant: "high",
 		workload: "independent narrow-high review",
 	},
 	"implementation-task-emergency-high": {
-		requested: "synthetic/hf:moonshotai/Kimi-K3",
-		resolved: "synthetic/hf:moonshotai/Kimi-K3",
-		aliasOf: null,
+		requested: "synthetic/infinite:small:vision",
+		resolved: "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+		aliasOf: "DeepSeek V4.1 Flash 12/14",
 		effort: "high",
-		nativeModel: "synthetic/hf:moonshotai/Kimi-K3",
+		nativeModel: "synthetic/infinite:small:vision",
 		variant: "high",
 		workload: "emergency-high escalation after two evidence-confirmed same-cause failures",
 	},
 };
-// Capability evidence: the current provider advertises these efforts per concrete
-// model. Unknown effort stays null; a route whose effort is absent here cannot be
-// represented as supported.
-// Explicit 1017/high: Project017 release-refresh-20261030/
-// project015-native-explicit-preparation/explicit-capability-evidence.json;
-// core-codex164-completion.json SHA256 92c4671c91f2a21d77c408c922498b636a90a061c7ac40a342fb4158672b5491.
-// Accepted submission is not observed internal effort; that remains null.
+// Provider capability snapshot reviewed 2026-12-31 through Synthetic's model
+// catalog. Unknown observed effort stays null; accepted submission is not proof
+// of internal effort. Native metadata must agree with this dated alias snapshot.
 export const ROUTE_CAPABILITY = {
-	"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017": { efforts: ["high"] },
-	"synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash": { efforts: ["low", "high", "xhigh"] },
-	"synthetic/hf:zai-org/GLM-4.7-Flash": { efforts: ["medium"] },
-	"synthetic/hf:zai-org/GLM-5.3-Flash": { efforts: ["high"] },
-	"synthetic/hf:moonshotai/Kimi-K3": { efforts: ["high"] },
+	"synthetic/syn:large:text": { efforts: ["none", "low", "high", "xhigh", "max"] },
+	"synthetic/syn:small:text": { efforts: ["none", "low", "medium", "high"] },
+	"synthetic/syn:large:vision": { efforts: ["low", "high", "max"] },
+	"synthetic/syn:small:vision": { efforts: ["low", "medium", "xhigh"] },
+	"synthetic/infinite:small:vision": { efforts: ["none", "low", "high", "xhigh", "max"] },
 };
+// Resolve current provider catalog evidence without changing the tracked alias.
+// This is dated static evidence only, never an execution or internal-effort claim.
+export function resolveNativeAliases(config, catalog) {
+	if (!Array.isArray(catalog?.data)) throw new TypeError("alias-catalog-invalid");
+	const entries = new Map(catalog.data.map((entry) => [entry?.id, entry]));
+	return Object.entries(config?.agents ?? {}).map(([name, role]) => {
+		const binding = role?.model?.match(/^synthetic\/((?:syn|infinite):[^#]+)#([^#]+)$/);
+		if (!binding) throw new Error(`alias-route-concrete-active-binding:${name}`);
+		const [, alias, effort] = binding;
+		const entry = entries.get(alias);
+		if (!entry) throw new Error(`alias-route-unavailable:${name}`);
+		if (typeof entry.hugging_face_id !== "string" || !entry.hugging_face_id.trim()) {
+			throw new Error(`alias-resolution-missing:${name}`);
+		}
+		const efforts = entry.reasoning_parameters?.efforts;
+		if (!Array.isArray(efforts) || !efforts.includes(effort)) {
+			throw new Error(`alias-route-effort-unsupported:${name}`);
+		}
+		return {
+			role: name,
+			requested: `synthetic/${alias}`,
+			nativeBinding: role.model,
+			resolved: `synthetic/hf:${entry.hugging_face_id}`,
+			effort,
+			effortMode: "explicit",
+			supportedEfforts: [...efforts],
+			observedEffort: null,
+			modelExecutionVerified: false,
+		};
+	});
+}
+
 // Legacy per-agent camel/snake-case reasoning fields. OpenCode 2.0.30 IGNORES
 // these; they must be explicitly mapped to a native variant, never silently accepted.
 export const LEGACY_EFFORT_FIELDS = ["reasoningEffort", "reasoning_effort"];
@@ -440,10 +470,18 @@ export function validateNativeHierarchy(config) {
 			issues.push(`${name}-unexpected-agent`);
 		}
 		if (role.mode !== expectedMode) issues.push(`${name}-mode-missing`);
-		// AC4: each frozen role binds its concrete model#variant.
+		// Every frozen role binds its Synthetic-owned alias#variant directly.
 		if (route) {
 			const expectedBinding = `${route.nativeModel}#${route.variant}`;
-			if (role.model !== expectedBinding) issues.push(`${name}-concrete-route-binding-mismatch`);
+			if (role.model !== expectedBinding) {
+				issues.push(`${name}-alias-route-binding-mismatch`);
+				const alias = typeof role.model === "string"
+					? role.model.match(/^synthetic\/((?:syn|infinite):[^#]+)#[^#]+$/)?.[1]
+					: null;
+				if (alias && !config.providers?.synthetic?.models?.[alias]) {
+					issues.push(`alias-route-unknown:${name}`);
+				}
+			}
 			if (
 				role.system !== `${NATIVE_SYSTEM_PREFIX}${ROLE_FILES[name]}}`
 			) {
@@ -695,7 +733,7 @@ export function validateNativeHierarchy(config) {
 	for (const name of expectedRoleNames()) {
 		if (!agents[name]) issues.push(`${name}-role-missing`);
 	}
-	// AC4: concrete route representation, capability metadata and alias freeze.
+	// Alias representation, current capability metadata and frozen variants.
 	const variants = config?.providers?.synthetic?.models;
 	if (!variants || typeof variants !== "object") {
 		issues.push("native-provider-variants-missing");
@@ -704,7 +742,7 @@ export function validateNativeHierarchy(config) {
 	for (const [name, route] of Object.entries(CONCRETE_ROUTES)) {
 		const model = variants[route.nativeModel.replace(/^synthetic\//, "")];
 		if (!model) {
-			issues.push(`concrete-route-model-missing:${name}`);
+			issues.push(`alias-route-model-missing:${name}`);
 			continue;
 		}
 		// A duplicated variant id is ambiguous: a `find` takes the FIRST match
@@ -713,20 +751,34 @@ export function validateNativeHierarchy(config) {
 		const variantList = Array.isArray(model.variants) ? model.variants : [];
 		const matchingVariants = variantList.filter((entry) => entry?.id === route.variant);
 		if (matchingVariants.length > 1) {
-			issues.push(`concrete-route-variant-duplicate:${name}`);
+			issues.push(`alias-route-variant-duplicate:${name}`);
 			continue;
 		}
 		const capsule = matchingVariants[0];
 		if (!capsule) {
-			issues.push(`concrete-route-variant-missing:${name}`);
+			issues.push(`alias-route-variant-missing:${name}`);
 			continue;
 		}
 		if (capsule.body?.reasoning_effort !== route.effort) {
-			issues.push(`concrete-route-effort-mismatch:${name}`);
+			issues.push(`alias-route-effort-mismatch:${name}`);
 		}
 		const capability = ROUTE_CAPABILITY[route.nativeModel];
-		if (!capability || !capability.efforts.includes(route.effort)) {
-			issues.push(`concrete-route-effort-unsupported:${name}`);
+		const advertised = model.capabilities?.reasoning?.effort;
+		if (
+			!capability ||
+			!capability.efforts.includes(route.effort) ||
+			!Array.isArray(advertised) ||
+			!advertised.includes(route.effort)
+		) {
+			issues.push(`alias-route-effort-unsupported:${name}`);
+		}
+		if (
+			!Array.isArray(advertised) ||
+			!capability ||
+			advertised.length !== capability.efforts.length ||
+			!advertised.every((effort, index) => effort === capability.efforts[index])
+		) {
+			issues.push(`alias-capability-metadata-mismatch:${name}`);
 		}
 	}
 	const mapping = LEGACY_EFFORT_MAPPING;
@@ -1156,10 +1208,9 @@ export function preflight({ cwd = process.cwd(), executor, runner = run } = {}) 
 		);
 	}
 	if (executor === "opencode" || executor === "post-rebuild") {
-		// AC3 requires exactly the reviewed CONCRETE routes the effective native
-		// layer binds, not the legacy-root alias ids (`TASK_MODELS`). The aliases
-		// are root-layer identity; the native agents select the concrete
-		// `nativeModel` values, so those are the required catalog entries.
+		// Catalog admission covers exactly the aliases the effective native layer
+		// binds, including the two orchestrators. Concrete resolutions belong only
+		// to dated qualification evidence and are never required active bindings.
 		const required = [...new Set(Object.values(CONCRETE_ROUTES).map((route) => route.nativeModel))];
 		// Supported 2.x enumeration: one route per line. The legacy positional
 		// provider filter is unsupported and is never inferred here.

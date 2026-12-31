@@ -1,7 +1,7 @@
 ---
 ticket: story-codex-0167-scoped-executor
 type: chore
-status: backlog
+status: in-review
 title: Maintain the implementation loop with Synthetic aliases and reasoning levels
 created: '2026-11-17'
 rescoped: '2026-12-30'
@@ -54,11 +54,11 @@ context: []
 
 ## Tasks & Acceptance
 
-- [ ] Capture the current Synthetic alias catalog, concrete resolutions, and supported reasoning levels at implementation time.
-- [ ] Convert all active Synthetic role bindings and canonical routing documentation to Synthetic aliases only.
-- [ ] Update static/preflight validation so concrete active bindings, unknown aliases, and unsupported reasoning levels fail closed.
-- [ ] Run capped loop tests, exact-source runtime preflight, and the harmless native hierarchy canary for every affected route class.
-- [ ] Obtain independent review and record residual provider limitations without claiming unavailable model telemetry.
+- [x] Capture the current Synthetic alias catalog, concrete resolutions, and supported reasoning levels at implementation time.
+- [x] Convert all active Synthetic role bindings and canonical routing documentation to Synthetic aliases only.
+- [x] Update static/preflight validation so concrete active bindings, unknown aliases, and unsupported reasoning levels fail closed.
+- [x] Run capped loop tests, exact-source runtime preflight, and the harmless native hierarchy canary for every affected route class.
+- [x] Obtain independent review and record residual provider limitations without claiming unavailable model telemetry.
 
 **Acceptance Criteria:**
 - Given the tracked native configuration, when active Synthetic routes are enumerated, then every one uses a Synthetic-owned alias and no concrete hosted model ID remains in an active role binding.

@@ -15,6 +15,7 @@ const suites = [
 	"scripts/tests/implementation-loop-preflight-runtime.test.mjs",
 	"scripts/tests/implementation-loop-preflight-catalog.test.mjs",
 	"scripts/tests/implementation-loop-preflight-readiness.test.mjs",
+	"scripts/tests/implementation-loop-synthetic-aliases.atdd.test.mjs",
 	"scripts/tests/codex-loop-catalog.test.mjs",
 	"scripts/tests/codex-loop-stdio.test.mjs",
 	"scripts/tests/codex-loop-launch.test.mjs",

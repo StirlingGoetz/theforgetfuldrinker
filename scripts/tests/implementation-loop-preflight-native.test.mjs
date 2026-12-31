@@ -251,7 +251,7 @@ describe("ignored legacy fields", () => {
 		modeled.agents["implementation-task-primary-low"].model = "synthetic/syn:large:text";
 		assert.ok(
 			validateNativeHierarchy(modeled).includes(
-				"implementation-task-primary-low-concrete-route-binding-mismatch",
+				"implementation-task-primary-low-alias-route-binding-mismatch",
 			),
 		);
 		const canary = copy(nativeConfig);
@@ -364,13 +364,13 @@ describe("native absence cases fail closed", () => {
 
 	test("an absent selected variant capsule is refused by exact issue identity", () => {
 		const changed = copy(nativeConfig);
-		changed.providers.synthetic.models["hf:zai-org/GLM-4.7-Flash"].variants = changed.providers
-			.synthetic.models["hf:zai-org/GLM-4.7-Flash"].variants.filter(
+		changed.providers.synthetic.models["syn:small:text"].variants = changed.providers
+			.synthetic.models["syn:small:text"].variants.filter(
 				(entry) => entry.id !== "medium",
 			);
 		assert.ok(
 			validateNativeHierarchy(changed).includes(
-				"concrete-route-variant-missing:implementation-task-narrow-medium",
+				"alias-route-variant-missing:implementation-task-narrow-medium",
 			),
 		);
 	});
