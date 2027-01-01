@@ -1,12 +1,12 @@
 ---
 ticket: 7
 type: chore
-status: in-review
+status: done
 ---
 
 # Story 8.7: Prepare truthful store materials and simple tester guidance
 
-The build 27 store materials are in review. Delivery and release qualification remain separate.
+The build 27 store materials were accepted at the merge of [PR 811](https://github.com/StirlingGoetz/theforgetfuldrinker/pull/811) on January 1, 2027. Delivery and release qualification remain separate.
 
 ## Story
 
@@ -39,7 +39,7 @@ Dependency completion does not qualify a newer binary or its screenshots.
 - [x] Reconcile policy, contact and support fallback (AC3). The owner confirmed manual inbox delivery on December 31.
 - [x] Prepare the private tester guide (AC4). The build 25 offline walkthrough and the owner’s build 27 update report cover different parts of the journey.
 - [x] Reconcile all five criteria with the build 27 materials, independent review and owner decisions.
-- [ ] Complete formal acceptance at merge close. Keep delivery checks with Story 8.8.
+- [x] Accept the five store readiness criteria at merge `b0cc8546`. Delivery checks remain with Story 8.8.
 
 ### Review Findings
 
