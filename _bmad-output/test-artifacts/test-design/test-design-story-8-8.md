@@ -15,7 +15,7 @@ This delta reuses the dated [Epic 8 strategy](test-design-epic-8.md), preserving
 
 ## Entry and evidence limits
 
-Parent PO evidence establishes seven dependencies, each uniquely joined by numeric identity to a done plan and hash, with clean traceability and readiness for 8.8. This leaf reuses that proof without requalifying dependencies. No joined 8.8 plan exists. Parent's next Dev leaf owns the future `../../initiative-forgetfuldrinker/tickets/story-deliver-and-verify-the-invited-google-play-beta-plan.md` and evidence records.
+Parent PO evidence establishes seven dependencies, each uniquely joined by numeric identity to a done plan and hash, with clean traceability and readiness for 8.8. This leaf reuses that proof without requalifying dependencies. The Dev leaf owns the joined `../../initiative-forgetfuldrinker/tickets/epic-friends-beta-install-use-and-update-on-android/tickets/story-deliver-and-verify-the-invited-google-play-beta-plan.md` and evidence records.
 
 The supplied January 1 recovery records are retained observations, not fresh build/device/Console execution. Private evidence handles below identify the supplied recovery packet; its exact locations, identities and original artifacts stay in the parent's private index.
 
