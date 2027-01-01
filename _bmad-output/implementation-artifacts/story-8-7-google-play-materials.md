@@ -1,8 +1,8 @@
 # Story 8.7 Google Play materials
 
-The current beta is free and invite-only through Google Play Closed testing (Alpha). See [current evidence](#closed-testing-alpha-evidence) and the [owner handoff](#owner-handoff-and-remaining-play-checks). The approved text below is the December 11 baseline.
+The current beta is free and invite-only through Google Play Closed testing (Alpha). See [current evidence](#closed-testing-alpha-evidence) and the [owner handoff](#owner-handoff-and-remaining-play-checks). The [build 27 comparison](#listing-comparison) records the current English editor text against the December 11 baseline.
 
-## Approved listing copy
+## December 11 approved listing copy
 
 **App name**
 The Forgetful Drinker
@@ -68,8 +68,15 @@ IARC submission completed December 16 at 7:17 AM as displayed. The saved summary
 
 The default listing showed Live and Draft changes, last updated December 29. The en-US editor displayed Draft changes. Both the app icon and feature graphic were populated. Publishing overview showed managed publishing off, last publication December 29 and no changes awaiting submission, in review or ready to publish. An empty queue does not establish which assets testers see.
 
-- The short description counter matched the approved length of 75. The full description counter showed 1,694 against 1,554 in the approved block above (trimmed, LF line breaks). Compare the actual wording and claims with build 27 before accepting the text. Counts alone cannot establish text identity.
-- Eight local 1080 × 2160 images matched their provenance and archive hashes. Their filenames and order matched the editor report (Log a Pour, Tasting Notes, Finish, Cask, Palate, Catalog, Share, Backup). Remote hashes were unavailable. The capture used a test-signed APK derived from the build 27 bundle with an owner-authorized journal copy. On January 1, 2027 the founder confirmed an exception to Story 8.7 AC1 for these eight build 27 images only. The approval covers use of the owner’s journal data in this set. Future captures still require fictional records unless separately approved.
+The owner supplied the default English listing on January 1, 2027. The name and 75-character short description match the December 11 baseline exactly. The full description is 1,694 characters, up from 1,554. Only the final bullet changed. The full text can be reconstructed by replacing that bullet with the following line.
+
+> - Keep your journal with you. Back up to a folder you choose, export a readable JSON copy, or restore from a compatible backup. Core journal features work offline. Your journal is encrypted on your device. Backups and full exports are readable JSON files. If you back up, export or share entries, the app or service you choose may keep a copy. The app has no account, ads, analytics or tracking.
+
+The full description has SHA-256 `dcb70e1e0124d33f937ec3f25492873ce138bb067e076426ff810163d9375fd7` (UTF-8, LF, no trailing newline). The 140 additional characters clarify the boundary between the encrypted journal, plain JSON copies and external recipients. Build 27 applies the [database key](../../apps/mobile/src/data/connection.ts) at open. Automatic backups and manual exports use the [JSON serializer](../../apps/mobile/src/services/backup/serializer.ts). The [policy](../../docs/privacy-policy.md) explains who may retain copies. No change to the supplied text is needed.
+
+The unchanged claims match the build 27 source at `c6c0c140`. The log form supports the listed fields and draft recovery. Palate links patterns to Catalog, which supports the advertised searches and verdict filter. The bundled vocabulary contains 70 flavors in seven families with six cask lenses. Sharing offers editable prompts and leaves destination selection to the user. This comparison covers the editor text and retained images. It does not establish which revision testers see.
+
+Eight local 1080 × 2160 images matched their provenance and archive hashes. Their filenames and order matched the editor report (Log a Pour, Tasting Notes, Finish, Cask, Palate, Catalog, Share, Backup). Visual inspection of all eight confirmed consistent branding and corresponding journal, discovery, sharing and backup controls. No unrelated account details or identifying device information were visible. Remote hashes were unavailable. The capture used a test-signed APK derived from the build 27 bundle with an owner-authorized journal copy. On January 1, 2027 the founder confirmed an exception to Story 8.7 AC1 for these eight build 27 images only. The approval covers use of the owner’s journal data in this set. Future captures still require fictional records unless separately approved.
 
 ### Historical build 25 scope
 

@@ -64,10 +64,10 @@ Current Android distribution is restricted to invited friends through supervised
 
 ## Notes
 
-Decision: 2027-01-01. Retain the six completed stories and keep store readiness (8.7) in progress. The [Alpha evidence and owner handoff](../../../implementation-artifacts/story-8-7-google-play-materials.md#closed-testing-alpha-evidence) supersede the earlier declaration inventory. The owner confirmed inbox delivery and personal review of the December 16 declarations before submission. The owner approved the eight build 27 phone screenshots as a specific exception to the fictional-data requirement (8.7-INT-001). Compare the full English listing description with the approved copy and build 27 before accepting the materials.
+Decision: 2027-01-01. Retain the six completed stories and move store readiness (8.7) to review. The [Alpha evidence and owner handoff](../../../implementation-artifacts/story-8-7-google-play-materials.md#closed-testing-alpha-evidence) supersede the earlier declaration inventory. The owner confirmed inbox delivery and personal review of the December 16 declarations before submission. The owner approved the eight build 27 phone screenshots as a specific exception to the fictional-data requirement (8.7-INT-001). The [listing comparison](../../../implementation-artifacts/story-8-7-google-play-materials.md#listing-comparison) confirms that only the final privacy wording changed. The revised disclosure and eight reviewed screenshots match build 27. The editor showed draft changes, so the review makes no claim about publication.
 
 Decision: 2027-01-01. For the Play upgrade to build 27 only, the owner accepted retention of real pours in place of the fictional-record check (8.8-E2E-004). This resolves record preservation.
 
-Final delivery (8.8) waits on 8.7. Verify both builds’ qualification and notice access, confirm invited installation identity and basic use, and verify authorized non-member exclusion. Complete the private cleanup inventory and final review. The existing Alpha rollout grants no authority for another release.
+BMAD lists final delivery (8.8) as ready to start while 8.7 is in review. Its delivery criteria still require acceptance of 8.1–8.7 for the selected candidate. Verify both builds’ qualification and notice access, confirm invited installation identity and basic use, and verify authorized non-member exclusion. Complete the private cleanup inventory and final review. The existing Alpha rollout grants no authority for another release.
 
 Retrospective optional.
