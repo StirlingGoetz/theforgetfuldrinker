@@ -488,6 +488,74 @@ test("product client relays scoped operator approvals and forwards the same root
 	assert.deepEqual(requests.slice(requestStart).map(([method]) => method), ["thread/start"]);
 });
 
+test("native operator approvals relay protocol-valid payloads above the old 32 KiB cap", async (t) => {
+	const { EventEmitter } = await import("node:events");
+	const { PassThrough } = await import("node:stream");
+	const { runRootTurn } = await import("../dev/codex-loop-product.mjs");
+	const { cwd, root, rootTurn } = canaryFixture(leafRoutes[0]);
+	for (const [name, command, accepted] of [
+		["large command", "printf '%s' " + "x".repeat(64 * 1024), true],
+		["oversized command", "printf '%s' " + "x".repeat(4 * 1024 * 1024), false],
+	]) {
+		await t.test(name, async (subtest) => {
+			const events = new EventEmitter();
+			const stdin = new PassThrough();
+			subtest.after(() => stdin.destroy());
+			const outbound = [];
+			const sent = [];
+			const params = { threadId: root.id, turnId: rootTurn, itemId: "shell-large", command, cwd,
+				availableDecisions: ["accept", "acceptForSession", "decline"] };
+			const connection = {
+				events,
+				async request(method) {
+					if (method === "thread/start") return { cwd, thread: root, model: rootRoute.model,
+						modelProvider: "openai", reasoningEffort: rootRoute.effort, approvalsReviewer: "user",
+						approvalPolicy: "on-request", instructionSources: [cwd + "/AGENTS.md"],
+						sandbox: { type: "workspaceWrite", networkAccess: false, writableRoots: [] } };
+					assert.equal(method, "turn/start");
+					setImmediate(() => {
+						try {
+							events.emit("event", { method: "item/commandExecution/requestApproval", id: 41, params });
+						} catch (error) {
+							events.emit("fault", error);
+						}
+					});
+					return { turn: { id: rootTurn } };
+				},
+				send(message) {
+					sent.push(message);
+					events.emit("event", { method: "serverRequest/resolved", params: { threadId: root.id, requestId: 41 } });
+					events.emit("event", { method: "item/completed", params: { threadId: root.id, turnId: rootTurn,
+						item: { type: "commandExecution", id: "shell-large", status: "completed", exitCode: 0,
+							command, aggregatedOutput: "" } } });
+					events.emit("event", { method: "turn/completed",
+						params: { threadId: root.id, turn: { id: rootTurn, status: "completed" } } });
+				},
+			};
+			const run = runRootTurn(connection, cwd, rootRoute, "Authorized large command", async () => {}, {
+				stdin,
+				stdout: { write(value) {
+					const event = JSON.parse(value);
+					outbound.push(event);
+					if (event.kind === "approval") {
+						stdin.write(JSON.stringify({ kind: "approval", id: event.id, decision: "accept" }) + "\n");
+					}
+					return true;
+				} },
+			});
+			if (!accepted) {
+				await assert.rejects(run, /Oversized native operator request/u);
+				assert.equal(outbound.some(({ kind }) => kind === "approval"), false);
+				assert.deepEqual(sent, []);
+			} else {
+				await run;
+				assert.equal(outbound.find(({ kind }) => kind === "approval")?.params.command, command);
+				assert.deepEqual(sent, [{ id: 41, result: { decision: "accept" } }]);
+			}
+		});
+	}
+});
+
 test("native command choices keep one-time approval and offered refusals", async (t) => {
 	const { EventEmitter } = await import("node:events");
 	const { PassThrough } = await import("node:stream");
