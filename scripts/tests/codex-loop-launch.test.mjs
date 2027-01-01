@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { leafRoutes, rootRoute, startRoot, storyRoute, verifyCanaryTrace } from "../dev/codex-loop-canary.mjs";
-import { checkReleaseWindow, effectiveIdentity, runShutdownCanary, verifyPrimaryResidue, verifyReceipt, verifyRoleLayers, verifySourceAdmission } from "../dev/codex-loop-launch.mjs";
+import { leafRoutes, releaseSafeguardsPath, releaseSafeguardsPin, rootRoute, startRoot, storyRoute, verifyCanaryTrace } from "../dev/codex-loop-canary.mjs";
+import { checkReleaseWindow, effectiveIdentity, readReleaseSafeguards, runShutdownCanary, verifyPrimaryResidue, verifyReceipt, verifyRoleLayers, verifySourceAdmission } from "../dev/codex-loop-launch.mjs";
 import { listModels, NativeShutdownError, NativeThreadNotLoadedError, sha256, withCodexStdio } from "../dev/codex-loop-transport.mjs";
 
 const cutoff = Date.parse("2026-12-30T02:03:03.219Z");
@@ -300,6 +300,7 @@ test("receipt rejects source, cleanup, route and native proof drift", () => {
 		nativeChains: leafRoutes.map((route, i) => verifyCanaryTrace(canaryFixture(route, (i + 1) * 10))) };
 	verifyReceipt(receipt, binding);
 	assert.throws(() => verifyReceipt(receipt, { ...binding, tree: "other" }), /does not match/u);
+	assert.throws(() => verifyReceipt(receipt, { ...binding, releaseSafeguardsSha256: "e".repeat(64) }), /does not match/u);
 	for (const mutate of [
 		(value) => { value.cleanup.processGroupClear = false; },
 		(value) => { value.schemaVersion = 1; },
@@ -359,6 +360,47 @@ test("stdio accepts a native request and verifies clean process-group exit", asy
 	assert.throws(() => process.kill(-pid, 0), { code: "ESRCH" });
 });
 
+test("only the pinned Play safeguards can precede the mandatory project instructions", async () => {
+	const { cwd, root } = canaryFixture(leafRoutes[0]);
+	const project = join(cwd, "AGENTS.md");
+	const global = join(userInfo().homedir, ".codex", "AGENTS.md");
+	const pin = "7642efada49baebcc81c1fe3b4819d89ef02cdf8ebc7cc745d897ee4224270f2";
+	const run = (instructionSources, digest) => startRoot({
+		async request(method) {
+			assert.equal(method, "thread/start");
+			return { cwd, thread: root, model: rootRoute.model, modelProvider: "openai",
+				reasoningEffort: rootRoute.effort, approvalsReviewer: "user", approvalPolicy: "on-request",
+				instructionSources, sandbox: { type: "readOnly", networkAccess: false } };
+		},
+	}, cwd, rootRoute, "read-only", "on-request", digest);
+	assert.equal(await run([project], null), root);
+	assert.equal(await run([global, project], pin), root);
+	for (const sources of [[], [global], [project], [project, global], [global, global], [global, project, project],
+		[global + ".other", project], [global, project + ".other"], [global, "/other/AGENTS.md", project],
+		{ 0: global, 1: project, length: 2 }, undefined]) {
+		await assert.rejects(run(sources, pin), /source or permission mismatch/u);
+	}
+	for (const digest of [null, "0".repeat(64)]) {
+		await assert.rejects(run([global, project], digest), /source or permission mismatch/u);
+	}
+});
+
+test("a changed, linked or non-private safeguards file cannot become a trusted source", async (t) => {
+	const directory = await mkdtemp(join(tmpdir(), "codex-instructions-"));
+	t.after(() => rm(directory, { recursive: true, force: true }));
+	const path = join(directory, "AGENTS.md");
+	assert.equal(await readReleaseSafeguards(path), null);
+	await writeFile(path, "Fictional instruction", { mode: 0o600 });
+	await assert.rejects(readReleaseSafeguards(path), /fingerprint/u);
+	await chmod(path, 0o644);
+	await assert.rejects(readReleaseSafeguards(path), /owner-private/u);
+	const link = join(directory, "other.md");
+	await symlink(path, link);
+	await assert.rejects(readReleaseSafeguards(link), /canonical|owner-private/u);
+	await rm(path);
+	await assert.rejects(readReleaseSafeguards(link), /canonical|owner-private/u);
+});
+
 test("native roots request manual approval review and refuse automatic or missing review routing", async () => {
 	const { cwd, root } = canaryFixture(leafRoutes[0]);
 	for (const approvalsReviewer of ["auto_review", "guardian_subagent", undefined]) {
@@ -381,6 +423,7 @@ test("product client relays scoped operator approvals and forwards the same root
 	const { PassThrough } = await import("node:stream");
 	const { runRootTurn } = await import("../dev/codex-loop-product.mjs");
 	const { cwd, root, rootTurn } = canaryFixture(leafRoutes[0]);
+	const binding = { head: "a".repeat(40), tree: "b".repeat(40), releaseSafeguardsSha256: releaseSafeguardsPin };
 	const child = oid(501);
 	const childTurn = oid(502);
 	const events = new EventEmitter();
@@ -396,7 +439,8 @@ test("product client relays scoped operator approvals and forwards the same root
 		async request(method, request) {
 			requests.push([method, request]);
 			if (method === "thread/start") return { cwd, thread: root, model: rootRoute.model, modelProvider: "openai",
-				reasoningEffort: rootRoute.effort, approvalsReviewer: "user", approvalPolicy: "on-request", instructionSources: [cwd + "/AGENTS.md"],
+				reasoningEffort: rootRoute.effort, approvalsReviewer: "user", approvalPolicy: "on-request",
+				instructionSources: [releaseSafeguardsPath, cwd + "/AGENTS.md"],
 				sandbox: { type: "workspaceWrite", networkAccess: false, writableRoots: [] } };
 			if (method === "thread/read") return { thread: { id: child, parentThreadId: root.id,
 				source: { subAgent: { thread_spawn: { parent_thread_id: root.id, depth: 1 } } }, status: { type: "idle" } } };
@@ -416,7 +460,7 @@ test("product client relays scoped operator approvals and forwards the same root
 	};
 	let selectorVerified = 0;
 	const closure = await runRootTurn(connection, cwd, rootRoute, "Authorized validation", async () => { selectorVerified++; }, {
-		stdin,
+		binding, stdin,
 		stdout: { write(value) {
 			const event = JSON.parse(value);
 			outbound.push(event);
@@ -439,7 +483,7 @@ test("product client relays scoped operator approvals and forwards the same root
 	const requestStart = requests.length;
 	await assert.rejects(runRootTurn(connection, cwd, rootRoute, "Never dispatched", async () => {
 		throw new Error("Live Codex configuration or role source changed");
-	}, { stdin: blockedInput, stdout: { write: () => true } }), /role source changed/u);
+	}, { binding, stdin: blockedInput, stdout: { write: () => true } }), /role source changed/u);
 	blockedInput.destroy();
 	assert.deepEqual(requests.slice(requestStart).map(([method]) => method), ["thread/start"]);
 });

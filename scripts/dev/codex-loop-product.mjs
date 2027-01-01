@@ -10,7 +10,7 @@ export async function runRootTurn(connection, cwd, route, prompt, verifyControls
 	{ stdin = process.stdin, stdout = process.stdout, binding, sandbox = "workspace-write",
 		approvalPolicy = "on-request" } = {}) {
 	const publish = (kind, data) => stdout.write(JSON.stringify({ kind, ...data }) + "\n");
-	const root = await startRoot(connection, cwd, route, sandbox, approvalPolicy);
+	const root = await startRoot(connection, cwd, route, sandbox, approvalPolicy, binding?.releaseSafeguardsSha256);
 	const approvals = new Map();
 	const spawned = new Map();
 	const terminal = new Map();
