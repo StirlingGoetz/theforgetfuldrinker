@@ -27,12 +27,14 @@ The INF01/R5 short summary uses the current-user amendment's exact “plain JSON
 - `scripts/gates/check-public-website.sh` proves local structure, local link/asset targets, prohibited resources, the 18-block parity against both `docs/privacy-policy.md` and the frozen `en.ts` cells, the separate disclosures, and the publication-checklist payload/exclusions. Its selftest and planted arms are self-cleaning; the CONTACT-1 matrix admits the website privacy page as its fifth exact path.
 - The owner approved GitHub Pages publication. The completed legacy branch-source deployment and byte-equal anonymous HTTPS checks are recorded in `website-publication-20261210.md`. No visitor-log receipt, legal-sufficiency, store-listing or app-release approval follows. The publication sequence is in `publication-checklist.md`.
 
-## Owner-operated synthetic inbox check — pending
+## Support inbox and repeat-check procedure
+
+On December 31, 2026 the owner reported that the support inbox was manually tested and works. This satisfies the inbox-delivery item in [Story 8.7](../_bmad-output/implementation-artifacts/story-8-7-google-play-materials.md#closed-testing-alpha-evidence). The report did not include a synthetic token, client details or a machine receipt. For a future repeat check, use the following procedure.
 
 1. Record the actual candidate/source, platform, mail-client version, coarse time and a synthetic subject token such as `R5-CHECK-<random>`. Use no journal, tester or private data.
 2. Manually tap Send feedback and verify CONTACT-1 in the device's own composer. A deliberate cancel/return should preserve the journal and leave the next tap live; it supplies no app-level cancellation receipt.
 3. The owner manually types the synthetic subject/body and deliberately sends. This implementation and its tests send no email and invoke no real mail/share/network/device handler.
 4. Check the intended inbox and record observed arrival, failure or pending status against the token. Redact sender identifiers, headers and addresses; refer to CONTACT-1 symbolically.
-5. Inbox arrival remains pending until actual owner evidence exists. Hosted policy availability/URL, Console/store reconciliation, representative candidate/native/AT/ARM and release evidence remain separate pending obligations.
+5. Record delivery separately from policy availability, Console answers, device qualification and release approval. Epic 8 owns the current distribution evidence.
 
-Existing Expo TS2375/TS2307 typecheck gaps, unresolved Zod4.6.5 `GHSA-mrhx-c7xc-m3w5`, integration RED/blocked/unwaived, paused Actions, global blocked security assurance and other R1–R4 dispositions are preserved. Focused R5 proof does not turn those into a pass or acceptance ruling.
+At the original R5 checkpoint, Expo TS2375/TS2307 typecheck gaps, unresolved Zod4.6.5 `GHSA-mrhx-c7xc-m3w5`, integration RED/blocked/unwaived, paused Actions, global blocked security assurance and other R1–R4 dispositions were preserved. Focused R5 proof does not turn those into a pass or acceptance ruling.

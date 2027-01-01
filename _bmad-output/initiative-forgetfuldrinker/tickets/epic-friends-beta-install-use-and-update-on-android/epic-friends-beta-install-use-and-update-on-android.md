@@ -64,6 +64,8 @@ Current Android distribution is restricted to invited friends through supervised
 
 ## Notes
 
-Closure audit (2026-12-31): owner-reported support-inbox delivery and a Play-delivered build 27 upgrade that retained production pour records address the Story 8.7 inbox item and Story 8.8 update preservation. Epic closure is still blocked by unverified owner-reviewed declarations, the authorized non-invited-account exclusion check, Play-delivered core-flow smoke evidence and Story 8.8 execution/acceptance. Story 8.7 remains in progress and Story 8.8 remains backlog.
+Decision: 2027-01-01. Retain the six completed stories and keep store readiness (8.7) in progress. The [Alpha evidence and owner handoff](../../../implementation-artifacts/story-8-7-google-play-materials.md#closed-testing-alpha-evidence) supersede the earlier declaration inventory. The owner confirmed inbox delivery and a Play upgrade retaining real pours. Verify the description difference, screenshot exception and prior declaration review before accepting the materials.
+
+Final delivery (8.8) waits on 8.7. Reconcile candidate qualification and notice access, confirm invited installation identity and basic use, verify authorized non-member exclusion, and resolve the fictional-record update criterion. Complete the private cleanup inventory and final review. The existing Alpha rollout grants no authority for another release.
 
 Retrospective optional.
