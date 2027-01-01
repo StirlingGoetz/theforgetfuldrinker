@@ -7,7 +7,8 @@ import { dirname, join, resolve } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readinessIdentity } from "../implementation-loop-preflight.mjs";
-import { frozenRoutes, leafRoutes, rootRoute, runCanary, storyRoute, verifyNativeChain } from "./codex-loop-canary.mjs";
+import { frozenRoutes, leafRoutes, releaseSafeguardsPath, releaseSafeguardsPin, rootRoute, runCanary,
+	storyRoute, verifyNativeChain } from "./codex-loop-canary.mjs";
 import { selectCodexLoopCatalog } from "./codex-loop-catalog.mjs";
 import { runRootTurn } from "./codex-loop-product.mjs";
 import { verifyConfig, verifyExecutable, verifyScopedList } from "./codex-loop-stdio.mjs";
@@ -89,7 +90,8 @@ async function sourceState(cwd, preserved, checkMainTip) {
 		demand(gitValue(cwd, "rev-parse", head + ":" + file) === gitValue(cwd, "hash-object", "--no-filters", "--", file),
 			"Actual launcher source differs from the candidate blob: " + file);
 	}
-	return { cwd, head, tree, primaryControl, preserved };
+	const releaseSafeguardsSha256 = await readReleaseSafeguards(releaseSafeguardsPath);
+	return { cwd, head, tree, primaryControl, preserved, releaseSafeguardsSha256 };
 }
 
 function equivalentPrimaryInputs(older, current) {
@@ -111,6 +113,18 @@ async function boundedFile(path, limit, privateFile = false) {
 	const bytes = await readFile(path);
 	demand(bytes.length === stat.size && bytes.length <= limit, "Bound file changed while being read");
 	return bytes;
+}
+
+export async function readReleaseSafeguards(path) {
+	const stat = await lstat(path).catch((error) => {
+		if (error.code !== "ENOENT") throw error;
+		return null;
+	});
+	if (!stat) return null;
+	demand(stat.isFile() && await realpath(path) === path, "Expected a canonical release safeguards file");
+	const digest = sha256(await boundedFile(path, 16 * 1024, true));
+	demand(digest === releaseSafeguardsPin, "Unreviewed Play release safeguards fingerprint");
+	return digest;
 }
 
 const reviewedReleaseSha256 = "bc309204a56a27d6d713b2aa4781a1b150fcc4d0952d754b032ba9e9317bce50";
@@ -362,6 +376,8 @@ async function withProjectSession(signal, preserved, use, observeClosure = () =>
 				roleSourcesSha256: observed.roleSourcesSha256,
 				permission: { sandbox: source.primaryControl ? "workspace-write" : "read-only", approval: "on-request", network: false } };
 			const verifyControls = async () => {
+				demand(await readReleaseSafeguards(releaseSafeguardsPath) === binding.releaseSafeguardsSha256,
+					"Play release safeguards changed during the native session");
 				const current = await observeControls(connection, cwd, selector);
 				demand(sameControls(observed, current), "Live Codex configuration or role source changed");
 				await verifySelector();
@@ -495,7 +511,7 @@ async function main([mode, receiptPath, argument, preservedPath, ...rest]) {
 				const nativeChains = [];
 				for (const route of leafRoutes) {
 					nativeChains.push(await runCanary(connection, binding.cwd, route, skillPath, binding.skillSha256,
-						binding.permission.sandbox, verifyControls));
+						binding.permission.sandbox, verifyControls, binding.releaseSafeguardsSha256));
 					process.stderr.write("Native hierarchy verified for " + route.model + "/" + route.effort + "\n");
 				}
 				const shutdownCanary = await runShutdownCanary(connection, binding, verifyControls);

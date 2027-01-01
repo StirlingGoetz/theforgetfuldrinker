@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { userInfo } from "node:os";
+import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { demand, nativeIdPattern, sha256 } from "./codex-loop-transport.mjs";
+
+// Resolve the reviewed file from the OS account, never a caller-supplied home override.
+export const releaseSafeguardsPath = join(userInfo().homedir, ".codex", "AGENTS.md");
+export const releaseSafeguardsPin = "7642efada49baebcc81c1fe3b4819d89ef02cdf8ebc7cc745d897ee4224270f2";
 
 export const rootRoute = Object.freeze({ model: "gpt-6.1-sol", effort: "high" });
 export const storyRoute = Object.freeze({ model: "gpt-6.1-sol", effort: "medium" });
@@ -16,7 +23,8 @@ export function textInput(text) {
 	return [{ type: "text", text, text_elements: [] }];
 }
 
-export async function startRoot(connection, cwd, route, sandbox = "workspace-write", approvalPolicy = "on-request") {
+export async function startRoot(connection, cwd, route, sandbox = "workspace-write", approvalPolicy = "on-request",
+	releaseSafeguardsSha256 = null) {
 	const writable = sandbox === "workspace-write";
 	demand(writable || sandbox === "read-only", "Unsupported native sandbox");
 	demand(approvalPolicy === "on-request" || !writable && approvalPolicy === "never", "Unsupported native approval policy");
@@ -27,6 +35,11 @@ export async function startRoot(connection, cwd, route, sandbox = "workspace-wri
 		approvalPolicy, approvalsReviewer: "user",
 	});
 	const root = started?.thread;
+	const expectedSources = [join(cwd, "AGENTS.md")];
+	if (releaseSafeguardsSha256 !== null) {
+		demand(releaseSafeguardsSha256 === releaseSafeguardsPin, "Native root route, source or permission mismatch");
+		expectedSources.unshift(releaseSafeguardsPath);
+	}
 	demand(root && nativeIdPattern.test(root.id) && root.cwd === cwd && started.cwd === cwd &&
 		root.ephemeral === true && root.path === null && root.parentThreadId === null &&
 		root.forkedFromId === null && root.source === "vscode" && root.model === route.model && started.model === route.model &&
@@ -35,7 +48,7 @@ export async function startRoot(connection, cwd, route, sandbox = "workspace-wri
 		started.sandbox?.type === (writable ? "workspaceWrite" : "readOnly") && started.sandbox.networkAccess === false &&
 		(!writable || started.sandbox.writableRoots?.length === 0) && started.approvalPolicy === approvalPolicy &&
 		started.approvalsReviewer === "user" &&
-		started.instructionSources?.length === 1 && started.instructionSources[0] === cwd + "/AGENTS.md",
+		isDeepStrictEqual(started.instructionSources, expectedSources),
 	"Native root route, source or permission mismatch");
 	return root;
 }
@@ -190,7 +203,7 @@ function traceSummary(trace) {
 	};
 }
 
-export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha256, sandbox, verifyControls) {
+export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha256, sandbox, verifyControls, releaseSafeguardsSha256) {
 	const trace = { started: [], completed: [], collaboration: [], commands: [] };
 	const nonce = randomUUID();
 	const leaf = "Harmless Project 015 BMAD canary " + nonce +
@@ -217,7 +230,7 @@ export async function runCanary(connection, cwd, leafRoute, skillPath, skillSha2
 	connection.events.on("event", observe);
 	connection.events.on("fault", rejectFinish);
 	try {
-		const root = await startRoot(connection, cwd, rootRoute, sandbox);
+		const root = await startRoot(connection, cwd, rootRoute, sandbox, "on-request", releaseSafeguardsSha256);
 		rootId = root.id;
 		await verifyControls();
 		const response = await connection.request("turn/start", { threadId: rootId, input: textInput(prompt) });
