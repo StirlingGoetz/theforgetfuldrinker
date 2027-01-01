@@ -4,6 +4,9 @@ import { demand, nativeIdPattern, NativeThreadNotLoadedError } from "./codex-loo
 
 const approvalsSupported = new Set(["item/commandExecution/requestApproval", "item/fileChange/requestApproval"]);
 const oneTimeDecisions = ["accept", "decline", "cancel"];
+// Keep the relay bound aligned with the transport's 4 MiB stdio frame limit.
+const approvalParamsLimit = 4 * 1024 * 1024;
+const pendingApprovalLimit = 64;
 
 /** One generic native root turn. The client relays operator input only. */
 export async function runRootTurn(connection, cwd, route, prompt, verifyControls,
@@ -24,9 +27,10 @@ export async function runRootTurn(connection, cwd, route, prompt, verifyControls
 	finished.catch(() => {});
 	const observe = ({ method, id, params }) => {
 		if (id != null) {
-			demand(approvalsSupported.has(method) && !approvals.has(id) && approvals.size < 16 &&
-				params && Buffer.byteLength(JSON.stringify(params)) <= 32 * 1024,
-			"Unsupported or duplicate native operator request");
+			demand(approvalsSupported.has(method) && !approvals.has(id) && approvals.size < pendingApprovalLimit,
+				"Unsupported or duplicate native operator request");
+			demand(params && Buffer.byteLength(JSON.stringify(params)) <= approvalParamsLimit,
+				"Oversized native operator request");
 			const advertised = params.availableDecisions ?? oneTimeDecisions;
 			demand(Array.isArray(advertised), "Invalid native approval choices");
 			const allowed = advertised.filter((decision) => oneTimeDecisions.includes(decision));
