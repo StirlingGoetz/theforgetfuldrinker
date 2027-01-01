@@ -4,56 +4,6 @@
     "path": "codex-0.180.0-review.json",
     "sha256": "bc309204a56a27d6d713b2aa4781a1b150fcc4d0952d754b032ba9e9317bce50"
   },
-  "preCutoffReview": {
-    "checkedAt": "2026-12-29T22:30:05.299Z",
-    "sourceCommit": "cc8ab2ea5654c15673ca3095fee461c88429a0c3",
-    "completeClosureEligibleAt": "2026-12-30T02:03:03.219Z",
-    "exactTuples": [
-      {
-        "version": "0.180.0-darwin-arm64",
-        "observedAgeMilliseconds": 592417560,
-        "verifiedRegistrySignatures": 2,
-        "verifiedAttestations": 2
-      },
-      {
-        "version": "0.180.0-darwin-x64",
-        "observedAgeMilliseconds": 592508840,
-        "verifiedRegistrySignatures": 2,
-        "verifiedAttestations": 2
-      },
-      {
-        "version": "0.180.0-linux-arm64",
-        "observedAgeMilliseconds": 592539670,
-        "verifiedRegistrySignatures": 2,
-        "verifiedAttestations": 2
-      },
-      {
-        "version": "0.180.0-linux-x64",
-        "observedAgeMilliseconds": 592572543,
-        "verifiedRegistrySignatures": 2,
-        "verifiedAttestations": 2
-      },
-      {
-        "version": "0.180.0-win32-arm64",
-        "observedAgeMilliseconds": 592398792,
-        "verifiedRegistrySignatures": 2,
-        "verifiedAttestations": 2
-      },
-      {
-        "version": "0.180.0-win32-x64",
-        "observedAgeMilliseconds": 592022080,
-        "verifiedRegistrySignatures": 2,
-        "verifiedAttestations": 2
-      },
-      {
-        "version": "0.180.0",
-        "observedAgeMilliseconds": 592627849,
-        "verifiedRegistrySignatures": 2,
-        "verifiedAttestations": 2
-      }
-    ],
-    "verification": "npm pacote verified both registry signatures, npm publish and Sigstore SLSA attestations for each tuple. Each signed subject matched the exact package and SHA-512. The provenance workflow, tag and resolved Git commit matched the reviewed release."
-  },
   "compatibilityReceipt": {
     "status": "PASS",
     "startedAt": "2026-12-29T22:29:23.966Z",
@@ -77,12 +27,56 @@
   "decision": {
     "preparationStatus": "ADMITTED for Project 015 source preparation",
     "liveActivationApproved": true,
-    "activationScope": "Only the reviewed Codex CLI after verification. No live container rebuild or service restart is authorized by this record.",
-    "releaseAgeException": {
-      "authority": "owner-approved",
-      "scope": "@openai/codex@0.180.0 and its six reviewed optional platform packages",
-      "reviewSha256": "bc309204a56a27d6d713b2aa4781a1b150fcc4d0952d754b032ba9e9317bce50",
-      "expiresAt": "2026-12-30T02:03:03.219Z"
-    }
+    "activationScope": "Only the reviewed Codex CLI after verification. No live container rebuild or service restart is authorized by this record."
+  },
+  "postCutoffRefresh": {
+    "checkedAt": "2027-01-01T00:59:20.291Z",
+    "sourceCommit": "cc8ab2ea5654c15673ca3095fee461c88429a0c3",
+    "completeClosureEligibleAt": "2026-12-30T02:03:03.219Z",
+    "exactTuples": [
+      {
+        "version": "0.180.0-darwin-arm64",
+        "observedAgeMilliseconds": 774172552,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-darwin-x64",
+        "observedAgeMilliseconds": 774263832,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-linux-arm64",
+        "observedAgeMilliseconds": 774294662,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-linux-x64",
+        "observedAgeMilliseconds": 774327535,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-win32-arm64",
+        "observedAgeMilliseconds": 774153784,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0-win32-x64",
+        "observedAgeMilliseconds": 773777072,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      },
+      {
+        "version": "0.180.0",
+        "observedAgeMilliseconds": 774382841,
+        "verifiedRegistrySignatures": 2,
+        "verifiedAttestations": 2
+      }
+    ],
+    "verification": "Reverified published dates, both registry signatures, publish and SLSA attestations, SHA-512, SHA-256 and byte count on all seven archives."
   }
 }
