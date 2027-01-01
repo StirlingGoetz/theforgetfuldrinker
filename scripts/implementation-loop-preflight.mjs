@@ -378,6 +378,7 @@ export const CONTRACT_FILES = [
 	"scripts/implementation-loop.mjs",
 	"scripts/implementation-loop-contracts.mjs",
 	"scripts/implementation-loop-store.mjs",
+	"scripts/implementation-loop-plan.py",
 	"scripts/implementation-loop-preflight.mjs",
 	"scripts/implementation-loop-self-test.mjs",
 	"scripts/dev/codex-loop-catalog.mjs",

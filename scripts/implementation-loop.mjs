@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Deterministic records and validation only. The native model owns orchestration.
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,21 @@ import {
 	transaction,
 	verifyArtifact,
 } from "./implementation-loop-store.mjs";
+
+function matchesDoneRecord(root, revision, story, record) {
+	const text = trackedArtifact(root, revision, record);
+	if (!record.path.startsWith("_bmad-output/initiative-forgetfuldrinker/tickets/")) {
+		return path.basename(record.path).startsWith(`${story.replace(".", "-")}-`) &&
+			/^Status:\s*done\s*$/im.test(text);
+	}
+	// The pinned Loop interpreter supplies tomllib and PyYAML without a network install.
+	const validator = fileURLToPath(new URL("./implementation-loop-plan.py", import.meta.url));
+	const result = spawnSync("/opt/uv-tools/bmad-loop/bin/python",
+		["-I", "-B", validator, revision, story, record.path],
+		{ cwd: root, timeout: 20000, stdio: "ignore" });
+	if (result.error) throw result.error;
+	return result.status === 0;
+}
 
 const edges = {
 	readiness: ["strategy"],
@@ -454,10 +470,8 @@ export function run(root, command, request, input = {}) {
 					isAncestor(root, input.landed, input.main),
 				"existing delivery not on refreshed main",
 			);
-			const done = trackedArtifact(root, input.main, input.doneRecord);
 			ensure(
-				/^Status:\s*done\s*$/im.test(done) &&
-					path.basename(input.doneRecord.path).startsWith(`${input.story.replace(".", "-")}-`),
+				matchesDoneRecord(root, input.main, input.story, input.doneRecord),
 				"matching story done record required",
 			);
 			s.completed.push({
@@ -606,11 +620,8 @@ export function run(root, command, request, input = {}) {
 				"duplicate route",
 			);
 			for (const dep of input.dependencies) {
-				const text = trackedArtifact(root, input.base, dep.doneRecord);
 				ensure(
-					dep.story !== input.story &&
-						/^Status:\s*done\s*$/im.test(text) &&
-						path.basename(dep.doneRecord.path).startsWith(`${dep.story.replace(".", "-")}-`),
+					dep.story !== input.story && matchesDoneRecord(root, input.base, dep.story, dep.doneRecord),
 					"matching dependency done record required",
 				);
 			}
@@ -1037,11 +1048,9 @@ export function run(root, command, request, input = {}) {
 						isAncestor(root, input.bookkeeping, input.main),
 					"landing/bookkeeping not on main",
 				);
-				const done = trackedArtifact(root, input.bookkeeping, input.doneRecord);
-				ensure(/^Status:\s*done\s*$/im.test(done), "story done record missing");
 				ensure(
-					path.basename(input.doneRecord.path).startsWith(`${a.story.replace(".", "-")}-`),
-					"done record belongs to another story",
+					matchesDoneRecord(root, input.bookkeeping, a.story, input.doneRecord),
+					"matching story done record required",
 				);
 				const receipt = a.receipts.find((r) => r.id === input.postmergeReceipt);
 				ensure(
