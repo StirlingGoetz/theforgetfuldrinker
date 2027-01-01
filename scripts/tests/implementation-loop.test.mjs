@@ -15,7 +15,18 @@ import {
 	transaction,
 } from "../implementation-loop-store.mjs";
 
-function fixture(t) {
+const ticketRoot = "_bmad-output/initiative-forgetfuldrinker/tickets";
+const ticketFolder = `${ticketRoot}/epic-example/tickets`;
+const planFile = `${ticketFolder}/story-example-plan.md`;
+function joinedPlan(root, id, fields = "status: done", key = `4-${id}-example`) {
+	fs.mkdirSync(path.join(root, ticketFolder), { recursive: true });
+	fs.writeFileSync(path.join(root, ticketRoot, "tickets.toml"), '[[epic]]\nid = 4\nslug = "epic-example"\n');
+	fs.writeFileSync(path.join(root, ticketFolder, "tickets.toml"),
+		`[[entry]]\nid = ${id}\ntype = "story"\ntitle = "Example"\nv6_key = "${key}"\n`);
+	fs.writeFileSync(path.join(root, planFile), `---\nticket: ${id}\ntype: chore\n${fields}\n---\nStatus: done\n`);
+}
+
+function fixture(t, setup = () => {}) {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "loop015-"));
 	t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 	const root = path.join(dir, "repo"),
@@ -29,6 +40,7 @@ function fixture(t) {
 	fs.writeFileSync(path.join(root, "acceptance.md"), "AC1 -> transition and test\n");
 	fs.writeFileSync(path.join(root, "transitions.md"), "state | event | next | failure\n");
 	fs.writeFileSync(path.join(root, "4-4-story.md"), "Status: review\n");
+	setup(root);
 	git(root, "add", ".");
 	git(root, "commit", "-qm", "base");
 	const base = git(root, "rev-parse", "HEAD");
@@ -377,7 +389,10 @@ test("checksummed atomic store rejects corrupt records, symlinks and concurrent 
 	fs.symlinkSync(`${file}.bak`, file);
 	assert.throws(() => load(f.root, f.request), /JSON file/);
 });
-test("all lifecycle phases finish through rebase-compatible exact-tree delivery", (t) => {
+test("all lifecycle phases finish through rebase-compatible exact-tree delivery", (t) => finishStory(t, false));
+test("BMAD 7 complete-story checks the merged plan against the bookkeeping tree", (t) => finishStory(t, true));
+
+function finishStory(t, joined) {
 	const f = fixture(t);
 	f.init();
 	f.claim();
@@ -397,7 +412,8 @@ test("all lifecycle phases finish through rebase-compatible exact-tree delivery"
 	f.checkpoint("postmerge");
 	f.receipt("postmerge");
 	f.checkpoint("bookkeeping");
-	fs.writeFileSync(path.join(f.worktree, "4-4-story.md"), "Status: done\n");
+	if (joined) joinedPlan(f.worktree, 4);
+	else fs.writeFileSync(path.join(f.worktree, "4-4-story.md"), "Status: done\n");
 	git(f.worktree, "add", ".");
 	git(f.worktree, "commit", "-qm", "bookkeeping");
 	const bookkeeping = git(f.worktree, "rev-parse", "HEAD");
@@ -408,7 +424,7 @@ test("all lifecycle phases finish through rebase-compatible exact-tree delivery"
 		candidate: f.base,
 		landed: f.base,
 		main: bookkeeping,
-		doneRecord: f.artifact("4-4-story.md"),
+		doneRecord: f.artifact(joined ? planFile : "4-4-story.md"),
 		postmergeReceipt: "postmerge",
 		bookkeeping,
 		cleanup: "safely-deferred",
@@ -419,7 +435,8 @@ test("all lifecycle phases finish through rebase-compatible exact-tree delivery"
 	f.invoke("finish", { main: bookkeeping, retrospective: null });
 	assert.equal(f.state().finished, true);
 	assert.throws(() => f.claim(), /finished/);
-});
+}
+
 test("scope additions cannot remove undelivered stories or leave requested epic", (t) => {
 	const f = fixture(t);
 	f.init();
@@ -589,6 +606,44 @@ test("readiness decomposition releases ownership only after a matching planning-
 	assert.deepEqual(f.state().stories, ["4.5", "4.6"]);
 	assert.equal(f.state().completed.length, 0);
 	assert.equal(readArchive(f.root, f.state().decompositions[0].archive).story, "4.4");
+});
+
+test("BMAD 7 claims use the pinned ticket join, independent of checkout edits", (t) => {
+	const f = fixture(t, (root) => joinedPlan(root, 3));
+	const doneRecord = f.artifact(planFile);
+	f.init();
+	joinedPlan(f.root, 3, "status: review");
+	const claim = (story, record) => f.claim({ dependencies: [{ story, doneRecord: record }] });
+	assert.throws(() => claim("4.3", { ...doneRecord, sha256: "a".repeat(64) }), /hash mismatch/);
+	for (const other of ["3.3", "4.2", "4.4"]) {
+		assert.throws(() => claim(other, doneRecord), /matching dependency/);
+	}
+	claim("4.3", doneRecord);
+	assert.equal(f.state().active.story, "4.4");
+});
+
+test("BMAD 7 rejects unfinished, mismatched and ambiguous plans despite done text in the body", (t) => {
+	for (const plant of [
+		(root) => joinedPlan(root, 3, "status: review"),
+		(root) => joinedPlan(root, 3, "status: review\nstatus: done"),
+		(root) => joinedPlan(root, 3, "status: done", "4-9-wrong"),
+		(root) => fs.copyFileSync(path.join(root, planFile), path.join(root, ticketFolder, "second-plan.md")),
+		(root) => fs.appendFileSync(path.join(root, ticketRoot, "tickets.toml"), '[[epic]]\nid = 4\nslug = "other"\n'),
+		(root) => fs.writeFileSync(path.join(root, ticketFolder, "tickets.toml"), "broken"),
+	]) {
+		const f = fixture(t, (root) => { joinedPlan(root, 3); plant(root); });
+		f.init();
+		assert.throws(() => f.claim({ dependencies: [{ story: "4.3", doneRecord: f.artifact(planFile) }] }),
+			/matching dependency/);
+		assert.equal(f.state().active, null);
+	}
+});
+
+test("BMAD 7 record-done accepts the exact joined plan", (t) => {
+	const f = fixture(t, (root) => joinedPlan(root, 4));
+	f.init();
+	f.invoke("record-done", { story: "4.4", pr: 44, landed: f.base, main: f.base, doneRecord: f.artifact(planFile) });
+	assert.equal(f.state().completed[0].existing, true);
 });
 
 test("existing completed scope is verified without rerunning implementation", (t) => {
