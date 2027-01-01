@@ -1,12 +1,12 @@
 ---
 ticket: 7
 type: chore
-status: in-progress
+status: in-review
 ---
 
 # Story 8.7: Prepare truthful store materials and simple tester guidance
 
-Original build status: in-progress
+The build 27 store materials are in review. Delivery and release qualification remain separate.
 
 ## Story
 
@@ -15,6 +15,7 @@ I want clear app information, privacy details and setup instructions,
 so that I know what the beta does and how to test it.
 
 Requirements: BETA-FR1, BETA-FR4, BETA-FR5; BETA-NFR1, BETA-NFR2, BETA-NFR5.
+Epic 8 coverage: R1 governs invite-only access (AC4–5), R4 covers the listing and disclosures (AC1–3, AC5), and R5 covers tester guidance and support (AC3–4).
 Dependencies: 8.1, 8.2, 8.3; use final verified candidate behavior from 8.5–8.6 where applicable.
 The parent verified 8.1–8.6 merged; their sprint entries and canonical records are done.
 Dependency completion does not qualify a newer binary or its screenshots.
@@ -30,18 +31,19 @@ Dependency completion does not qualify a newer binary or its screenshots.
 ## Tasks / Subtasks
 
 - [x] Create the exact five-AC story context and readiness checkpoint; move only Story 8.7 to ready-for-dev, updating sprint timestamps.
-- [x] Prepare the adult offline tasting-journal listing and a claim-to-source/candidate matrix (AC1). Exact copy and six images are approved for the intended scope.
+- [x] Prepare the adult offline tasting-journal listing and a claim-to-source/candidate matrix (AC1). The original approval covered build 25. The evidence map below records the separate build 27 comparison.
   - [x] Draft the adult-journal text, map supported source claims and plan use of the established branding. Build 25 claim evidence is recorded in the worksheet. Preserve the specific remaining limits.
   - [x] Inventory retained historical capture sets privately, record available provenance and redaction limits, and exclude them from final listing use. The owner approved six build-25 captures. The selected images and provenance remain private.
-- [x] Draft source-backed declaration proposals and record each Console task, its observed status and its Internal-track disposition (AC2, AC5). Build 25 privacy evidence is verified. Distribution notices, live forms and owner declarations remain open.
+- [x] Separate the original Internal testing proposals from the December 31 Alpha readback (AC2, AC5). See the current evidence and owner review boundary below.
   - [x] Separate proposed values, source facts, observed Console requirements, unresolved decisions and founder submission checkpoints.
-- [x] Reconcile hosted privacy, approved contact, support fallback and their precise evidence limits (AC3). Actual inbox receipt remains open.
-- [x] Draft a short welcome/checklist for the approved private roster with safe recovery behavior (AC4). The disposable offline guide walkthrough is verified. Play delivery and inbox arrival remain open.
-- [ ] Parent validates evidence, assigns remaining work, obtains required independent judgment and owns acceptance/lifecycle. Readiness alone completes no AC.
+- [x] Reconcile policy, contact and support fallback (AC3). The owner confirmed manual inbox delivery on December 31.
+- [x] Prepare the private tester guide (AC4). The build 25 offline walkthrough and the owner’s build 27 update report cover different parts of the journey.
+- [x] Reconcile all five criteria with the build 27 materials, independent review and owner decisions.
+- [ ] Complete formal acceptance at merge close. Keep delivery checks with Story 8.8.
 
 ### Review Findings
 
-The owner approved all ten direct BMAD draft patches after four independent review layers. These fixes are scoped to the draft packet. Candidate acceptance remains open.
+The owner approved all ten direct BMAD draft patches after four independent review layers. These fixes covered the original draft packet. The January 1 independent review supported the revised copy and AC2–5, with visual inspection of the eight local captures remaining for AC1. That inspection is now complete.
 
 - [x] [Review][Patch] Require a readable independent backup before Play Update or restore.
 - [x] [Review][Patch] Check the invited account if Play actions are missing and preserve the existing installation.
@@ -73,13 +75,13 @@ the published informational website into app-distribution authority.
 
 | AC / strategy row / risk | Required implementation evidence and current boundary |
 |---|---|
-| AC1 / 8.7-INT-001 / E8-R10,R12 | Build 25 is the verified local candidate. The owner approved six original captures from the exact upload-signed build and authorized journal data for this set. The exact revised copy is approved. Full listing artwork and any release-screen prerequisites remain open. |
-| AC2 / 8.7-INT-002 / E8-R02,R07,R10 | Existing dependency inventory, privacy claim map, policy and actual candidate behavior underpin factual proposals. Exact compiled policy and bounded SDK checks support the proposals. Full distribution notices and owner-reviewed declarations remain pending. No inferred age rating or legal clearance. |
-| AC3 / 8.7-E2E-003 / E8-R02,R10 | Anonymous HTTPS policy reachability and the saved Console policy URL and approved CONTACT-1 email are verified. Existing composer/cancellation evidence proves handoff. All 18 policy blocks match the signed artifacts and the anonymous hosted response matches source. Inbox arrival remains open. |
-| AC4 / 8.7-INT-004 / E8-R01,R05,R10 | Journey walkthrough against current UI and private eligibility; retain the approved initial roster without copying identities into Git. The signed-build guide rehearsal covers save, search, edit, rejected and cancelled restore, manually saved export, successful replacement and offline privacy access. Play and inbox verification remain open. |
-| AC5 / 8.7-INT-005 / E8-R01,R02,R10 | Verified Console readback reports the existing draft and 1 of 11 setup tasks complete. Category remains unselected. Record each live task as observed, required-now, later material or unknown; task visibility alone does not prove an Internal-track prerequisite. No submission or audience expansion. |
+| AC1 / 8.7-INT-001 / E8-R10,R12 | Icon and feature graphic populated. Eight build 27 images matched the local archive and observed filenames. The founder approved the use of owner data in these eight images on January 1, 2027. Visual review passed for all eight. The [English listing comparison](../../../../implementation-artifacts/story-8-7-google-play-materials.md#listing-comparison) accounts for the 140-character increase. The revised privacy language agrees with build 27. |
+| AC2 / 8.7-INT-002 / E8-R02,R07,R10 | The [Alpha worksheet](../../../../implementation-artifacts/story-8-7-google-play-materials.md#closed-testing-alpha-evidence) records the saved declarations, alcohol disclosures, regional ratings and build 27 checks. On January 1, 2027 the founder confirmed personal review of the December 16 declarations before submission. |
+| AC3 / 8.7-E2E-003 / E8-R02,R10 | Anonymous hosted policy matched source. All 18 blocks were present in the signed build 27 bundle. The approved contact, composer handoff and owner-reported inbox delivery cover separate steps. |
+| AC4 / 8.7-INT-004 / E8-R01,R05,R10 | The guide covers account selection, install, backup, update, offline journal checks, recovery and support. The build 25 walkthrough used disposable data. Play installation, core checks and exclusion belong to Story 8.8. |
+| AC5 / 8.7-INT-005 / E8-R01,R02,R10 | Historical Internal setup is superseded by invite-only Alpha. Ten declarations actioned, none needing attention. Category is App, Food & Drink. Listing draft changes and a clear publishing queue can coexist. No production eligibility or audience expansion follows. |
 
-### Candidate and screenshot truth
+### Historical candidate and screenshot scope through build 25
 
 The T3 Story 8.6 code-24 bundle and December 10 notice inspection are distinct. The upload-key-signed code-24 artifact predates the current notices screen. The debug-signed inspection verifies the compiled notice on that artifact. Neither establishes the final candidate. Story 8.6 closure does not transfer native, privacy, performance or update proof
 to changed source/binary inputs. Preserve original evidence attribution and open gates.
@@ -88,7 +90,7 @@ Build 25 is the verified local upload-signed candidate. Its AAB and derived APK 
 
 The signed bundle contains the complete canonical notice and the app opened it offline. A native inventory identified additional shipped components with incomplete attribution evidence. The worksheet preserves this distribution blocker without changing the build, screenshot binding or published materials.
 
-### Privacy, contact and Console fields
+### Original privacy, contact and Console checks (December 11)
 
 The existing Play draft is `com.forgetfuldrinker`; do not create another app.
 Privacy URL: `https://stirlinggoetz.github.io/theforgetfuldrinker/privacy/`.
@@ -113,7 +115,7 @@ Root's official Google help observation supports only these narrow distinctions:
 testing may begin before setup is complete; Internal-track apps are excluded from Data
 safety inclusion; an unreviewed app may show a temporary name; first artifact upload fixes
 the package name. It does not determine the current draft's remaining required tasks.
-A private Desktop receipt confirms the public policy URL and approved email persisted after reload. Play marks the privacy task complete and keeps the category/contact task open.
+A private Desktop receipt confirms the public policy URL and approved email persisted after reload. At that point the privacy task was complete and the category/contact task was open.
 
 Inventory privacy, app access, ads, content rating, target audience, Data safety, government,
 financial, health, category, contact and listing tasks without inventing answers. Use actual
@@ -193,6 +195,7 @@ artifact destinations were resolved locally. No other skill or independent revie
 - At the initial December 11 readiness recheck, exact copy approval was still open. Full listing artwork and any app-specific first-release requirements remained open. The existing contact and mail-app handoff were verified. Inbox receipt, applicable owner-reviewed declarations, notice-packet access for eligible testers and Play-side validation remained open. These checks remain distinct from local artifact and screenshot readiness.
 
 - Later on December 11 the owner approved the exact revised name, short description and full description. The worksheet binds that approval to the immutable source revision and exact field-block digest. Live Internal testing still showed no releases, zero of three setup tasks, no tester list and a disabled opt-in link. All app bundles showed no rows. The privacy and contact evidence is reconciled, with actual inbox receipt still open. Story acceptance and sprint status remain in progress.
+- On December 31, 2026 the owner confirmed inbox delivery and a Play upgrade to build 27 retaining real pours. The temporary read-only Console session supplied the saved answers. On January 1, 2027 the owner supplied the default English listing. The comparison resolved the wording difference and the independent review found no unsupported claims. Candidate qualification and tester access remain separate delivery checks. The current worksheet records the comparison, the private notice review and the operating handoff. No field changes, invitations or releases were made during this review.
 
 ### File List
 
